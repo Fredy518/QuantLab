@@ -13,11 +13,21 @@ from .base import BaseFetcher, FetcherRegistry
 
 @FetcherRegistry.register
 class MoneyFlowFetcher(BaseFetcher):
-    """资金流向获取器"""
+    """资金流向获取器
+    
+    主频率为日度，同时输出周度聚合列。
+    输出到 weekly 目录以便与其他周度指标合并。
+    
+    输出列说明：
+    - total_net_mf_amount: 日度主力净流入
+    - Net_MF_ZScore: 日度Z-Score (252日滚动)
+    - Net_MF_Rate_Daily: 日度净流入率
+    - Net_MF_Rate_Weekly: 周度净流入率 (周内日度累加)
+    """
     
     name = "money_flow"
-    frequency = "daily"
-    output_subdir = "weekly"
+    frequency = "daily"  # 主频率为日度
+    output_subdir = "weekly"  # 输出到周度目录以便合并
     
     def fetch(self, start_date: str, end_date: str) -> pd.DataFrame:
         """获取主力净流入及净流入率"""
@@ -54,9 +64,12 @@ class MoneyFlowFetcher(BaseFetcher):
         df["total_net_mf_amount"] = df["total_net_mf_amount"].astype(float)
         
         # Z-Score（1 年滚动）
+        # 注意：std 可能为 0（数据恒定时），需要处理避免除零
+        import numpy as np
         window = 252
         mean = df["total_net_mf_amount"].rolling(window).mean()
         std = df["total_net_mf_amount"].rolling(window).std()
+        std = std.replace(0, np.nan)  # 避免除零，恒定值情况返回 NaN
         df["Net_MF_ZScore"] = (df["total_net_mf_amount"] - mean) / std
         
         # 合并市值数据计算净流入率

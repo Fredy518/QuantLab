@@ -80,8 +80,14 @@ class BaseFetcher(ABC):
     def clean(self, df: pd.DataFrame) -> pd.DataFrame:
         """清洗数据（可选覆盖）
         
-        默认实现：排序索引、删除全空行。
+        默认实现：排序索引、去重、删除全空行。
         子类可覆盖此方法添加特定清洗逻辑。
+        
+        注意：此方法保证输出数据：
+        1. 索引为 DatetimeIndex
+        2. 按索引升序排列
+        3. 索引无重复（保留最后一条）
+        4. 无全空行
         
         Parameters
         ----------
@@ -102,6 +108,12 @@ class BaseFetcher(ABC):
         
         # 排序
         df = df.sort_index()
+        
+        # 去重索引（保留最后一条，通常是最新数据）
+        if df.index.duplicated().any():
+            dup_count = df.index.duplicated().sum()
+            self.logger.debug(f"Removing {dup_count} duplicate index entries (keeping last)")
+            df = df[~df.index.duplicated(keep='last')]
         
         # 删除全空行
         df = df.dropna(how="all")
@@ -145,6 +157,11 @@ class BaseFetcher(ABC):
         # 清洗数据
         df = self.clean(df)
         
+        # clean 后再次检查空数据
+        if df.empty:
+            self.logger.warning(f"[{self.name}] Data empty after clean, skipping save")
+            return None
+        
         # 保存
         subdir = output_dir / self.output_subdir
         subdir.mkdir(parents=True, exist_ok=True)
@@ -159,20 +176,33 @@ class BaseFetcher(ABC):
         self.logger.info(f"Saved {path} ({len(df)} rows)")
         return path
     
-    def query(self, sql: str) -> pd.DataFrame:
+    def query(self, sql: str, params: Optional[tuple] = None) -> pd.DataFrame:
         """执行 SQL 查询
         
         Parameters
         ----------
         sql : str
-            SQL 查询语句
+            SQL 查询语句，支持 %s 占位符参数化
+        params : tuple, optional
+            SQL 参数，用于替换 %s 占位符
         
         Returns
         -------
         pd.DataFrame
             查询结果
+        
+        Examples
+        --------
+        >>> # 参数化查询（推荐）
+        >>> df = self.query(
+        ...     "SELECT * FROM tushare.stock_daily WHERE trade_date BETWEEN %s AND %s",
+        ...     (start_date, end_date)
+        ... )
+        >>> 
+        >>> # 旧式字符串拼接（兼容但不推荐）
+        >>> df = self.query(f"SELECT * FROM tushare.stock_daily WHERE trade_date = '{date}'")
         """
-        return self._conn.query_to_dataframe(sql)
+        return self._conn.query_to_dataframe(sql, params)
 
 
 class FetcherRegistry:

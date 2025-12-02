@@ -21,3 +21,8 @@ from .logging import (
     log_execution_time,
     log_function_call,
 )
+from .experiment_tracker import (
+    ExperimentRecord,
+    ExperimentTracker,
+    get_tracker,
+)

@@ -46,7 +46,13 @@ DEFAULT_CONFIG = {
 
 
 class ConnectionManager:
-    """数据库连接池管理器（单例模式）"""
+    """数据库连接池管理器（单例模式）
+    
+    Attributes
+    ----------
+    max_connections : int
+        连接池最大连接数，用于与并行配置做一致性检查
+    """
     
     _instance: Optional[ConnectionManager] = None
     _pool: Optional[Any] = None
@@ -58,17 +64,33 @@ class ConnectionManager:
         return cls._instance
     
     def __init__(self, config: Optional[Dict[str, Any]] = None):
+        # 如果已初始化且传入了新配置，发出警告
+        if self._initialized and config is not None:
+            new_config = {**DEFAULT_CONFIG, **config}
+            if new_config != self.config:
+                logger.warning(
+                    "ConnectionManager already initialized with different config. "
+                    "Call ConnectionManager.reset() first to reinitialize with new config."
+                )
+            return
+        
         if self._initialized:
             return
         
         if not HAS_PSYCOPG2:
             logger.warning("psycopg2 not installed, database features disabled")
             self._initialized = True
+            self.config = {**DEFAULT_CONFIG, **(config or {})}
             return
         
         self.config = {**DEFAULT_CONFIG, **(config or {})}
         self._initialize_pool()
         self._initialized = True
+    
+    @property
+    def max_connections(self) -> int:
+        """返回连接池最大连接数"""
+        return self.config.get("max_connections", DEFAULT_CONFIG["max_connections"])
     
     def _initialize_pool(self) -> None:
         """初始化连接池"""
@@ -134,6 +156,30 @@ class ConnectionManager:
         cls._instance = None
 
 
-def get_connection_manager(config: Optional[Dict[str, Any]] = None) -> ConnectionManager:
-    """获取连接管理器实例"""
+def get_connection_manager(
+    config: Optional[Dict[str, Any]] = None,
+    reset_if_different: bool = False,
+) -> ConnectionManager:
+    """获取连接管理器实例
+    
+    Parameters
+    ----------
+    config : dict, optional
+        数据库配置
+    reset_if_different : bool, default False
+        如果已初始化且配置不同，是否自动重置并重建
+    
+    Returns
+    -------
+    ConnectionManager
+        连接管理器实例
+    """
+    if reset_if_different and config is not None:
+        existing = ConnectionManager._instance
+        if existing and existing._initialized:
+            new_config = {**DEFAULT_CONFIG, **config}
+            if new_config != existing.config:
+                logger.info("Resetting ConnectionManager with new config")
+                ConnectionManager.reset()
+    
     return ConnectionManager(config)

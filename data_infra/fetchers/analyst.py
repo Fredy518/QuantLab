@@ -14,6 +14,62 @@ from typing import Optional
 from .base import BaseFetcher, FetcherRegistry
 
 
+# ==================== 评级标准化映射（统一定义） ====================
+# 用于所有分析师相关 Fetcher 的评级标准化
+
+RATING_TO_CATEGORY = {
+    # 正面评级 -> 'buy'
+    '买入': 'buy',
+    'Buy': 'buy',
+    'BUY': 'buy',
+    '强烈推荐': 'buy',
+    '强推': 'buy',
+    # 偏正面评级 -> 'overweight'
+    '增持': 'overweight',
+    '推荐': 'overweight',
+    'Overweight': 'overweight',
+    'OVERWEIGHT': 'overweight',
+    '谨慎推荐': 'overweight',
+    '优于大市': 'overweight',
+    # 中性评级 -> 'neutral'
+    '中性': 'neutral',
+    'Neutral': 'neutral',
+    'NEUTRAL': 'neutral',
+    '持有': 'neutral',
+    'Hold': 'neutral',
+    'HOLD': 'neutral',
+    '观望': 'neutral',
+    # 负面评级 -> 'underweight'/'sell'
+    '减持': 'underweight',
+    'Underweight': 'underweight',
+    'UNDERWEIGHT': 'underweight',
+    '回避': 'underweight',
+    '卖出': 'sell',
+    'Sell': 'sell',
+    'SELL': 'sell',
+}
+
+# 评级数值化（用于 RatingMomentumFetcher）
+RATING_TO_SCORE = {
+    'buy': 2,
+    'overweight': 1,
+    'neutral': 0,
+    'underweight': -1,
+    'sell': -2,
+}
+
+
+def standardize_rating(rating: str) -> str:
+    """标准化评级到统一类别"""
+    return RATING_TO_CATEGORY.get(rating, 'other')
+
+
+def rating_to_score(rating: str) -> int:
+    """将原始评级转换为数值分数"""
+    category = standardize_rating(rating)
+    return RATING_TO_SCORE.get(category, 0)
+
+
 @FetcherRegistry.register
 class AnalystRevisionFetcher(BaseFetcher):
     """
@@ -22,17 +78,31 @@ class AnalystRevisionFetcher(BaseFetcher):
     计算逻辑：
     1. 统计近N日内分析师对下一财年EPS预测的修正方向
     2. 上调/下调比例反映市场盈利预期变化
+    
+    注意：
+    - 内部使用 2 年滚动窗口，但会与 pipeline 传入的 start_date/end_date 取交集
+    - 输出按 trade_date 索引
     """
     
     name = 'analyst_revision'
     frequency = 'weekly'
+    output_subdir = 'weekly'
     
     # 只关注当年和下一年预测
     TARGET_QUARTERS = ['Q4']  # 年度预测
     
-    def fetch(self) -> pd.DataFrame:
-        """获取分析师预测数据"""
-        query = """
+    def fetch(self, start_date: str, end_date: str) -> pd.DataFrame:
+        """获取分析师预测数据
+        
+        Parameters
+        ----------
+        start_date : str
+            开始日期，格式 YYYY-MM-DD
+        end_date : str
+            结束日期，格式 YYYY-MM-DD
+        """
+        # 内部使用 2 年窗口，同时约束到配置的日期范围
+        query = f"""
         SELECT 
             report_date::date as trade_date,
             ts_code,
@@ -44,12 +114,13 @@ class AnalystRevisionFetcher(BaseFetcher):
             roe,     -- ROE预测
             rating   -- 评级
         FROM tushare.stock_report_rc
-        WHERE report_date >= CURRENT_DATE - INTERVAL '2 years'
+        WHERE report_date >= GREATEST('{start_date}'::date, CURRENT_DATE - INTERVAL '2 years')
+          AND report_date <= '{end_date}'
           AND quarter LIKE '%Q4'  -- 年度预测
           AND eps IS NOT NULL
         ORDER BY report_date, ts_code
         """
-        return self._execute_query(query)
+        return self.query(query)
     
     def clean(self, df: pd.DataFrame) -> pd.DataFrame:
         """计算盈利预期修正指标"""
@@ -72,17 +143,10 @@ class AnalystRevisionFetcher(BaseFetcher):
         daily_stats = []
         
         for date in df['trade_date'].unique():
-            day_df = df[df['trade_date'] == date]
+            day_df = df[df['trade_date'] == date].copy()
             
-            # 评级统计
-            rating_map = {
-                '买入': 'buy', 'Buy': 'buy', 'BUY': 'buy', '强烈推荐': 'buy',
-                '增持': 'overweight', '推荐': 'overweight', 'Overweight': 'overweight',
-                '中性': 'neutral', 'Neutral': 'neutral', '持有': 'neutral', 'Hold': 'neutral',
-                '减持': 'underweight', '卖出': 'sell', 'Sell': 'sell'
-            }
-            
-            day_df['rating_std'] = day_df['rating'].map(rating_map).fillna('other')
+            # 使用统一的评级标准化
+            day_df['rating_std'] = day_df['rating'].apply(standardize_rating)
             
             rating_counts = day_df['rating_std'].value_counts()
             total_reports = len(day_df)
@@ -121,6 +185,9 @@ class AnalystRevisionFetcher(BaseFetcher):
         # 情绪变化
         result['Sentiment_Change_5D'] = result['Sentiment_MA5'] - result['Sentiment_MA5'].shift(5)
         
+        # 设置索引
+        result = result.set_index('trade_date')
+        
         return result
 
 
@@ -137,10 +204,19 @@ class ConsensusEPSFetcher(BaseFetcher):
     
     name = 'consensus_eps'
     frequency = 'weekly'
+    output_subdir = 'weekly'
     
-    def fetch(self) -> pd.DataFrame:
-        """获取一致预期数据"""
-        query = """
+    def fetch(self, start_date: str, end_date: str) -> pd.DataFrame:
+        """获取一致预期数据
+        
+        Parameters
+        ----------
+        start_date : str
+            开始日期
+        end_date : str
+            结束日期
+        """
+        query = f"""
         WITH recent_forecasts AS (
             SELECT 
                 report_date::date as trade_date,
@@ -154,7 +230,8 @@ class ConsensusEPSFetcher(BaseFetcher):
                     ORDER BY report_date DESC
                 ) as rn
             FROM tushare.stock_report_rc
-            WHERE report_date >= CURRENT_DATE - INTERVAL '1 year'
+            WHERE report_date >= GREATEST('{start_date}'::date, CURRENT_DATE - INTERVAL '1 year')
+              AND report_date <= '{end_date}'
               AND quarter LIKE '%Q4'
               AND eps IS NOT NULL
               AND eps > 0  -- 正EPS
@@ -164,7 +241,7 @@ class ConsensusEPSFetcher(BaseFetcher):
         WHERE rn = 1
         ORDER BY trade_date, ts_code
         """
-        return self._execute_query(query)
+        return self.query(query)
     
     def clean(self, df: pd.DataFrame) -> pd.DataFrame:
         """计算一致预期变化"""
@@ -206,6 +283,9 @@ class ConsensusEPSFetcher(BaseFetcher):
             (daily_stats['EPS_Up_Signal'] != daily_stats['EPS_Up_Signal'].shift()).cumsum()
         ).cumsum()
         
+        # 设置索引
+        daily_stats = daily_stats.set_index('trade_date')
+        
         return daily_stats
 
 
@@ -217,29 +297,42 @@ class RatingMomentumFetcher(BaseFetcher):
     计算逻辑：
     1. 统计评级上调/下调的股票数量
     2. 计算净上调比例作为市场情绪指标
+    
+    评级数值化（使用统一的 RATING_TO_SCORE 映射）：
+    - buy: 2
+    - overweight: 1
+    - neutral: 0
+    - underweight: -1
+    - sell: -2
     """
     
     name = 'rating_momentum'
     frequency = 'weekly'
+    output_subdir = 'weekly'
     
-    POSITIVE_RATINGS = {'买入', 'Buy', 'BUY', '强烈推荐', '强推'}
-    NEUTRAL_RATINGS = {'增持', '推荐', 'Overweight', '中性', 'Neutral', '持有', 'Hold'}
-    NEGATIVE_RATINGS = {'减持', 'Underweight', '卖出', 'Sell', 'SELL'}
-    
-    def fetch(self) -> pd.DataFrame:
-        """获取评级数据"""
-        query = """
+    def fetch(self, start_date: str, end_date: str) -> pd.DataFrame:
+        """获取评级数据
+        
+        Parameters
+        ----------
+        start_date : str
+            开始日期
+        end_date : str
+            结束日期
+        """
+        query = f"""
         SELECT 
             report_date::date as trade_date,
             ts_code,
             org_name,
             rating
         FROM tushare.stock_report_rc
-        WHERE report_date >= CURRENT_DATE - INTERVAL '1 year'
+        WHERE report_date >= GREATEST('{start_date}'::date, CURRENT_DATE - INTERVAL '1 year')
+          AND report_date <= '{end_date}'
           AND rating IS NOT NULL
         ORDER BY report_date, ts_code, org_name
         """
-        return self._execute_query(query)
+        return self.query(query)
     
     def clean(self, df: pd.DataFrame) -> pd.DataFrame:
         """计算评级动量"""
@@ -248,16 +341,7 @@ class RatingMomentumFetcher(BaseFetcher):
         
         df['trade_date'] = pd.to_datetime(df['trade_date'])
         
-        # 评级数值化
-        def rating_to_score(r):
-            if r in self.POSITIVE_RATINGS:
-                return 2
-            elif r in self.NEUTRAL_RATINGS:
-                return 1
-            elif r in self.NEGATIVE_RATINGS:
-                return -1
-            return 0
-        
+        # 使用统一的评级数值化函数
         df['rating_score'] = df['rating'].apply(rating_to_score)
         
         # 按日期聚合
@@ -274,9 +358,11 @@ class RatingMomentumFetcher(BaseFetcher):
         
         daily_stats = daily_stats.sort_values('trade_date').reset_index(drop=True)
         
-        # 标准化
-        daily_stats['Rating_Score_Normalized'] = (
-            daily_stats['Rating_Score_Sum'] / daily_stats['Rating_Count']
+        # 标准化（防止除零）
+        daily_stats['Rating_Score_Normalized'] = np.where(
+            daily_stats['Rating_Count'] > 0,
+            daily_stats['Rating_Score_Sum'] / daily_stats['Rating_Count'],
+            np.nan
         )
         
         # 动量
@@ -287,5 +373,8 @@ class RatingMomentumFetcher(BaseFetcher):
         # 评级活跃度
         daily_stats['Rating_Activity_MA5'] = daily_stats['Rating_Count'].rolling(5).mean()
         daily_stats['Rating_Activity_Change'] = daily_stats['Rating_Activity_MA5'].pct_change(5) * 100
+        
+        # 设置索引
+        daily_stats = daily_stats.set_index('trade_date')
         
         return daily_stats

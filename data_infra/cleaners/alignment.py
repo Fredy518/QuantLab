@@ -159,6 +159,9 @@ def merge_multi_frequency(
                 result[col] = aligned[col]
     
     if skipped_cols:
+        # 完整列表放在 debug 级别
+        logger.debug(f"merge_multi_frequency: Full list of skipped columns: {skipped_cols}")
+        # 概要信息放在 warning 级别
         logger.warning(
             f"merge_multi_frequency: 跳过 {len(skipped_cols)} 个重复列 "
             f"(on_conflict='keep_first'): {skipped_cols[:5]}{'...' if len(skipped_cols) > 5 else ''}"

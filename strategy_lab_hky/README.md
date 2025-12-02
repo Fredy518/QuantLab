@@ -1393,3 +1393,251 @@ pip install pandas>=1.0.0 numpy>=1.18.0 scipy>=1.5.0
 ## 许可证
 
 MIT License
+
+## 使用本项目构建 A 股仓位管理的机器学习工作流
+
+本项目已经提供了从「数据 → 特征 → 模型 → 策略 → 回测 → 评估」的一整套基础设施，只需要少量脚本和配置，就可以跑通一个面向 A 股仓位管理（指数择时）的完整机器学习工作流。
+
+下面以“构建一个基于 HS300 的仓位管理 ML 策略”为例，梳理推荐流程。
+
+### 1. 数据收集与标准化（data_infra）
+
+**目标**：从 PostgreSQL 等数据源中，统一拉取择时相关指标，清洗、对齐并落地为标准化因子表。
+
+- 关键模块：
+  - `data_infra/connection.py`：数据库连接与连接池。
+  - `data_infra/fetchers/*.py`：按主题划分的 Fetcher（估值、广度、风格、资金流、波动率、期权、分析师等）。
+  - `data_infra/pipeline.py`：
+    - `DataPipeline`：统一调度各个 Fetcher。
+    - `PipelineConfig`：配置时间范围、输出路径、校验参数等。
+
+**典型用法：**
+
+```python
+from data_infra.pipeline import DataPipeline, PipelineConfig
+
+config = PipelineConfig(
+    start_date="2015-01-01",
+    end_date="2025-01-01",
+    output_dir="data/standardized",  # 标准化输出目录
+)
+
+pipeline = DataPipeline(config=config)
+results = pipeline.run()
+
+for name, r in results.items():
+    print(name, r.success, r.output_path)
+```
+
+推荐在根目录下增加一个轻量脚本（例如 `scripts/run_data_pipeline.py`），用于一键拉取并更新所有需要的因子数据。
+
+### 2. 特征构造与标签生成（features）
+
+**目标**：基于标准化数据构造模型特征，并生成与仓位管理任务对应的标签（例如未来 20 日收益、上涨概率、回撤风险等）。
+
+- 关键模块：
+  - `strategy_lab_hky/features/feature_store.py`：
+    - `FeatureTransformer`：对原始因子做标准化、剪裁、滚动统计等，保证特征分布稳定。
+  - `strategy_lab_hky/features/feature_builder.py`：
+    - `FeatureBuilder`：从 DataFrame 中抽取特征列并对齐标签。
+    - `LabelConfig`：定义标签的计算方式（如未来收益、超额收益、分类阈值等）。
+
+**示例：构造特征 + 未来 20 日收益标签**
+
+```python
+import pandas as pd
+from strategy_lab_hky.features.feature_store import FeatureTransformer
+from strategy_lab_hky.features.feature_builder import FeatureBuilder, LabelConfig
+
+# 假设这是 data_infra Pipeline 的结果之一（周频因子）
+df = pd.read_parquet("data/standardized/weekly_features.parquet")
+
+# 1. 特征变换（标准化 / 剪裁等）
+transformer = FeatureTransformer([
+    {
+        "column": "erp_zscore",       # ERP Z-score
+        "method": "zscore",
+        "window": 252,
+        "output": "erp_zscore",
+    },
+    {
+        "column": "ma50_ratio",       # MA50 占比
+        "method": "clip",
+        "quantiles": [0.01, 0.99],
+        "output": "ma50_ratio_clipped",
+    },
+])
+df_feat = transformer.fit_transform(df)
+
+# 2. 标签配置：未来 20 日收益
+label_cfg = LabelConfig(
+    price_col="close",        # 收盘价列
+    horizon=20,               # 20 日
+    method="forward_return",  # 前瞻收益
+)
+
+builder = FeatureBuilder(
+    feature_cols=["erp_zscore", "ma50_ratio_clipped"],
+    label_config=label_cfg,
+    dropna=True,
+)
+X, y, meta = builder.build(df_feat)
+```
+
+在仓位管理任务中，常见做法是：
+
+- 回归：直接预测未来收益或超额收益。
+- 二分类：预测“未来收益是否大于某个阈值”（比如 > 0 或 > 2%），对应高/低仓位决策。
+
+### 3. 模型训练与选择（ml_models + ml_pipeline）
+
+**目标**：在时间序列框架下进行 walk‑forward 训练与验证，选择在实时部署中表现稳健的模型与参数。
+
+- 关键模块：
+  - `strategy_lab_hky/ml_models`：
+    - 提供 LightGBM / sklearn / AutoGluon 等模型的统一封装（`fit` / `predict` / `feature_importance` / `save` / `load`）。
+  - `strategy_lab_hky/ml_pipeline/trainer.py`：
+    - `WalkForwardTrainer`：按照时间滚动切分训练/验证窗口，进行 walk-forward 验证。
+    - `WalkForwardConfig`：配置训练跨度、测试跨度和步长。
+
+**示例：使用 LightGBM 训练仓位管理模型**
+
+```python
+from strategy_lab_hky.ml_models.lightgbm_model import LightGBMTimingModel
+from strategy_lab_hky.ml_pipeline.trainer import WalkForwardTrainer, WalkForwardConfig
+
+# 模型工厂：每个 fold 建一个新模型
+model_factory = lambda: LightGBMTimingModel(
+    num_leaves=31,
+    learning_rate=0.05,
+    n_estimators=200,
+)
+
+config = WalkForwardConfig(
+    train_span=520,  # 训练窗口长度（例如 520 个交易日 ~ 2 年）
+    test_span=60,    # 测试窗口长度（例如 60 个交易日）
+    step=20,         # 每次向前滑动 20 个交易日
+)
+
+trainer = WalkForwardTrainer(
+    model_factory=model_factory,
+    feature_builder=builder,  # 上一步构造好的 FeatureBuilder
+    config=config,
+)
+
+results = trainer.train(df_feat)  # 直接在原始 DataFrame 上调用
+
+print("平均指标:", results.avg_metric)
+for fold in results.folds:
+    print(f"{fold.test_start} - {fold.test_end}: {fold.metric}")
+```
+
+通过 `results`，可以对比不同超参数、不同特征组合下的 walk‑forward 表现，从而做出模型/特征的选择。
+
+### 4. 策略封装与回测（strategies + ml_pipeline.strategy_wrappers + runners）
+
+**目标**：把模型预测信号转换为“仓位决策”，接入现有 EV/CN/SG/ST/MM 拆分的择时框架中，完成端到端回测。
+
+- 关键模块：
+  - `strategy_lab_hky/ml_pipeline/strategy_wrappers.py`：
+    - `WeeklyRegimeModel`：将模型输出转化为“市场状态/仓位等级”（如风险开/关，高/中/低仓）。
+    - `DailySignalModel`：将概率/分数映射为买入/卖出信号。
+  - `strategy_lab_hky/strategies/timing_strategy.py`：
+    - `TimingStrategy`：EV/CN/SG/ST/MM 五层组合的核心择时策略。
+    - 提供如 `from_ml_regime` 等工厂方法，方便将 ML 模型嵌入 SG/MM 部分。
+  - `strategy_lab_hky/runners`：
+    - 已有示例脚本（如 `runners/run_single.py`）可作为搭建 ML 策略回测脚本的模板。
+
+**示例：将 ML 模型包装成“仓位管理策略”并回测**
+
+```python
+from strategy_lab_hky.ml_pipeline.strategy_wrappers import WeeklyRegimeModel
+from strategy_lab_hky.strategies.timing_strategy import TimingStrategy
+
+# 用最后一个 fold 的模型作为示例
+regime_model = WeeklyRegimeModel(
+    model=results.last_model,
+    upper_threshold=0.6,  # 概率 > 0.6 视为“风险开 / 高仓”
+    lower_threshold=0.4,  # 概率 < 0.4 视为“风险关 / 低仓”
+)
+
+strategy = TimingStrategy.from_ml_regime(
+    name="ML 仓位管理示例",
+    regime_model=regime_model,
+    # 也可以在这里叠加传统的 EV/CN/ST 模块，例如估值下限、止损等
+)
+
+backtest_result = strategy.run_backtest(
+    price_data=price_df,      # 指数价格数据
+    start_date="2018-01-01",
+    initial_capital=1_000_000,
+)
+```
+
+通过这种方式，ML 模型只负责“给出市场状态/仓位偏好”，而仓位层级、止盈止损、再平衡等仍由已有的策略框架负责，兼具可解释性与灵活度。
+
+### 5. 回测绩效评估与显著性检验（analyzers + validation）
+
+**目标**：对回测结果进行统计分析，评估收益/风险/稳定性，并判断策略是否具有统计显著性，避免“拟合噪声”。
+
+- 关键模块：
+  - `strategy_lab_hky/analyzers/performance.py`：
+    - 提供收益率曲线分析、回撤、波动率、Sharpe 等常见指标。
+  - `strategy_lab_hky/validation/significance.py`：
+    - 提供 bootstrap 等统计检验，评估策略超额收益的显著性。
+
+**示例：对回测结果进行分析和显著性检验**
+
+```python
+from strategy_lab_hky.analyzers.performance import analyze_performance
+from strategy_lab_hky.validation.significance import bootstrap_test
+
+perf = analyze_performance(backtest_result.equity_curve)
+print(perf.summary)
+
+sig = bootstrap_test(backtest_result.daily_returns)
+print("p-value:", sig.p_value)
+```
+
+借助这些工具，可以系统性地比较：
+
+- 不同特征组合、不同模型、不同参数配置下的表现；
+- ML 策略 vs. 纯规则择时策略 的优劣；
+- 策略在不同市场阶段（牛/熊/震荡期）的鲁棒性。
+
+### 6. 从“能跑”到“一键跑通”：推荐的最小脚本与配置
+
+在当前架构下，其实已经具备了端到端跑通的所有核心模块。为了让整个工作流更“顺手”、更易复现，建议增加一层非常薄的脚本和配置（不引入任何重型框架）：
+
+1. `scripts/run_data_pipeline.py`  
+   - 作用：读取 `configs/data_pipeline.yaml`，调用 `DataPipeline`，统一跑完所有需要的 fetchers。  
+   - 典型配置项：起止日期、要执行的指标列表、输出目录、是否开启严格校验等。
+
+2. `scripts/build_features_for_timing.py`  
+   - 作用：从 `data/standardized/` 中读入标准化数据，按配置构造特征与标签，输出 `X, y` 到 `outputs/features/`。  
+   - 典型配置项：
+     - 选用哪些因子、窗口长度（如 60/120/252）；
+     - 标签定义（如 20 日收益、是否跑赢无风险率等）。
+
+3. `scripts/train_timing_model.py`  
+   - 作用：加载特征数据，调用 `WalkForwardTrainer` 完成训练与验证，将模型与评估结果写入 `outputs/models/` 与 `outputs/reports/`。  
+   - 典型配置项：模型类型（LightGBM / RF / XGBoost / AutoGluon）、超参数范围、walk‑forward 滑窗参数等。
+
+4. `scripts/backtest_ml_timing.py`  
+   - 作用：加载指定的已训练模型，包装成 `WeeklyRegimeModel` 或 `DailySignalModel`，通过 `TimingStrategy` 跑回测。  
+   - 典型配置项：使用哪一个模型版本、回测指数/标的、起止日期、初始资金、交易成本等。
+
+5. `configs/ml_timing.yaml`  
+   - 作用：集中描述某一次 A 股仓位管理实验用到的：
+     - 数据源和时间范围；
+     - 特征列表与特征变换；
+     - 标签定义（回归/分类）；
+     - 模型与超参数；
+     - 策略封装方式（如 regime 划分阈值）。
+
+6. `tests/test_ml_workflow_smoke.py`  
+   - 作用：在极小的数据子集（例如 2 年数据、几百条记录）上跑一次端到端流程，确保：
+     - 数据管线、特征工程、模型训练、回测逻辑在最新代码下仍然可用；
+     - 重构时一旦打断工作流，可以第一时间发现。
+
+通过上述“薄脚本 + 配置”的补充，在不引入复杂框架的前提下，本项目就可以支持一个 **真正端到端、可复现、可迭代** 的 A 股仓位管理机器学习研究闭环。

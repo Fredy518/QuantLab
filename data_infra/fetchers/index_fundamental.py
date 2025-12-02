@@ -7,6 +7,7 @@
 - tushare.fina_indicator (财务指标ROE等)
 
 产出指标：
+- 指数加权PE/PB
 - 指数加权ROE
 - 指数加权PEG
 - 指数盈利增速
@@ -21,16 +22,21 @@ from .base import BaseFetcher, FetcherRegistry
 @FetcherRegistry.register
 class IndexFundamentalFetcher(BaseFetcher):
     """
-    指数层面基本面指标
+    指数层面基本面指标（PE/PB）
     
     计算逻辑：
     1. 获取指数成分股权重
-    2. 获取成分股PE/PB/ROE等
-    3. 按权重加权计算指数层面指标
+    2. 获取成分股PE/PB
+    3. 按权重加权计算指数层面指标（使用倒数加权法）
+    
+    注意：
+    - 内部窗口限制为 60 天权重 + 30 天估值，但会与 start_date/end_date 取交集
+    - 输出按 trade_date 索引
     """
     
     name = 'index_fundamental'
     frequency = 'weekly'
+    output_subdir = 'weekly'
     
     # 目标指数
     TARGET_INDICES = [
@@ -40,8 +46,16 @@ class IndexFundamentalFetcher(BaseFetcher):
         '000016.SH',  # 上证50
     ]
     
-    def fetch(self) -> pd.DataFrame:
-        """获取成分股数据"""
+    def fetch(self, start_date: str, end_date: str) -> pd.DataFrame:
+        """获取成分股数据
+        
+        Parameters
+        ----------
+        start_date : str
+            开始日期
+        end_date : str
+            结束日期
+        """
         indices_str = "','".join(self.TARGET_INDICES)
         
         # 获取最近的成分股权重（月度更新）
@@ -58,7 +72,8 @@ class IndexFundamentalFetcher(BaseFetcher):
                 ) as rn
             FROM tushare.index_weight
             WHERE index_code IN ('{indices_str}')
-              AND trade_date >= CURRENT_DATE - INTERVAL '60 days'
+              AND trade_date >= GREATEST('{start_date}'::date - INTERVAL '60 days', '2010-01-01'::date)
+              AND trade_date <= '{end_date}'
         ),
         weights AS (
             SELECT index_code, con_code, weight, trade_date
@@ -73,7 +88,8 @@ class IndexFundamentalFetcher(BaseFetcher):
                 sd.pb,
                 sd.total_mv
             FROM tushare.stock_dailybasic sd
-            WHERE sd.trade_date >= CURRENT_DATE - INTERVAL '30 days'
+            WHERE sd.trade_date >= GREATEST('{start_date}'::date, CURRENT_DATE - INTERVAL '30 days')
+              AND sd.trade_date <= '{end_date}'
               AND sd.pe_ttm IS NOT NULL
               AND sd.pe_ttm > 0
               AND sd.pe_ttm < 500  -- 排除异常值
@@ -90,7 +106,7 @@ class IndexFundamentalFetcher(BaseFetcher):
         JOIN stock_data sd ON w.con_code = sd.ts_code
         ORDER BY sd.trade_date, w.index_code, w.weight DESC
         """
-        return self._execute_query(query)
+        return self.query(query)
     
     def clean(self, df: pd.DataFrame) -> pd.DataFrame:
         """计算指数层面基本面指标"""
@@ -103,6 +119,7 @@ class IndexFundamentalFetcher(BaseFetcher):
         
         for date in df['trade_date'].unique():
             day_df = df[df['trade_date'] == date]
+            day_results = {'trade_date': date}
             
             for idx in self.TARGET_INDICES:
                 idx_df = day_df[day_df['index_code'] == idx].copy()
@@ -112,6 +129,8 @@ class IndexFundamentalFetcher(BaseFetcher):
                 
                 # 权重归一化
                 total_weight = idx_df['weight'].sum()
+                if total_weight <= 0:
+                    continue
                 idx_df['weight_norm'] = idx_df['weight'] / total_weight
                 
                 # 加权PE (倒数加权后再取倒数 = 更准确的加权)
@@ -120,14 +139,19 @@ class IndexFundamentalFetcher(BaseFetcher):
                 weighted_ep = (idx_df['ep'] * idx_df['weight_norm']).sum()
                 weighted_pe = 1 / weighted_ep if weighted_ep > 0 else np.nan
                 
-                # 加权PB
-                idx_df['bp'] = 1 / idx_df['pb']
-                weighted_bp = (idx_df['bp'] * idx_df['weight_norm']).sum()
-                weighted_pb = 1 / weighted_bp if weighted_bp > 0 else np.nan
+                # 加权PB（处理 pb <= 0 的情况）
+                valid_pb = idx_df[idx_df['pb'] > 0].copy()
+                if len(valid_pb) > 10:
+                    valid_pb['weight_norm_pb'] = valid_pb['weight'] / valid_pb['weight'].sum()
+                    valid_pb['bp'] = 1 / valid_pb['pb']
+                    weighted_bp = (valid_pb['bp'] * valid_pb['weight_norm_pb']).sum()
+                    weighted_pb = 1 / weighted_bp if weighted_bp > 0 else np.nan
+                else:
+                    weighted_pb = np.nan
                 
                 # 简单加权 (用于对比)
                 simple_pe = (idx_df['pe_ttm'] * idx_df['weight_norm']).sum()
-                simple_pb = (idx_df['pb'] * idx_df['weight_norm']).sum()
+                simple_pb = (valid_pb['pb'] * valid_pb['weight_norm_pb']).sum() if len(valid_pb) > 10 else np.nan
                 
                 # PE分布统计
                 pe_median = idx_df['pe_ttm'].median()
@@ -137,8 +161,7 @@ class IndexFundamentalFetcher(BaseFetcher):
                 coverage = len(idx_df)
                 
                 idx_name = idx.split('.')[0]
-                results.append({
-                    'trade_date': date,
+                day_results.update({
                     f'{idx_name}_Weighted_PE': weighted_pe,
                     f'{idx_name}_Weighted_PB': weighted_pb,
                     f'{idx_name}_Simple_PE': simple_pe,
@@ -146,13 +169,14 @@ class IndexFundamentalFetcher(BaseFetcher):
                     f'{idx_name}_PE_Std': pe_std,
                     f'{idx_name}_Coverage': coverage,
                 })
+            
+            if len(day_results) > 1:  # 至少有一个指数的数据
+                results.append(day_results)
         
         if not results:
             return pd.DataFrame()
         
-        # 合并同一天的不同指数数据
         result_df = pd.DataFrame(results)
-        result_df = result_df.groupby('trade_date').first().reset_index()
         result_df = result_df.sort_values('trade_date').reset_index(drop=True)
         
         # 计算PE变化
@@ -166,6 +190,9 @@ class IndexFundamentalFetcher(BaseFetcher):
                     raw=False
                 )
         
+        # 设置索引
+        result_df = result_df.set_index('trade_date')
+        
         return result_df
 
 
@@ -177,15 +204,28 @@ class IndexROEFetcher(BaseFetcher):
     计算逻辑：
     1. 获取成分股最新ROE (TTM或最近季报)
     2. 按市值/权重加权
+    
+    注意：
+    - 这是点时间快照指标，通常月度更新
+    - 输出按 trade_date 索引
     """
     
     name = 'index_roe'
     frequency = 'monthly'
+    output_subdir = 'monthly'
     
     TARGET_INDICES = ['000300.SH', '000905.SH', '000852.SH', '000016.SH']
     
-    def fetch(self) -> pd.DataFrame:
-        """获取成分股ROE数据"""
+    def fetch(self, start_date: str, end_date: str) -> pd.DataFrame:
+        """获取成分股ROE数据
+        
+        Parameters
+        ----------
+        start_date : str
+            开始日期
+        end_date : str
+            结束日期
+        """
         indices_str = "','".join(self.TARGET_INDICES)
         
         query = f"""
@@ -195,6 +235,7 @@ class IndexROEFetcher(BaseFetcher):
                 ROW_NUMBER() OVER (PARTITION BY index_code ORDER BY trade_date DESC) as rn
             FROM tushare.index_weight
             WHERE index_code IN ('{indices_str}')
+              AND trade_date <= '{end_date}'
         ),
         weights AS (
             SELECT index_code, con_code, weight
@@ -205,7 +246,8 @@ class IndexROEFetcher(BaseFetcher):
                 ts_code, end_date, roe, roe_dt, netprofit_yoy,
                 ROW_NUMBER() OVER (PARTITION BY ts_code ORDER BY end_date DESC) as rn
             FROM tushare.fina_indicator
-            WHERE end_date >= CURRENT_DATE - INTERVAL '1 year'
+            WHERE end_date >= GREATEST('{start_date}'::date - INTERVAL '1 year', '2010-01-01'::date)
+              AND end_date <= '{end_date}'
               AND roe IS NOT NULL
         ),
         roe_data AS (
@@ -224,7 +266,7 @@ class IndexROEFetcher(BaseFetcher):
         LEFT JOIN roe_data r ON w.con_code = r.ts_code
         ORDER BY w.index_code, w.weight DESC
         """
-        return self._execute_query(query)
+        return self.query(query)
     
     def clean(self, df: pd.DataFrame) -> pd.DataFrame:
         """计算指数层面ROE"""
@@ -232,6 +274,7 @@ class IndexROEFetcher(BaseFetcher):
             return pd.DataFrame()
         
         results = []
+        # 使用数据中最新的日期作为基准
         current_date = pd.Timestamp.now().date()
         
         for idx in self.TARGET_INDICES:
@@ -243,22 +286,26 @@ class IndexROEFetcher(BaseFetcher):
             
             # 权重归一化
             total_weight = idx_df['weight'].sum()
+            if total_weight <= 0:
+                continue
             idx_df['weight_norm'] = idx_df['weight'] / total_weight
             
             # 加权ROE
             weighted_roe = (idx_df['roe'] * idx_df['weight_norm']).sum()
             
             # 加权扣非ROE
-            if idx_df['roe_dt'].notna().sum() > 10:
-                weighted_roe_dt = (idx_df['roe_dt'].fillna(idx_df['roe']) * idx_df['weight_norm']).sum()
+            roe_dt_valid = idx_df.dropna(subset=['roe_dt'])
+            if len(roe_dt_valid) > 10:
+                roe_dt_valid['weight_norm2'] = roe_dt_valid['weight'] / roe_dt_valid['weight'].sum()
+                weighted_roe_dt = (roe_dt_valid['roe_dt'] * roe_dt_valid['weight_norm2']).sum()
             else:
                 weighted_roe_dt = np.nan
             
             # 加权盈利增速
             profit_growth_df = idx_df.dropna(subset=['netprofit_yoy'])
             if len(profit_growth_df) > 10:
-                profit_growth_df['weight_norm2'] = profit_growth_df['weight'] / profit_growth_df['weight'].sum()
-                weighted_growth = (profit_growth_df['netprofit_yoy'] * profit_growth_df['weight_norm2']).sum()
+                profit_growth_df['weight_norm3'] = profit_growth_df['weight'] / profit_growth_df['weight'].sum()
+                weighted_growth = (profit_growth_df['netprofit_yoy'] * profit_growth_df['weight_norm3']).sum()
             else:
                 weighted_growth = np.nan
             
@@ -286,6 +333,7 @@ class IndexROEFetcher(BaseFetcher):
         result_df = pd.DataFrame(results)
         result_df = result_df.groupby('trade_date').first().reset_index()
         result_df['trade_date'] = pd.to_datetime(result_df['trade_date'])
+        result_df = result_df.set_index('trade_date')
         
         return result_df
 
@@ -296,16 +344,29 @@ class IndexPEGFetcher(BaseFetcher):
     指数层面PEG指标
     
     计算逻辑：
-    PEG = PE / 盈利增速
+    PEG = PE / 盈利增速 (盈利增速 > 0 时)
+    
+    注意：
+    - 这是点时间快照指标，通常月度更新
+    - 输出按 trade_date 索引
     """
     
     name = 'index_peg'
     frequency = 'monthly'
+    output_subdir = 'monthly'
     
     TARGET_INDICES = ['000300.SH', '000905.SH', '000852.SH', '000016.SH']
     
-    def fetch(self) -> pd.DataFrame:
-        """获取PE和盈利增速数据"""
+    def fetch(self, start_date: str, end_date: str) -> pd.DataFrame:
+        """获取PE和盈利增速数据
+        
+        Parameters
+        ----------
+        start_date : str
+            开始日期
+        end_date : str
+            结束日期
+        """
         indices_str = "','".join(self.TARGET_INDICES)
         
         query = f"""
@@ -315,6 +376,7 @@ class IndexPEGFetcher(BaseFetcher):
                 ROW_NUMBER() OVER (PARTITION BY index_code ORDER BY trade_date DESC) as rn
             FROM tushare.index_weight
             WHERE index_code IN ('{indices_str}')
+              AND trade_date <= '{end_date}'
         ),
         weights AS (
             SELECT index_code, con_code, weight
@@ -325,7 +387,8 @@ class IndexPEGFetcher(BaseFetcher):
                 ts_code, trade_date, pe_ttm, total_mv,
                 ROW_NUMBER() OVER (PARTITION BY ts_code ORDER BY trade_date DESC) as rn
             FROM tushare.stock_dailybasic
-            WHERE trade_date >= CURRENT_DATE - INTERVAL '7 days'
+            WHERE trade_date >= GREATEST('{start_date}'::date, CURRENT_DATE - INTERVAL '7 days')
+              AND trade_date <= '{end_date}'
               AND pe_ttm > 0 AND pe_ttm < 500
         ),
         valuation AS (
@@ -337,7 +400,8 @@ class IndexPEGFetcher(BaseFetcher):
                 ts_code, netprofit_yoy,
                 ROW_NUMBER() OVER (PARTITION BY ts_code ORDER BY end_date DESC) as rn
             FROM tushare.fina_indicator
-            WHERE end_date >= CURRENT_DATE - INTERVAL '1 year'
+            WHERE end_date >= GREATEST('{start_date}'::date - INTERVAL '1 year', '2010-01-01'::date)
+              AND end_date <= '{end_date}'
               AND netprofit_yoy IS NOT NULL
         ),
         growth AS (
@@ -356,7 +420,7 @@ class IndexPEGFetcher(BaseFetcher):
         LEFT JOIN growth g ON w.con_code = g.ts_code
         ORDER BY w.index_code, w.weight DESC
         """
-        return self._execute_query(query)
+        return self.query(query)
     
     def clean(self, df: pd.DataFrame) -> pd.DataFrame:
         """计算指数层面PEG"""
@@ -379,6 +443,9 @@ class IndexPEGFetcher(BaseFetcher):
             
             # 权重归一化
             total_weight = valid_df['weight'].sum()
+            if total_weight <= 0:
+                continue
+            valid_df = valid_df.copy()
             valid_df['weight_norm'] = valid_df['weight'] / total_weight
             
             # 加权PE
@@ -389,10 +456,10 @@ class IndexPEGFetcher(BaseFetcher):
             # 加权盈利增速
             weighted_growth = (valid_df['netprofit_yoy'] * valid_df['weight_norm']).sum()
             
-            # PEG
+            # PEG（只有增速为正时才有意义）
             peg = weighted_pe / weighted_growth if weighted_growth > 0 else np.nan
             
-            # 个股PEG分布
+            # 个股PEG分布（clip 增速下限为 1 避免除零）
             valid_df['peg'] = valid_df['pe_ttm'] / valid_df['netprofit_yoy'].clip(lower=1)
             peg_median = valid_df['peg'].median()
             peg_q25 = valid_df['peg'].quantile(0.25)
@@ -414,5 +481,6 @@ class IndexPEGFetcher(BaseFetcher):
         result_df = pd.DataFrame(results)
         result_df = result_df.groupby('trade_date').first().reset_index()
         result_df['trade_date'] = pd.to_datetime(result_df['trade_date'])
+        result_df = result_df.set_index('trade_date')
         
         return result_df

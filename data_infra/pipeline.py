@@ -61,6 +61,8 @@ class PipelineConfig:
     max_missing_ratio: float = 0.3  # 最大允许缺失率
     allow_nan: bool = True  # 是否允许 NaN
     skip_validation_without_schema: bool = True  # 无 schema 时跳过验证
+    basic_validation_always: bool = True  # 始终执行基础校验（重复索引、时间单调）
+    fail_on_validation_error: bool = False  # 校验失败时是否标记 success=False
     
     # 错误处理
     continue_on_error: bool = True
@@ -101,6 +103,18 @@ class DataPipeline:
         
         # 确保输出目录存在
         self.config.output_dir.mkdir(parents=True, exist_ok=True)
+        
+        # 并行配置与连接池大小一致性检查
+        if self.config.parallel:
+            from .connection import get_connection_manager
+            conn_mgr = get_connection_manager()
+            max_conn = conn_mgr.max_connections
+            if self.config.max_workers > max_conn:
+                self.logger.warning(
+                    f"并行 worker 数 ({self.config.max_workers}) 超过连接池大小 ({max_conn})，"
+                    f"可能导致连接等待。建议设置 max_workers <= {max_conn} "
+                    f"或增加 ConnectionManager 的 max_connections"
+                )
         
         # 加载验证器
         self.validator: Optional[DataValidator] = None
@@ -192,8 +206,38 @@ class DataPipeline:
             if self.config.validate:
                 validation_passed, validation_errors = self._validate(name, df)
             
-            # 保存
-            output_path = self._save(fetcher, df)
+            # 根据配置决定校验失败是否影响 success
+            validation_failed_as_error = (
+                not validation_passed and self.config.fail_on_validation_error
+            )
+            
+            if validation_failed_as_error:
+                self.logger.error(f"[{name}] Validation failed: {validation_errors}")
+                return PipelineResult(
+                    name=name,
+                    success=False,
+                    rows=len(df),
+                    error=f"Validation failed: {'; '.join(validation_errors)}",
+                    duration_seconds=time.time() - start_time,
+                    validation_passed=False,
+                    validation_errors=validation_errors,
+                )
+            
+            # 保存（带错误捕获）
+            try:
+                output_path = self._save(fetcher, df)
+            except Exception as save_err:
+                error_msg = f"Save failed: {type(save_err).__name__}: {save_err}"
+                self.logger.error(f"[{name}] {error_msg}")
+                return PipelineResult(
+                    name=name,
+                    success=False,
+                    rows=len(df),
+                    error=error_msg,
+                    duration_seconds=time.time() - start_time,
+                    validation_passed=validation_passed,
+                    validation_errors=validation_errors,
+                )
             
             return PipelineResult(
                 name=name,
@@ -283,30 +327,47 @@ class DataPipeline:
         errors = []
         warnings = []
         
-        # 如果没有 schema 且配置为跳过，则跳过验证
+        # 基础校验（始终执行）
+        if self.config.basic_validation_always:
+            # 检查重复索引
+            if df.index.duplicated().any():
+                dup_count = df.index.duplicated().sum()
+                errors.append(f"Duplicate index entries: {dup_count}")
+            
+            # 检查时间单调性
+            if isinstance(df.index, pd.DatetimeIndex):
+                if not df.index.is_monotonic_increasing:
+                    # 只检查是否单调，不严格递增
+                    warnings.append("Index is not monotonically increasing")
+            
+            # 检查缺失率
+            missing_ratio = df.isnull().mean().mean()
+            if missing_ratio > self.config.max_missing_ratio:
+                warnings.append(f"High missing ratio: {missing_ratio:.1%} > {self.config.max_missing_ratio:.1%}")
+        
+        # 如果没有 schema 且配置为跳过，只做基础校验
         if not self.validator and self.config.skip_validation_without_schema:
-            self.logger.debug(f"[{name}] Skipping validation (no schema provided)")
-            return True, []
-        
-        # 基本验证（不再用 list(df.columns) 作为 required_cols）
-        result = validate_dataframe(
-            df,
-            name=name,
-            required_cols=None,  # 不检查必需列，由 schema 定义
-            allow_nan=self.config.allow_nan,
-            max_missing_ratio=self.config.max_missing_ratio,
-        )
-        
-        if not result.passed:
-            errors.extend(result.errors)
-        warnings.extend(result.warnings)
-        
-        # 使用 schema 验证器
-        if self.validator:
-            schema_result = self.validator.validate(df, name)
-            if not schema_result.passed:
-                errors.extend(schema_result.errors)
-            warnings.extend(schema_result.warnings)
+            self.logger.debug(f"[{name}] Schema validation skipped (no schema provided)")
+        else:
+            # 标准验证
+            result = validate_dataframe(
+                df,
+                name=name,
+                required_cols=None,  # 不检查必需列，由 schema 定义
+                allow_nan=self.config.allow_nan,
+                max_missing_ratio=self.config.max_missing_ratio,
+            )
+            
+            if not result.passed:
+                errors.extend(result.errors)
+            warnings.extend(result.warnings)
+            
+            # 使用 schema 验证器
+            if self.validator:
+                schema_result = self.validator.validate(df, name)
+                if not schema_result.passed:
+                    errors.extend(schema_result.errors)
+                warnings.extend(schema_result.warnings)
         
         # 记录警告
         for warn in warnings:
