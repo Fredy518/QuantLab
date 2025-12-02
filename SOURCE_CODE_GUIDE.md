@@ -53,43 +53,55 @@ QuantLab/
 
 ## 核心模块解析
 
-### 数据获取层 (data_fetcher.py)
+### 数据获取层 (data_infra/fetchers/)
 
-`DataFetcher` 类是数据获取的核心，包含 11 个独立的 Fetcher 方法：
+`data_infra/fetchers/` 提供模块化的数据获取能力，共 **20 个独立 Fetcher 类**：
 
-```python
-class DataFetcher:
-    """
-    数据获取核心类
-    
-    核心属性:
-    - reader: DatabaseReader 实例
-    - output_dir: 输出目录（默认 'data'）
-    - start_date: 数据起始日期（默认 '2007-01-01'）
-    - indexes: 核心指数映射
-    
-    指数映射:
-    - '000300.SH' → 'HS300' (沪深300)
-    - '000905.SH' → 'ZZ500' (中证500)
-    - '399006.SZ' → 'CYB'   (创业板指)
-    """
-```
+#### Fetcher 完整列表
 
-#### Fetcher 方法一览
-
-| 方法 | 输出文件 | 层级 | 描述 |
-|------|----------|------|------|
-| `fetch_valuation()` | `monthly/valuation.csv` | 月度 | PE/PB/ERP 估值指标 |
-| `fetch_margin()` | `monthly/margin.csv` | 月度 | 融资余额/杠杆水平 |
-| `fetch_pcr()` | `monthly/pcr_monthly.csv` | 月度 | 期权认沽购比 |
-| `fetch_market_breadth()` | `weekly/market_breadth.csv` | 周度 | MA占比/涨跌停 |
-| `fetch_money_flow()` | `weekly/money_flow.csv` | 周度 | 主力资金流向 |
-| `fetch_futures_basis()` | `weekly/futures_basis.csv` | 周度 | 期货基差 |
-| `fetch_new_high_new_low_diff()` | `weekly/new_high_new_low_diff.csv` | 周度 | 52周新高新低 |
-| `fetch_index_boll_signals()` | `weekly/index_boll_signals.csv` | 周度 | 布林带突破 |
-| `fetch_index_ma120_distance()` | `weekly/index_ma120_distance.csv` | 周度 | MA120偏离度 |
-| `fetch_margin_turnover_ratio()` | `weekly/margin_turnover_ratio.csv` | 周度 | 两融交易占比 |
-| `fetch_member_position()` | `weekly/member_position_*.csv` | 周度 | 期货会员持仓 |
+| Fetcher | 输出文件 | 层级 | 描述 |
+|---------|----------|------|------|
+| **估值类** | | | |
+| `ValuationFetcher` | `monthly/valuation.csv` | 月度 | PE/PB/ERP 估值指标 |
+| **融资融券类** | | | |
+| `MarginFetcher` | `monthly/margin.csv` | 月度 | 融资余额/市值占比 |
+| `MarginTurnoverFetcher` | `weekly/margin_turnover_ratio.csv` | 周度 | 两融交易占比 |
+| `MarginDetailFetcher` | `weekly/margin_detail.csv` | 周度 | 🆕 融资/融券余额比、融券余量变化 |
+| **市场宽度类** | | | |
+| `MarketBreadthFetcher` | `weekly/market_breadth.csv` | 周度 | MA占比/涨跌停 |
+| `NewHighLowFetcher` | `weekly/new_high_new_low_diff.csv` | 周度 | 52周新高新低 |
+| **资金流向类** | | | |
+| `MoneyFlowFetcher` | `weekly/money_flow.csv` | 周度 | 主力资金流向 |
+| **期货类** | | | |
+| `FuturesBasisFetcher` | `weekly/futures_basis.csv` | 周度 | 股指期货基差 |
+| `MemberPositionFetcher` | `weekly/member_position.csv` | 周度 | 会员持仓净多空 |
+| `FuturesTop20PositionFetcher` | `weekly/futures_top20_position.csv` | 周度 | 🆕 前20席位净多空 |
+| **期权类** | | | |
+| `PCRFetcher` | `monthly/pcr_monthly.csv` | 月度 | 期权认沽购比 |
+| **指数类** | | | |
+| `IndexBollSignalsFetcher` | `weekly/index_boll_signals.csv` | 周度 | 布林带突破 |
+| `IndexMA120DistanceFetcher` | `weekly/index_ma120_distance.csv` | 周度 | MA120偏离度 |
+| `IndexVolatilityFetcher` | `weekly/index_volatility.csv` | 周度 | 🆕 20/60/252日实现波动率 |
+| **风格指数类** | | | |
+| `StyleIndexReturnFetcher` | `weekly/style_index_return.csv` | 周度 | 🆕 风格指数收益（红利/价值/成长/低波） |
+| `StyleMomentumFetcher` | `weekly/style_momentum.csv` | 周度 | 🆕 风格动量（大小盘/价值成长） |
+| **行业指数类** | | | |
+| `IndustryReturnFetcher` | `weekly/industry_return.csv` | 周度 | 🆕 申万一级行业收益 |
+| `IndustryBreadthFetcher` | `weekly/industry_breadth.csv` | 周度 | 🆕 行业宽度/上涨行业占比 |
+| **ETF资金流类** | | | |
+| `ETFFlowFetcher` | `weekly/etf_flow.csv` | 周度 | 🆕 宽基/行业ETF份额变化 |
+| `ETFFlowMomentumFetcher` | `weekly/etf_flow_momentum.csv` | 周度 | 🆕 ETF资金流动量 |
+| **分析师预期类 (P2)** | | | |
+| `AnalystRevisionFetcher` | `weekly/analyst_revision.csv` | 周度 | 🆕 盈利预期修正方向 |
+| `ConsensusEPSFetcher` | `weekly/consensus_eps.csv` | 周度 | 🆕 一致预期EPS变化 |
+| `RatingMomentumFetcher` | `weekly/rating_momentum.csv` | 周度 | 🆕 评级动量 |
+| **期权波动率类 (P2)** | | | |
+| `OptionIVFetcher` | `weekly/option_iv.csv` | 周度 | 🆕 隐含波动率(BS反推) |
+| `IVTermStructureFetcher` | `weekly/iv_term_structure.csv` | 周度 | 🆕 波动率期限结构 |
+| **指数基本面类 (P2)** | | | |
+| `IndexFundamentalFetcher` | `weekly/index_fundamental.csv` | 周度 | 🆕 指数加权PE/PB |
+| `IndexROEFetcher` | `monthly/index_roe.csv` | 月度 | 🆕 指数加权ROE |
+| `IndexPEGFetcher` | `monthly/index_peg.csv` | 月度 | 🆕 指数层面PEG |
 
 ---
 
@@ -474,27 +486,440 @@ new_high_new_low_ratio = new_high.sum() / (new_low.sum() + 1)
 
 ---
 
+### 三、新增周度指标（v2.0）
+
+以下指标基于 alphadb 中可用数据新增实现：
+
+#### 3.1 指数波动率 (IndexVolatilityFetcher)
+
+**数据来源**：
+- `tushare.index_factor_pro`: close_bfq（指数收盘价）
+
+**生成列**：
+
+| 列名 | 计算逻辑 | 含义 |
+|------|----------|------|
+| `{Index}_VOL_20D` | `std(returns) * sqrt(252) * 100` | 20日年化波动率(%) |
+| `{Index}_VOL_60D` | `std(returns) * sqrt(252) * 100` | 60日年化波动率(%) |
+| `{Index}_VOL_252D` | `std(returns) * sqrt(252) * 100` | 252日年化波动率(%) |
+| `{Index}_VOL_20D_PERCENTILE_1Y` | `percentile_rank(vol_20d, 252)` | 波动率百分位(近1年) |
+
+**波动率计算**：
+```python
+# 计算日度收益率
+returns = close.pct_change()
+
+# 年化波动率
+vol_20d = returns.rolling(20).std() * np.sqrt(252) * 100  # 百分比
+
+# 波动率百分位
+percentile = returns.rolling(252).apply(
+    lambda x: (x[-1:].values <= x.values).mean() * 100
+)
+```
+
+**使用场景**：
+- 波动率百分位 > 90%：高波动环境，注意风控
+- 波动率百分位 < 20%：低波蓄势，可能酝酿突破
+- 波动率突然放大：市场转折信号
+
+#### 3.2 风格指数收益 (StyleIndexReturnFetcher)
+
+**数据来源**：
+- `tushare.index_factor_pro`: close_bfq
+
+**覆盖指数**（13个风格指数）：
+
+| 指数代码 | 名称 | 风格类型 |
+|----------|------|----------|
+| 000016.SH | 上证50 | 大盘蓝筹 |
+| 000905.SH | 中证500 | 中盘成长 |
+| 000852.SH | 中证1000 | 小盘 |
+| 000922.CSI | 中证红利 | 红利 |
+| 000925.CSI | 基本面50 | 价值 |
+| 930758.CSI | 中证高股息 | 红利 |
+| 932000.CSI | 中证2000 | 小盘 |
+| 399303.SZ | 国证2000 | 小盘 |
+| 399324.SZ | 深红利 | 红利 |
+| 399006.SZ | 创业板指 | 成长 |
+| 399311.SZ | 国证1000 | 中小盘 |
+| 931151.CSI | 中证质量 | 质量 |
+| 931052.CSI | 中证1000低波 | 低波 |
+
+**生成列**：
+
+| 列名 | 计算逻辑 | 含义 |
+|------|----------|------|
+| `{Code}_Return_1D` | `pct_change()` | 日度收益率 |
+| `{Code}_Return_5D` | `pct_change(5)` | 周度收益率 |
+| `{Code}_Return_20D` | `pct_change(20)` | 月度收益率 |
+
+#### 3.3 风格动量 (StyleMomentumFetcher)
+
+**数据来源**：依赖 StyleIndexReturnFetcher 输出
+
+**生成列**：
+
+| 列名 | 计算逻辑 | 含义 |
+|------|----------|------|
+| `{Code}_MOM_20D` | `rolling(20).sum()` | 20日累计收益 |
+| `BigSmall_MOM_Spread` | `000016_MOM_20D - 000852_MOM_20D` | 大小盘动量差 |
+| `ValueGrowth_MOM_Spread` | `000922_MOM_20D - 399006_MOM_20D` | 价值成长动量差 |
+| `Strongest_Style` | `argmax(all_MOM_20D)` | 当前最强风格 |
+
+**使用场景**：
+- `BigSmall_MOM_Spread > 0`：大盘强势，偏防御
+- `BigSmall_MOM_Spread < 0`：小盘强势，偏进攻
+- 风格切换时（最强风格变化）：调整持仓风格暴露
+
+#### 3.4 行业收益 (IndustryReturnFetcher)
+
+**数据来源**：
+- `tushare.index_swdaily`: 申万一级行业日度数据
+
+**覆盖行业**：31个申万一级行业（如农林牧渔、采掘、化工...）
+
+**生成列**：
+
+| 列名 | 计算逻辑 | 含义 |
+|------|----------|------|
+| `{Industry}_Return_1D` | `pct_change()` | 行业日度收益 |
+| `{Industry}_Return_5D` | `pct_change(5)` | 行业周度收益 |
+
+#### 3.5 行业宽度 (IndustryBreadthFetcher)
+
+**数据来源**：依赖 IndustryReturnFetcher 输出
+
+**生成列**：
+
+| 列名 | 计算逻辑 | 含义 |
+|------|----------|------|
+| `Industry_Up_Ratio` | `sum(return > 0) / 31` | 上涨行业占比 |
+| `Industry_MOM_5D_Up_Ratio` | `sum(return_5d > 0) / 31` | 周度上涨占比 |
+| `Top_Industry_5D` | `argmax(return_5d)` | 周最强行业 |
+| `Bottom_Industry_5D` | `argmin(return_5d)` | 周最弱行业 |
+
+**使用场景**：
+- `Industry_Up_Ratio > 0.8`：普涨行情，大盘强势
+- `Industry_Up_Ratio < 0.2`：普跌行情，偏防御
+- 持续跟踪强势行业轮动
+
+#### 3.6 ETF资金流 (ETFFlowFetcher)
+
+**数据来源**：
+- `tushare.fund_share`: 基金份额数据
+
+**覆盖ETF**：
+
+| 代码 | 名称 | 标的 |
+|------|------|------|
+| 510300.SH | 华泰沪深300ETF | 沪深300 |
+| 510500.SH | 南方中证500ETF | 中证500 |
+| 159919.SZ | 嘉实沪深300ETF | 沪深300 |
+| 510050.SH | 华夏上证50ETF | 上证50 |
+| 159915.SZ | 易方达创业板ETF | 创业板 |
+| 512100.SH | 南方中证1000ETF | 中证1000 |
+
+**生成列**：
+
+| 列名 | 计算逻辑 | 含义 |
+|------|----------|------|
+| `{ETF}_Share` | 直接读取 | 份额（亿份） |
+| `{ETF}_Share_Change` | `diff()` | 份额变化 |
+| `{ETF}_Share_Change_Pct` | `pct_change() * 100` | 份额变化率(%) |
+| `Total_Broad_ETF_Share` | `sum(all)` | 宽基ETF总份额 |
+
+**使用场景**：
+- 份额大幅增加：机构资金流入，偏积极
+- 份额持续流出：机构减仓，偏谨慎
+- 不同ETF流向分化：判断资金偏好（大盘/小盘）
+
+#### 3.7 ETF资金流动量 (ETFFlowMomentumFetcher)
+
+**数据来源**：依赖 ETFFlowFetcher 输出
+
+**生成列**：
+
+| 列名 | 计算逻辑 | 含义 |
+|------|----------|------|
+| `{ETF}_Share_Change_5D_Sum` | `rolling(5).sum()` | 5日份额变化累计 |
+| `{ETF}_Share_Change_20D_Sum` | `rolling(20).sum()` | 20日份额变化累计 |
+| `Total_Flow_MOM_5D` | `sum(all_5d_change)` | 宽基ETF 5日流入动量 |
+
+#### 3.8 融资融券明细 (MarginDetailFetcher)
+
+**数据来源**：
+- `tushare.stock_margindetail`: 融资融券明细数据
+
+**生成列**：
+
+| 列名 | 计算逻辑 | 含义 |
+|------|----------|------|
+| `Total_RZYE` | `SUM(rzye)` | 全市场融资余额 |
+| `Total_RQYE` | `SUM(rqye)` | 全市场融券余额 |
+| `RZ_RQ_Ratio` | `RZYE / RQYE` | 融资/融券比 |
+| `Total_RQYL` | `SUM(rqyl)` | 融券余量（股） |
+
+**使用场景**：
+- `RZ_RQ_Ratio` 下降：融券增加，看空力量上升
+- 融资余额突然放量：杠杆资金入场，注意风险
+- 融券余量高位：做空筹码集中，可能有空头回补
+
+#### 3.9 期货前20席位持仓 (FuturesTop20PositionFetcher)
+
+**数据来源**：
+- `tushare.future_holding`: 期货会员持仓数据
+
+**覆盖品种**：IF（沪深300）、IC（中证500）、IM（中证1000）
+
+**生成列**：
+
+| 列名 | 计算逻辑 | 含义 |
+|------|----------|------|
+| `{Symbol}_Top20_Long` | `SUM(long_hld) [期货公司]` | 前20净多持仓 |
+| `{Symbol}_Top20_Short` | `SUM(short_hld) [期货公司]` | 前20净空持仓 |
+| `{Symbol}_Top20_Net` | `Long - Short` | 前20净持仓 |
+| `{Symbol}_Top20_Net_Change` | `diff()` | 净持仓变化 |
+
+**筛选逻辑**：
+```sql
+-- 只统计期货公司（排除券商自营）
+WHERE broker LIKE '%期货%'
+```
+
+**使用场景**：
+- `Top20_Net` 持续增加：机构看多
+- `Top20_Net` 由正转负：机构转空
+- 净持仓变化方向跟踪主力动向
+
+---
+
+### 四、第二优先级指标（v2.1）
+
+基于 alphadb 数据库进一步扩展的高级指标：
+
+#### 4.1 分析师盈利预期修正 (AnalystRevisionFetcher)
+
+**数据来源**：
+- `tushare.stock_report_rc`: 分析师研报数据（含评级、EPS/ROE预测）
+
+**生成列**：
+
+| 列名 | 计算逻辑 | 含义 |
+|------|----------|------|
+| `Total_Reports` | `COUNT(*)` | 当日研报数量 |
+| `Buy_Count` | 买入评级数 | 强烈看多信号 |
+| `Rating_Sentiment` | `(正面 - 负面) / 总数` | 评级情绪指标 |
+| `Sentiment_MA5` | 5日移动均值 | 平滑后的情绪 |
+| `Sentiment_Change_5D` | 5日变化 | 情绪趋势 |
+
+**评级标准化**：
+```python
+rating_map = {
+    '买入': 'buy', 'Buy': 'buy', '强烈推荐': 'buy',
+    '增持': 'overweight', '推荐': 'overweight',
+    '中性': 'neutral', '持有': 'neutral',
+    '减持': 'underweight', '卖出': 'sell'
+}
+```
+
+**使用场景**：
+- `Sentiment_Change_5D > 0`：分析师预期改善，市场可能上行
+- 情绪极端高位：可能是市场过热信号
+- 研报数量激增：市场关注度提升
+
+#### 4.2 一致预期EPS变化 (ConsensusEPSFetcher)
+
+**数据来源**：
+- `tushare.stock_report_rc`: 对 FY+1 年 EPS 预测
+
+**生成列**：
+
+| 列名 | 计算逻辑 | 含义 |
+|------|----------|------|
+| `Consensus_EPS_Median` | `median(eps)` | 一致预期 EPS 中位数 |
+| `Coverage_Count` | 有预测的股票数 | 分析师覆盖广度 |
+| `Consensus_EPS_Change_5D` | 5日变化率(%) | EPS预期变化趋势 |
+| `EPS_Up_Streak` | 连续上调天数 | 持续性信号 |
+
+**使用场景**：
+- `EPS_Up_Streak > 5`：盈利预期持续改善
+- `Consensus_EPS_Change_20D < 0`：盈利下修周期
+
+#### 4.3 评级动量 (RatingMomentumFetcher)
+
+**数据来源**：同上
+
+**评级数值化**：
+- 买入 = 2
+- 增持/推荐 = 1
+- 中性/持有 = 0
+- 减持/卖出 = -1
+
+**生成列**：
+
+| 列名 | 计算逻辑 | 含义 |
+|------|----------|------|
+| `Rating_Score_Sum` | `SUM(score)` | 当日评级总分 |
+| `Rating_MOM_5D` | 5日评级均值 | 短期评级动量 |
+| `Rating_MOM_20D` | 20日评级均值 | 中期评级动量 |
+| `Rating_MOM_Spread` | `MOM_5D - MOM_20D` | 动量差（加速/减速） |
+
+**使用场景**：
+- `Rating_MOM_Spread > 0`：评级在加速改善
+- `Rating_Activity_Change > 50%`：研报活跃度激增
+
+#### 4.4 期权隐含波动率 (OptionIVFetcher)
+
+**数据来源**：
+- `tushare.option_daily`: 期权日线数据
+- `tushare.option_basic`: 期权基本信息
+
+**计算方法**（Black-Scholes 反推）：
+```python
+def implied_volatility(price, S, K, T, r, option_type):
+    """Brent 方法求解 IV"""
+    def objective(sigma):
+        if option_type == 'C':
+            return bs_call_price(S, K, T, r, sigma) - price
+        else:
+            return bs_put_price(S, K, T, r, sigma) - price
+    return brentq(objective, 0.001, 5.0)
+```
+
+**生成列**：
+
+| 列名 | 计算逻辑 | 含义 |
+|------|----------|------|
+| `SSE_ATM_IV` | 持仓量加权平均 | 50ETF平值期权IV(%) |
+| `SSE_Call_IV` | 看涨期权IV | Call IV |
+| `SSE_Put_IV` | 看跌期权IV | Put IV |
+| `SSE_IV_Skew` | `Put_IV - Call_IV` | 波动率偏斜 |
+| `SSE_ATM_IV_Percentile_60D` | 60日分位数 | IV 相对高低 |
+
+**使用场景**：
+- `IV_Percentile > 80`：市场恐慌，可能见底
+- `IV_Skew > 5`：Put 比 Call 贵，避险情绪浓
+- IV 突然飙升：事件冲击，需关注风险
+
+#### 4.5 波动率期限结构 (IVTermStructureFetcher)
+
+**生成列**：
+
+| 列名 | 计算逻辑 | 含义 |
+|------|----------|------|
+| `Near_IV_Proxy` | 近月期权价格/行权价 | 近月 IV 代理 |
+| `Far_IV_Proxy` | 远月期权价格/行权价 | 远月 IV 代理 |
+| `Term_Structure_Slope` | `Far - Near` | 期限结构斜率 |
+| `Is_Contango` | `Slope > 0` | 正向/反向结构 |
+
+**使用场景**：
+- `Is_Contango = 1`：正常市场，远月 > 近月
+- `Is_Contango = 0`（Backwardation）：短期恐慌，近月 > 远月
+
+#### 4.6 指数加权PE/PB (IndexFundamentalFetcher)
+
+**数据来源**：
+- `tushare.index_weight`: 指数成分股权重
+- `tushare.stock_dailybasic`: 个股 PE/PB
+
+**覆盖指数**：沪深300、中证500、中证1000、上证50
+
+**加权方法**（倒数加权更准确）：
+```python
+# E/P 加权后再取倒数
+weighted_ep = (1/pe * weight_norm).sum()
+weighted_pe = 1 / weighted_ep
+```
+
+**生成列**：
+
+| 列名 | 计算逻辑 | 含义 |
+|------|----------|------|
+| `{Index}_Weighted_PE` | 倒数加权 | 加权 PE |
+| `{Index}_Weighted_PB` | 倒数加权 | 加权 PB |
+| `{Index}_PE_Percentile_1Y` | 1年分位数 | 估值历史位置 |
+
+#### 4.7 指数加权ROE (IndexROEFetcher)
+
+**数据来源**：
+- `tushare.index_weight`: 成分股权重
+- `tushare.fina_indicator`: 财务指标（ROE、盈利增速）
+
+**生成列**：
+
+| 列名 | 计算逻辑 | 含义 |
+|------|----------|------|
+| `{Index}_Weighted_ROE` | `SUM(roe * weight)` | 加权 ROE |
+| `{Index}_Weighted_Profit_Growth` | `SUM(growth * weight)` | 加权盈利增速 |
+| `{Index}_ROE_Median` | 成分股 ROE 中位数 | ROE 分布 |
+
+#### 4.8 指数层面PEG (IndexPEGFetcher)
+
+**计算逻辑**：
+```
+PEG = Weighted_PE / Weighted_Profit_Growth
+```
+
+**生成列**：
+
+| 列名 | 计算逻辑 | 含义 |
+|------|----------|------|
+| `{Index}_Weighted_PEG` | `PE / Growth` | 指数 PEG |
+| `{Index}_PEG_Median` | 成分股 PEG 中位数 | PEG 分布 |
+| `{Index}_PEG_Coverage` | 有效股票数 | 数据覆盖率 |
+
+**使用场景**：
+- `PEG < 1`：低估（增速高于估值）
+- `PEG > 2`：高估或增速放缓
+- 结合 ROE 综合判断质量
+
+---
+
 ## 数据流与依赖关系
 
 ### 数据表依赖
 
 ```
-┌─────────────────────────────────────────────────────────────────┐
-│                        PostgreSQL (alphadb)                      │
-├─────────────────────────────────────────────────────────────────┤
-│  tushare.index_dailybasic  ──→  valuation.csv (PE/PB)           │
-│  akshare.macro_bond_rate   ──→  valuation.csv (Yield/ERP)       │
-│  tushare.stock_margin      ──→  margin.csv, margin_turnover.csv │
-│  tushare.stock_dailybasic  ──→  margin.csv, money_flow.csv      │
-│  tushare.stock_factor_pro  ──→  market_breadth.csv, new_high.csv│
-│  tushare.stock_limitlist   ──→  market_breadth.csv              │
-│  tushare.stock_moneyflow   ──→  money_flow.csv                  │
-│  tushare.option_basic      ──→  pcr_*.csv                       │
-│  tushare.option_daily      ──→  pcr_*.csv                       │
-│  tushare.future_daily      ──→  futures_basis.csv               │
-│  tushare.future_holding    ──→  member_position_*.csv           │
-│  tushare.index_factor_pro  ──→  boll_signals.csv, ma120.csv     │
-└─────────────────────────────────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────────────────────┐
+│                        PostgreSQL (alphadb)                              │
+├─────────────────────────────────────────────────────────────────────────┤
+│  【估值层】                                                               │
+│  tushare.index_dailybasic  ──→  valuation.csv (PE/PB)                   │
+│  akshare.macro_bond_rate   ──→  valuation.csv (Yield/ERP)               │
+│                                                                          │
+│  【两融层】                                                               │
+│  tushare.stock_margin      ──→  margin.csv, margin_turnover.csv         │
+│  tushare.stock_margindetail ──→ margin_detail.csv (融资融券拆分)         │
+│  tushare.stock_dailybasic  ──→  margin.csv, money_flow.csv              │
+│                                                                          │
+│  【市场宽度层】                                                           │
+│  tushare.stock_factor_pro  ──→  market_breadth.csv, new_high.csv        │
+│  tushare.stock_limitlist   ──→  market_breadth.csv                      │
+│  tushare.stock_moneyflow   ──→  money_flow.csv                          │
+│                                                                          │
+│  【期权期货层】                                                           │
+│  tushare.option_basic      ──→  pcr_*.csv, option_iv.csv                │
+│  tushare.option_daily      ──→  pcr_*.csv, option_iv.csv, iv_term.csv   │
+│  tushare.future_daily      ──→  futures_basis.csv                       │
+│  tushare.future_holding    ──→  member_position_*.csv, top20_position   │
+│                                                                          │
+│  【指数技术层】                                                           │
+│  tushare.index_factor_pro  ──→  boll_signals, ma120, volatility, style  │
+│                                                                          │
+│  【行业层】                                                               │
+│  tushare.index_swdaily     ──→  industry_return, industry_breadth       │
+│                                                                          │
+│  【ETF资金流层】                                                          │
+│  tushare.fund_share        ──→  etf_flow, etf_flow_momentum             │
+│                                                                          │
+│  【分析师预期层 (P2)】                                                    │
+│  tushare.stock_report_rc   ──→  analyst_revision, consensus_eps, rating │
+│                                                                          │
+│  【指数基本面层 (P2)】                                                    │
+│  tushare.index_weight      ──→  index_fundamental, index_roe, index_peg │
+│  tushare.fina_indicator    ──→  index_roe, index_peg                    │
+└─────────────────────────────────────────────────────────────────────────┘
 ```
 
 ### 预计算字段依赖
@@ -589,4 +1014,4 @@ fetcher.validate_data_quality(df, 'indicator_name', checks)
 
 ---
 
-*文档版本: v2.0 | 更新日期: 2025-12-02*
+*文档版本: v2.2 | 更新日期: 2025-12-02 | Fetchers: 28个（含8个第二优先级）*

@@ -163,3 +163,80 @@ class MemberPositionFetcher(BaseFetcher):
             output[f"{fut_type}_MEMBER_POSITION_{suffix}"] = series.reindex(all_dates)
         
         return output
+
+
+@FetcherRegistry.register
+class FuturesTop20PositionFetcher(BaseFetcher):
+    """股指期货前20席位持仓获取器
+    
+    计算前20席位净多空、主力持仓变化等。
+    """
+    
+    name = "futures_top20_position"
+    frequency = "daily"
+    output_subdir = "weekly"
+    
+    FUTURE_TYPES = ["IF", "IC", "IH", "IM"]
+    
+    def fetch(self, start_date: str, end_date: str) -> pd.DataFrame:
+        """获取前20席位持仓"""
+        results = {}
+        
+        for fut_type in self.FUTURE_TYPES:
+            # 查询前 20 名席位
+            query = f"""
+            SELECT
+                trade_date,
+                broker,
+                long_hld,
+                short_hld,
+                long_chg,
+                short_chg
+            FROM tushare.future_holding
+            WHERE symbol LIKE '{fut_type}%'
+              AND trade_date >= '{start_date}' 
+              AND trade_date <= '{end_date}'
+            ORDER BY trade_date, long_hld DESC
+            """
+            df = self.query(query)
+            
+            if df.empty:
+                continue
+            
+            df["trade_date"] = pd.to_datetime(df["trade_date"])
+            for col in ["long_hld", "short_hld", "long_chg", "short_chg"]:
+                df[col] = pd.to_numeric(df[col], errors="coerce").fillna(0)
+            
+            # 按日期分组，取前 20 名
+            daily_stats = df.groupby("trade_date").agg({
+                "long_hld": "sum",
+                "short_hld": "sum",
+                "long_chg": "sum",
+                "short_chg": "sum",
+            })
+            
+            # 前 20 席位净多头
+            results[f"{fut_type}_Top20_NetLong"] = (
+                daily_stats["long_hld"] - daily_stats["short_hld"]
+            )
+            
+            # 前 20 席位净变化
+            results[f"{fut_type}_Top20_NetChg"] = (
+                daily_stats["long_chg"] - daily_stats["short_chg"]
+            )
+            
+            # 多空力量比
+            results[f"{fut_type}_Top20_LongShortRatio"] = (
+                daily_stats["long_hld"] / daily_stats["short_hld"].replace(0, np.nan)
+            )
+            
+            # 净多头持仓变化的 Z-Score
+            net_long = results[f"{fut_type}_Top20_NetLong"]
+            mean = net_long.rolling(60, min_periods=20).mean()
+            std = net_long.rolling(60, min_periods=20).std()
+            results[f"{fut_type}_Top20_NetLong_ZScore"] = (net_long - mean) / std
+        
+        if not results:
+            return pd.DataFrame()
+        
+        return pd.DataFrame(results)

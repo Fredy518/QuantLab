@@ -162,3 +162,80 @@ class MarginTurnoverFetcher(BaseFetcher):
         )
         
         return df[["Margin_Turnover_Ratio", "Margin_Turnover_Ratio_Spike"]]
+
+
+@FetcherRegistry.register
+class MarginDetailFetcher(BaseFetcher):
+    """两融拆分指标获取器
+    
+    计算融资/融券余额比、融券余量变化等。
+    """
+    
+    name = "margin_detail"
+    frequency = "daily"
+    output_subdir = "weekly"
+    
+    def fetch(self, start_date: str, end_date: str) -> pd.DataFrame:
+        """获取两融拆分指标"""
+        query = f"""
+        SELECT 
+            trade_date,
+            SUM(rzye) as total_rzye,      -- 融资余额
+            SUM(rqye) as total_rqye,      -- 融券余额
+            SUM(rqyl) as total_rqyl,      -- 融券余量
+            SUM(rzmre) as total_rzmre,    -- 融资买入额
+            SUM(rzche) as total_rzche,    -- 融资偿还额
+            SUM(rqmcl) as total_rqmcl,    -- 融券卖出量
+            SUM(rqchl) as total_rqchl     -- 融券偿还量
+        FROM tushare.stock_margin
+        WHERE trade_date >= '{start_date}' AND trade_date <= '{end_date}'
+        GROUP BY trade_date
+        ORDER BY trade_date
+        """
+        df = self.query(query)
+        
+        if df.empty:
+            self.logger.warning("No margin detail data found")
+            return pd.DataFrame()
+        
+        df["trade_date"] = pd.to_datetime(df["trade_date"])
+        df = df.set_index("trade_date")
+        df = df.astype(float)
+        
+        results = {}
+        
+        # 融资余额（亿元）
+        results["Margin_RZYE"] = df["total_rzye"] / 1e8
+        
+        # 融券余额（亿元）
+        results["Margin_RQYE"] = df["total_rqye"] / 1e8
+        
+        # 融资/融券余额比（核心指标）
+        # 高 -> 市场偏多情绪，低 -> 市场偏空情绪
+        results["Margin_RZ_RQ_Ratio"] = df["total_rzye"] / df["total_rqye"].replace(0, float("nan"))
+        
+        # 融券余量（万股）
+        results["Margin_RQYL"] = df["total_rqyl"] / 1e4
+        
+        # 融券余量变化（日度）
+        results["Margin_RQYL_Chg"] = df["total_rqyl"].diff() / 1e4
+        
+        # 融券余量变化率
+        results["Margin_RQYL_ChgPct"] = df["total_rqyl"].pct_change()
+        
+        # 融资净买入（融资买入 - 融资偿还）
+        results["Margin_RZ_NetBuy"] = (df["total_rzmre"] - df["total_rzche"]) / 1e8
+        
+        # 融券净卖出（融券卖出 - 融券偿还）
+        results["Margin_RQ_NetSell"] = (df["total_rqmcl"] - df["total_rqchl"]) / 1e4
+        
+        # 融资/融券比 Z-Score（1年滚动）
+        rz_rq_ratio = results["Margin_RZ_RQ_Ratio"]
+        mean = rz_rq_ratio.rolling(252, min_periods=60).mean()
+        std = rz_rq_ratio.rolling(252, min_periods=60).std()
+        results["Margin_RZ_RQ_Ratio_ZScore"] = (rz_rq_ratio - mean) / std
+        
+        # 融券余量 5 日变化（券源紧张度指标）
+        results["Margin_RQYL_Chg_5D"] = df["total_rqyl"].diff(5) / 1e4
+        
+        return pd.DataFrame(results)
