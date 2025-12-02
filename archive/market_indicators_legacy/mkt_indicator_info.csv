@@ -1,0 +1,13 @@
+﻿type,indicator,indicator_cn, database_table_needed, formula
+估值,EQUITY_RISK_PREMIUM,股权风险溢价, tushare.index_dailybasic(pe_ttm) & tushare.macro_yieldcurve(curve_type = 0|curve_term = 10|yield), 1/pe_ttm - yield_10y
+估值,PE_HIST,PE历史分位数(反向), tushare.index_dailybasic(pe_ttm), historical_quantile(1/pe_ttm)
+估值,PB_HIST,PB历史分位数(反向), tushare.index_dailybasic(pb), historical_quantile(1/pb)
+情绪,BASIS,股指基差,tushare.future_basic & tushare.future_daily(close | oi(持仓量)) & tushare.index_daily(close), weighted_mean(close_future - close_index | weight = oi_future)
+情绪,MEMBER_POSITION,股指期货会员持仓,tushare.future_basic &tushare.future_holding(long_hld|short_hld|long_chg|short_chg),net_long = weighted_mean(long_hld - short_hld) | net_chg = weighted_mean(long_chg - short_chg)
+情绪,CALL_PUT_RATIO,期权沽购比(反向)包括持仓量和成交额,tushare.option_basic & tushare.option_daily(amount), SUM(call_amount) / SUM(put_amount)
+资金,MAIN_NET_BUY,主力资金净流入,tushare.stock_moneyflow(net_mf_amount), SUM(net_mf_amount)
+资金,MARGIN_BUY,融资买入额,tushare.stock_margin(rzye融资余额 | rzmre融资买入额 | rzche融资偿还额), margin_buy = rzye | margin_net_buy = rzmre - rzche
+技术,UPPER_MA90_RATIO,90日均线上个股占比,tushare.stock_factor_pro(ma_hfq_90 | close_hfq), COUNT(close_hfq > ma_hfq_90) / COUNT(close_hfq > 0)
+技术,UPPER_BOLL_INDEX,指数突破布林上轨,tushare.index_factor_pro(boll_upper_bfq | close), IF(close > boll_upper_bfq)
+技术,LOWER_BOLL_INDEX,指数突破布林下轨,tushare.index_factor_pro(boll_lower_bfq | close), IF(close < boll_lower_bfq)
+技术,NEW_HIGH_NEW_LOW_DIFF,新高新低差值,tushare.stock_factor_pro(close_hfq), SUM(IF(close_hfq > HIGH(close_hfq_240))

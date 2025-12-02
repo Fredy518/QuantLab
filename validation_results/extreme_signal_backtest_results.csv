@@ -1,0 +1,6 @@
+strategy,indicator,index,data_points,total_return_pct,annual_return_pct,sharpe_ratio,max_drawdown_pct,total_trades,extreme_low,extreme_high,normal_position,extreme_low_position,extreme_high_position,hold_days,consecutive_days,use_percentile,printlog,signal_name,extreme_threshold,direction,min_consecutive_days,trigger_position
+ExtremeSignalStrategy,Above_MA50_Ratio,000300.SH,4586,61.88923258522991,2.682514506822324,0.052000360426034516,57.41407137524544,0,0.12,0.88,0.5,0.95,0.1,20,1.0,False,False,MA50_Ratio_Extreme_Low,,,,
+ExtremeSignalStrategy,limit_up_down_ratio,000300.SH,4586,-3.4910225947900053,-0.19506911452177253,-0.02725228115343602,31.302312850724082,0,0.2,10.0,0.5,0.95,0.1,20,1.0,False,False,LimitUpDown_Extreme_Low,,,,
+ConsecutiveExtremeStrategy,IF_Basis,000300.SH,3775,36.81030680853004,2.1143100008928344,0.04159102033122547,36.829075217808615,0,,,0.5,,,20,,,False,IF_Basis_Consecutive_Extreme,50.0,above,3.0,0.9
+ExtremeSignalStrategy,PCR_OI,000300.SH,2607,44.73418102061994,3.6385332190054873,0.08434964637453608,26.106822860360772,0,0.5,1.5,0.5,0.1,0.9,20,1.0,False,False,PCR_OI_Extreme_High,,,,
+ExtremeSignalStrategy,Above_MA50_Ratio,000300.SH,4586,75.81793919987005,3.149276142164839,0.05953979067526041,61.41447588945788,0,0.12,0.88,0.5,0.95,0.1,40,1.0,False,False,MA50_Ratio_Extreme_Low_40d,,,,

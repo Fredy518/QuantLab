@@ -1,0 +1,38 @@
+# ML layer configuration (example / placeholder)
+weekly:
+  model: lgbm_classifier
+  train_span: 156  # rows (e.g., weeks)
+  test_span: 26
+  step: 4
+  label: future_4w_return_positive
+  features:
+    - valuation.erp
+    - breadth.above_ma50_ratio
+    - vol.realized_20d
+    - macro.term_spread
+  lgbm_params:
+    num_leaves: 64
+    max_depth: -1
+    learning_rate: 0.05
+    n_estimators: 500
+    subsample: 0.8
+    colsample_bytree: 0.8
+daily:
+  model: lgbm_classifier
+  train_span: 520  # rows (e.g., trading days)
+  test_span: 60
+  step: 20
+  label: future_5d_return_positive
+  features:
+    - tech.rsi_14
+    - tech.macd
+    - vol.kurtosis_20d
+    - sentiment.turnover_z
+
+# Optional: research-time AutoML via AutoGluon (install autogluon.tabular first)
+autogluon_research:
+  model: autogluon_tabular
+  presets: medium_quality
+  time_limit: 600   # seconds
+  eval_metric: accuracy
+  hyperparameters: {}

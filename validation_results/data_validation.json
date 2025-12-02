@@ -1,0 +1,36 @@
+{
+  "schema_version": "2025-12-02",
+  "data_version": "2025-11-29",
+  "results": [
+    {
+      "dataset": "monthly_valuation",
+      "status": "FAIL",
+      "issues": [
+        "missing_ratio>0.05"
+      ],
+      "rows": 4592,
+      "columns": 22,
+      "file": "data\\monthly\\valuation.csv"
+    },
+    {
+      "dataset": "weekly_market_breadth",
+      "status": "FAIL",
+      "issues": [
+        "range_violation:limit_up_down_ratio"
+      ],
+      "rows": 4586,
+      "columns": 9,
+      "file": "data\\weekly\\market_breadth.csv"
+    },
+    {
+      "dataset": "weekly_pcr",
+      "status": "FAIL",
+      "issues": [
+        "missing_ratio>0.1"
+      ],
+      "rows": 2617,
+      "columns": 5,
+      "file": "data\\weekly\\pcr_weekly.csv"
+    }
+  ]
+}

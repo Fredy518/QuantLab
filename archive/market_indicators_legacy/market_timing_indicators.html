@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>市场择时指标体系全解析</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Noto Sans SC', 'Microsoft YaHei', 'SimHei', serif;
+            background: #f8f9fa;
+            color: #343a40;
+            line-height: 1.8;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .slide-section {
+            background: #ffffff;
+            border: 1px solid #dee2e6;
+            border-radius: 16px;
+            padding: 2.5rem 3rem;
+            margin-bottom: 2.5rem;
+            box-shadow: 0 8px 30px rgba(74, 105, 129, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .slide-section::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 8px;
+            background: linear-gradient(90deg, #4a6981 0%, #8db3d0 50%, #d4ac6e 100%);
+        }
+
+        .header-section {
+            text-align: center;
+            margin-bottom: 3rem;
+            padding: 3rem;
+            background: linear-gradient(135deg, #4a6981 0%, #6e93b0 100%);
+            color: #ffffff;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(74, 105, 129, 0.2);
+        }
+
+        .header-section h1 {
+            font-family: 'Noto Serif SC', serif;
+            font-size: 3.5rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .header-section p {
+            font-size: 1.3rem;
+            opacity: 0.9;
+            font-weight: 300;
+        }
+        
+        .slide-header {
+            text-align: center;
+            margin-bottom: 2.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid #d4ac6e;
+        }
+
+        .slide-title {
+            font-family: 'Noto Serif SC', serif;
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #4a6981;
+            margin-bottom: 0.5rem;
+        }
+
+        .slide-subtitle {
+            font-size: 1.2rem;
+            color: #8db3d0;
+            font-weight: 400;
+        }
+
+        .process-flow {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin-top: 2rem;
+        }
+
+        .flow-step {
+            display: flex;
+            flex-direction: column;
+            padding: 1.5rem;
+            background: #f8f9fa;
+            border-radius: 12px;
+            border: 1px solid #e9ecef;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        
+        .flow-step:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 25px rgba(74, 105, 129, 0.1);
+        }
+        
+        .step-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .step-icon {
+            min-width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #4a6981 0%, #6e93b0 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #ffffff;
+            font-size: 1.1rem;
+            font-weight: bold;
+            margin-right: 1rem;
+            flex-shrink: 0;
+            box-shadow: 0 4px 10px rgba(74, 105, 129, 0.2);
+            padding: 0 0.5rem;
+            text-align: center;
+        }
+
+        .step-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #4a6981;
+            font-family: 'Noto Serif SC', serif;
+        }
+
+        .step-description {
+            color: #495057;
+            line-height: 1.7;
+            font-size: 0.95rem;
+        }
+        
+        .explanation-box {
+            background: #eef3f7;
+            border-left: 4px solid #d4ac6e;
+            padding: 1.5rem;
+            margin-top: 2rem;
+            border-radius: 8px;
+        }
+
+        .explanation-box h4 {
+            color: #4a6981;
+            font-family: 'Noto Serif SC', serif;
+            font-size: 1.3rem;
+            margin-bottom: 0.8rem;
+        }
+
+        .explanation-box p {
+            color: #495057;
+            font-size: 1rem;
+        }
+
+        .code-highlight {
+            background: #e9ecef;
+            color: #4a6981;
+            padding: 0.2rem 0.6rem;
+            border-radius: 6px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            display: inline-block;
+            margin: 0.2rem 0;
+            border: 1px solid #ced4da;
+            font-size: 0.9em;
+        }
+
+        .summary-section {
+            background: linear-gradient(135deg, #4a6981 0%, #6e93b0 100%);
+            color: #ffffff;
+            padding: 2.5rem;
+            border-radius: 15px;
+            margin-top: 2rem;
+            text-align: center;
+            border: 1px solid #d4ac6e;
+        }
+
+        .summary-section h2 {
+            font-family: 'Noto Serif SC', serif;
+            font-size: 2rem;
+            margin-bottom: 1rem;
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.2);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header-section">
+            <h1>市场择时指标体系全解析</h1>
+            <p>基于估值、资金、市场广度与情绪的多维度择时框架</p>
+        </div>
+
+        <!-- 估值类指标 -->
+        <div class="slide-section">
+            <div class="slide-header">
+                <h2 class="slide-title">估值择时指标</h2>
+                <p class="slide-subtitle">判断市场是“昂贵”还是“便宜” (Valuation Timing)</p>
+            </div>
+            
+            <div class="explanation-box">
+                <h4>核心逻辑</h4>
+                <p>估值类指标是择时的基石。其核心思想是，市场的价格会围绕其内在价值波动，<b>在价格远低于价值（便宜）时买入，在价格远高于价值（昂贵）时卖出。</b>通过将当前估值与无风险资产或其自身历史进行比较，我们可以量化市场的“昂贵”程度，从而找到长期赔率较高的入场点。</p>
+            </div>
+
+            <div class="process-flow">
+                <div class="flow-step">
+                    <div class="step-header"><div class="step-icon">ERP</div><h3 class="step-title">股权风险溢价</h3></div>
+                    <div class="step-description">
+                        <span class="code-highlight">EQUITY_RISK_PREMIUM</span><br>
+                        <b>计算方法:</b> 使用指数的市盈率倒数 (1/PE) 减去10年期国债收益率。数据源来自 <span class="code-highlight">index_dailybasic</span> 和 <span class="code-highlight">macro_yieldcurve</span>。<br>
+                        <b>择时解读:</b> 指标值越高，代表股市相对于债市越有吸引力，是潜在的<b>买入信号</b>；反之则股市吸引力下降。
+                    </div>
+                </div>
+                <div class="flow-step">
+                    <div class="step-header"><div class="step-icon">PE</div><h3 class="step-title">PE历史分位数</h3></div>
+                    <div class="step-description">
+                        <span class="code-highlight">PE_HIST</span><br>
+                        <b>计算方法:</b> 计算指数市盈率倒数 (1/PE) 在过去10年滚动窗口中的历史百分位。数据源为 <span class="code-highlight">index_dailybasic</span>。<br>
+                        <b>择时解读:</b> 分位数越高，代表当前估值在历史上越便宜，是潜在的<b>买入信号</b>。例如，90%分位表示当前比历史上90%的时间都便宜。
+                    </div>
+                </div>
+                <div class="flow-step">
+                    <div class="step-header"><div class="step-icon">PB</div><h3 class="step-title">PB历史分位数</h3></div>
+                    <div class="step-description">
+                        <span class="code-highlight">PB_HIST</span><br>
+                        <b>计算方法:</b> 类似于PE历史分位数，但使用市净率倒数 (1/PB) 进行计算。数据源为 <span class="code-highlight">index_dailybasic</span>。<br>
+                        <b>择时解读:</b> 分位数越高，代表当前资产净值估值在历史上越便宜，是潜在的<b>买入信号</b>。
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 资金类指标 -->
+        <div class="slide-section">
+            <div class="slide-header">
+                <h2 class="slide-title">资金流向指标</h2>
+                <p class="slide-subtitle">洞察市场参与者的资金动向 (Fund Flow Analysis)</p>
+            </div>
+
+            <div class="explanation-box">
+                <h4>核心逻辑</h4>
+                <p>“量价齐升”是技术分析的经典论断，而资金流向指标正是对“量”的深度剖析。<b>市场的涨跌由资金驱动，跟踪聪明钱（主力资金）和情绪钱（杠杆资金）的流向，可以帮助我们判断趋势的强度与可持续性。</b>当资金持续、稳定地流入市场时，往往是上涨趋势最可靠的确认。</p>
+            </div>
+
+            <div class="process-flow">
+                <div class="flow-step">
+                    <div class="step-header"><div class="step-icon">主力</div><h3 class="step-title">主力资金净流入</h3></div>
+                    <div class="step-description">
+                        <span class="code-highlight">MAIN_NET_BUY</span><br>
+                        <b>计算方法:</b> 对全市场所有股票的单日主力净买入金额 (<span class="code-highlight">net_mf_amount</span>) 进行求和。数据源为 <span class="code-highlight">stock_moneyflow</span>。<br>
+                        <b>择时解读:</b> 指标为正且持续放大，表示大资金正在积极入场，是<b>看多信号</b>；反之则为看空信号。
+                    </div>
+                </div>
+                <div class="flow-step">
+                    <div class="step-header"><div class="step-icon">融资</div><h3 class="step-title">融资余额</h3></div>
+                    <div class="step-description">
+                        <span class="code-highlight">MARGIN_BUY</span><br>
+                        <b>计算方法:</b> 对全市场的融资余额 (<span class="code-highlight">rzye</span>) 进行求和。数据源为 <span class="code-highlight">stock_margin</span>。<br>
+                        <b>择时解读:</b> 融资余额持续攀升，代表市场杠杆水平和投资者情绪高涨，是<b>看多信号</b>。但需警惕过高水平可能带来的回调风险。
+                    </div>
+                </div>
+                 <div class="flow-step">
+                    <div class="step-header"><div class="step-icon">融资净买入</div><h3 class="step-title">融资净买入</h3></div>
+                    <div class="step-description">
+                        <span class="code-highlight">MARGIN_NET_BUY</span><br>
+                        <b>计算方法:</b> 将每日的融资净买入额（买入-偿还）进行10日滚动求和。数据源为 <span class="code-highlight">stock_margin</span>。<br>
+                        <b>择时解读:</b> 10日累计净买入持续为正，表明杠杆资金在近期持续加仓，是短期<b>看多信号</b>。
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 市场广度指标 -->
+        <div class="slide-section">
+            <div class="slide-header">
+                <h2 class="slide-title">市场广度指标</h2>
+                <p class="slide-subtitle">衡量上涨或下跌的普遍性 (Market Breadth)</p>
+            </div>
+
+             <div class="explanation-box">
+                <h4>核心逻辑</h4>
+                <p>市场广度指标如同战场上的将军，需要判断一场胜利是主力部队的冲锋，还是全体士兵的共同推进。<b>健康的牛市是大部分股票都在上涨的牛市。</b>如果指数上涨仅仅由少数权重股拉动，而大多数股票表现不佳，这种上涨往往是脆弱和不可持续的。广度指标正是用于甄别这种“结构性”行情与“全面性”行情的利器。</p>
+            </div>
+
+            <div class="process-flow">
+                <div class="flow-step">
+                    <div class="step-header"><div class="step-icon">MA90</div><h3 class="step-title">90日均线上个股占比</h3></div>
+                    <div class="step-description">
+                        <span class="code-highlight">UPPER_MA90_RATIO</span><br>
+                        <b>计算方法:</b> 计算全市场中，当前股价高于其90日移动平均线的股票数量占比。数据源为 <span class="code-highlight">stock_factor_pro</span>。<br>
+                        <b>择时解读:</b> 占比越高，说明市场处于中期强势状态的股票越多，牛市根基越稳固，是<b>看多信号</b>。该指标通常在50%以上为强势区。
+                    </div>
+                </div>
+                <div class="flow-step">
+                    <div class="step-header"><div class="step-icon">高低差</div><h3 class="step-title">新高新低差</h3></div>
+                    <div class="step-description">
+                        <span class="code-highlight">NEW_HIGH_NEW_LOW_DIFF</span><br>
+                        <b>计算方法:</b> （创240日新高的股票数量）减去（创240日新低的股票数量）。数据源为 <span class="code-highlight">stock_factor_pro</span>。<br>
+                        <b>择时解读:</b> 差值持续为正且不断扩大，表明市场创新高的动能强劲，市场内部非常健康，是强烈的<b>看多信号</b>。
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 市场情绪指标 -->
+        <div class="slide-section">
+            <div class="slide-header">
+                <h2 class="slide-title">市场情绪指标</h2>
+                <p class="slide-subtitle">量化市场的乐观或悲观程度 (Market Sentiment)</p>
+            </div>
+
+            <div class="explanation-box">
+                <h4>核心逻辑</h4>
+                <p>金融市场并非完全理性，投资者的情绪在其中扮演了重要角色。衍生品市场作为专业投资者进行风险对冲和投机的主要场所，其价格往往能更灵敏地反映市场对未来的预期。<b>通过分析股指期货与现货之间的价差，我们可以窥探专业投资者群体的集体情绪。</b></p>
+            </div>
+            
+            <div class="process-flow">
+                <div class="flow-step">
+                    <div class="step-header"><div class="step-icon">基差</div><h3 class="step-title">股指基差</h3></div>
+                    <div class="step-description">
+                        <span class="code-highlight">BASIS</span><br>
+                        <b>计算方法:</b> 对主流股指期货（IF, IC, IH）的主力合约，计算其收盘价与对应现货指数收盘价的差值，并以持仓量为权重进行加权平均。数据源为 <span class="code-highlight">future_daily</span> 和 <span class="code-highlight">index_daily</span>。<br>
+                        <b>择时解读:</b> 基差为正（升水）通常代表市场情绪乐观，是<b>看多信号</b>；基差为负（贴水）则代表情绪悲观。
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="summary-section">
+            <h2>🚀 多维度验证，提高择时胜率</h2>
+            <p>通过综合运用估值、资金、广度和情绪这四个维度的指标，我们可以构建一个更加全面和稳健的择时决策框架，避免单一指标的误判，从而在复杂的市场环境中做出更明智的选择。</p>
+        </div>
+    </div>
+</body>
+</html>

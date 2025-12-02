@@ -1,0 +1,50 @@
+version: "2025-12-02"
+data_version: "2025-11-29"
+datasets:
+  - name: monthly_valuation
+    path: monthly/valuation.csv
+    frequency: monthly
+    format: csv
+    index: date
+    required_columns:
+      - HS300_ERP
+      - ZZ500_ERP
+      - CYB_ERP
+    checks:
+      max_missing_ratio: 0.05
+      enforce_monotonic_index: true
+      allow_duplicates: false
+    ranges:
+      HS300_ERP: [-10, 10]
+      ZZ500_ERP: [-10, 10]
+      CYB_ERP: [-10, 10]
+  - name: weekly_market_breadth
+    path: weekly/market_breadth.csv
+    frequency: weekly
+    format: csv
+    index: date
+    required_columns:
+      - Above_MA50_Ratio
+      - limit_up_down_ratio
+    checks:
+      max_missing_ratio: 0.15
+      enforce_monotonic_index: true
+      allow_duplicates: false
+    ranges:
+      Above_MA50_Ratio: [0, 1]
+      limit_up_down_ratio: [0, 500]
+  - name: weekly_pcr
+    path: weekly/pcr_weekly.csv
+    frequency: weekly
+    format: csv
+    index: date
+    required_columns:
+      - PCR_OI
+      - PCR_Turnover
+    checks:
+      max_missing_ratio: 0.15
+      enforce_monotonic_index: true
+      allow_duplicates: false
+    ranges:
+      PCR_OI: [0, 10]
+      PCR_Turnover: [0, 20]
