@@ -172,42 +172,86 @@ def create_model_factory(
 
 def create_metric_fn(metric_name: str = "accuracy") -> Callable:
     """创建评估函数
-    
+
     Parameters
     ----------
     metric_name : str
         指标名称: accuracy, f1, auc
-        
-    Notes
-    -----
-    对于 AUC 指标，由于 WalkForwardTrainer 传入的是 predict 结果（类别标签），
-    而非 predict_proba 结果，这里对类别标签做处理：
-    - 如果 y_pred 是二分类标签 (0/1)，直接使用
-    - 这种情况下 AUC 会退化为基于类别的 AUC（不是最优，但仍可用）
-    
-    如需真正的概率 AUC，建议自定义 WalkForwardTrainer 或后处理。
+
+    Returns
+    -------
+    Callable
+        评估函数，接受 (y_true, y_pred) 或 (y_true, y_pred, model) 参数
     """
     if metric_name == "accuracy":
         return accuracy_score
     elif metric_name == "f1":
         return f1_score
     elif metric_name == "auc":
-        def auc_fn(y_true, y_pred):
-            # 将 y_true 和 y_pred 转换为数组以确保兼容性
+        def auc_fn(y_true, y_pred, model=None):
+            """AUC 评估函数，支持概率预测
+
+            Parameters
+            ----------
+            y_true : array-like
+                真实标签
+            y_pred : array-like
+                预测结果（概率或标签）
+            model : BaseMLModel, optional
+                模型对象，用于获取概率预测
+            """
+            # 将 y_true 转换为数组
             y_true_arr = np.asarray(y_true)
-            y_pred_arr = np.asarray(y_pred)
-            
+
             # 检查是否有多个类别
             unique_true = np.unique(y_true_arr)
             if len(unique_true) < 2:
                 # 只有一个类别，无法计算 AUC
                 return 0.5
-            
+
+            # 优先使用模型的 predict_proba 获取概率预测
+            if model is not None and hasattr(model, 'predict_proba'):
+                try:
+                    # 假设 y_pred 是特征矩阵，重新预测概率
+                    if hasattr(y_pred, 'shape') and len(y_pred.shape) == 2:  # 看起来像是特征矩阵
+                        X_test = y_pred  # 将 y_pred 作为特征矩阵
+                        preds_proba = model.predict_proba(X_test)
+                        # 对于二分类，取正类概率
+                        if preds_proba.ndim == 2 and preds_proba.shape[1] > 1:
+                            y_pred_arr = preds_proba[:, 1]
+                        else:
+                            y_pred_arr = preds_proba
+                    else:
+                        # y_pred 是预测结果，使用现有逻辑
+                        y_pred_arr = np.asarray(y_pred)
+                except Exception as e:
+                    # 如果概率预测失败，回退到标签预测
+                    y_pred_arr = np.asarray(y_pred)
+            else:
+                # 没有模型或不支持概率预测，使用传入的预测结果
+                y_pred_arr = np.asarray(y_pred)
+
+            # 检查 y_pred 是否为概率值（连续值）还是离散标签
+            unique_pred = np.unique(y_pred_arr)
+            is_probabilistic = (
+                len(unique_pred) > 2 or  # 多于2个唯一值，可能是概率
+                (len(unique_pred) == 2 and not np.array_equal(np.sort(unique_pred), [0., 1.]))  # 不是标准的0/1标签
+            )
+
             try:
-                return roc_auc_score(y_true_arr, y_pred_arr)
+                if is_probabilistic:
+                    # 输入是概率值，直接计算AUC
+                    return roc_auc_score(y_true_arr, y_pred_arr)
+                else:
+                    # 输入是离散标签，计算基于标签的AUC
+                    # 注意：这种情况下AUC会退化为基于类别的AUC，不是最优但仍可用
+                    return roc_auc_score(y_true_arr, y_pred_arr)
             except ValueError:
                 # 如果计算失败，返回 0.5
                 return 0.5
+
+        # 设置函数名用于识别
+        auc_fn.__name__ = 'auc_fn'
         return auc_fn
     else:
         raise ValueError(f"未知的指标: {metric_name}")
@@ -399,7 +443,7 @@ def save_training_results(
     
     # 5. 记录到 ExperimentTracker
     try:
-        tracker = ExperimentTracker(output_dir.parent.parent / "experiments")
+        tracker = ExperimentTracker(f"auto:{output_dir}")
         exp = tracker.create_experiment(
             name=experiment_name,
             config=experiment_meta.get("model_params", {}),

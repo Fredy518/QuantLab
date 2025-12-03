@@ -102,19 +102,27 @@ def load_model_and_transformer(
     # 加载模型
     model_manager = ModelManager(base_path=model_dir / "models")
     models = model_manager.list_models()
-    
+
     if not models:
         raise FileNotFoundError(f"模型目录中没有找到模型: {model_dir}")
-    
-    # 使用最新的模型
-    latest_model = models[0]
+
+    # 选择最新的有效模型
+    # list_models() 已经按 created_at 降序排序，所以第一个是最新
+    valid_models = [m for m in models if m.get('exists', True)]
+    if not valid_models:
+        raise FileNotFoundError(f"模型目录中没有找到有效的模型文件: {model_dir}")
+
+    latest_model = valid_models[0]
     model = model_manager.load_model(latest_model["model_id"])
-    
-    logger.info(f"加载模型: {latest_model['model_id']}")
+
+    logger.info(f"加载模型: {latest_model['model_id']} "
+               f"(创建时间: {latest_model.get('created_at', 'unknown')})")
+    if len(valid_models) > 1:
+        logger.info(f"共有 {len(valid_models)} 个有效模型，选择最新的一个")
     
     # 尝试加载变换器
     transformer = None
-    
+
     # 优先从 metadata 中读取 transformer 路径
     transformer_path_str = metadata.get("transformer_path")
     if transformer_path_str:
@@ -124,7 +132,7 @@ def load_model_and_transformer(
             logger.info(f"加载变换器 (from metadata): {transformer_path}")
         else:
             logger.warning(f"Metadata 中的 transformer 路径不存在: {transformer_path}")
-    
+
     # 如果 metadata 中没有，尝试从 dataset 目录中推断
     if transformer is None:
         dataset_info = metadata.get("dataset", {})
@@ -133,7 +141,33 @@ def load_model_and_transformer(
             if fallback_path.exists():
                 transformer = FeatureTransformer.load(fallback_path)
                 logger.info(f"加载变换器 (fallback): {fallback_path}")
-    
+
+    # 校验：如果找不到 transformer，必须要有特征列信息
+    if transformer is None:
+        # 检查模型元数据中是否有特征列信息
+        feature_info = metadata.get("features", {})
+        if not isinstance(feature_info, dict):
+            feature_info = {}
+
+        feature_columns = feature_info.get("columns", [])
+        feature_transforms = feature_info.get("transforms", [])
+
+        if not feature_columns and not feature_transforms:
+            raise ValueError(
+                f"无法加载 transformer，且模型元数据中缺少特征信息。\n"
+                f"模型目录: {model_dir}\n"
+                f"请确保：\n"
+                f"1. transformer.json 文件存在，或\n"
+                f"2. experiment_meta.yaml 中包含 features.columns 或 features.transforms 信息\n"
+                f"这对于确保回测时特征变换与训练时一致至关重要。"
+            )
+
+        logger.warning(
+            f"未找到 transformer，使用原始特征进行回测。\n"
+            f"警告：这可能导致特征分布与训练时不一致，影响回测准确性。\n"
+            f"建议在训练时保存 transformer，并在回测时使用相同的变换。"
+        )
+
     return model, transformer, metadata
 
 
@@ -413,6 +447,7 @@ def run_backtest(
     feature_data: pd.DataFrame,
     price_data: pd.DataFrame,
     backtest_config: Dict[str, Any],
+    model_metadata: Optional[Dict[str, Any]] = None,
 ) -> BacktestResult:
     """运行回测
     
@@ -435,7 +470,34 @@ def run_backtest(
         回测结果
     """
     logger = logging.getLogger(__name__)
-    
+
+    # 检查 transformer 一致性：如果模型元数据表明训练时使用了 transformer，但实际未加载，则报错
+    if model_metadata is not None:
+        # 检查模型元数据中是否有 transformer 相关信息
+        transformer_used_in_training = (
+            model_metadata.get("transformer_path") or  # 显式指定了 transformer 路径
+            model_metadata.get("dataset", {}).get("transformer_applied", False) or  # 数据集中标记使用了 transformer
+            model_metadata.get("features", {}).get("transforms")  # 特征配置中有变换信息
+        )
+
+        if transformer_used_in_training and transformer is None:
+            transformer_skip_allowed = backtest_config.get("allow_transformer_skip", False)
+            if not transformer_skip_allowed:
+                raise ValueError(
+                    f"模型训练时使用了特征变换器，但在回测时未找到有效的 transformer。\n"
+                    f"这会导致训练和推理的特征分布不一致，可能影响回测准确性。\n"
+                    f"解决方案：\n"
+                    f"1. 确保 transformer.json 文件存在于正确位置\n"
+                    f"2. 或者在 backtest_config 中设置 'allow_transformer_skip': true 来跳过此检查\n"
+                    f"3. 或者通过 --transformer 参数显式指定 transformer 路径\n"
+                    f"训练时的 transformer 信息: {transformer_used_in_training}"
+                )
+            else:
+                logger.warning(
+                    f"模型训练时使用了 transformer，但在回测时未加载。"
+                    f"已允许跳过检查，但可能影响回测准确性。"
+                )
+
     # 获取特征列
     feature_cols = backtest_config.get("feature_columns", list(feature_data.columns))
     
@@ -546,7 +608,7 @@ def save_backtest_results(
     try:
         experiment_name = model_metadata.get("experiment_name")
         if experiment_name:
-            tracker = ExperimentTracker(output_dir.parent.parent / "experiments")
+            tracker = ExperimentTracker(f"auto:{output_dir}")
             
             # 查找对应的实验
             experiments = tracker.list_experiments(name_pattern=experiment_name)
@@ -705,6 +767,7 @@ def main():
             feature_data=feature_data,
             price_data=price_data,
             backtest_config=backtest_config,
+            model_metadata=model_metadata,
         )
         
         # 保存结果

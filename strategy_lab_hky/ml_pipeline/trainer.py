@@ -159,8 +159,34 @@ class WalkForwardTrainer:
                 model = model_factory()
                 model.fit(X_train, y_train)
 
-                preds = model.predict(X_test)
-                metric = metric_fn(y_test, pd.Series(preds, index=y_test.index))
+                # 对于AUC指标，优先使用predict_proba获取概率预测
+                if metric_fn.__name__ == 'auc_fn':
+                    try:
+                        # 尝试使用增强的AUC函数，传递模型对象
+                        if hasattr(metric_fn, '__code__') and 'model' in metric_fn.__code__.co_varnames:
+                            # 新的AUC函数支持模型参数
+                            preds = X_test  # 传递特征矩阵，让AUC函数内部调用predict_proba
+                            metric = metric_fn(y_test, preds, model)
+                        else:
+                            # 旧的AUC函数，只传递预测结果
+                            if hasattr(model, 'predict_proba'):
+                                preds_proba = model.predict_proba(X_test)
+                                # 对于二分类，取正类概率
+                                if preds_proba.ndim == 2 and preds_proba.shape[1] > 1:
+                                    preds = preds_proba[:, 1]
+                                else:
+                                    preds = preds_proba
+                                preds = pd.Series(preds, index=y_test.index)
+                            else:
+                                preds = pd.Series(model.predict(X_test), index=y_test.index)
+                            metric = metric_fn(y_test, preds)
+                    except Exception as e:
+                        # 如果增强AUC失败，回退到传统方法
+                        preds = pd.Series(model.predict(X_test), index=y_test.index)
+                        metric = metric_fn(y_test, preds)
+                else:
+                    preds = pd.Series(model.predict(X_test), index=y_test.index)
+                    metric = metric_fn(y_test, preds)
 
                 folds.append(
                     FoldResult(

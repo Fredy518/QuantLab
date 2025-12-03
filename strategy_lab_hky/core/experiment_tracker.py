@@ -116,29 +116,81 @@ class ExperimentTracker:
     
     def __init__(
         self,
-        base_dir: Union[str, Path] = "outputs/experiments",
+        base_dir: Union[str, Path, None] = None,
         auto_save: bool = True,
     ):
         """
         Parameters
         ----------
-        base_dir : str or Path
-            实验数据存储目录
+        base_dir : str or Path or None
+            实验数据存储目录。如果为None，会自动推断目录位置
         auto_save : bool
             是否自动保存更改
         """
+        if base_dir is None:
+            base_dir = self._infer_base_dir()
+        elif isinstance(base_dir, str) and base_dir.startswith("auto:"):
+            # 支持 "auto:output_dir" 这样的语法
+            _, reference_dir = base_dir.split(":", 1)
+            base_dir = self._infer_base_dir_from_reference(Path(reference_dir))
+
         self.base_dir = Path(base_dir)
         self.auto_save = auto_save
-        
+
         # 创建目录
         self.base_dir.mkdir(parents=True, exist_ok=True)
-        
+
         # 实验索引文件
         self.index_file = self.base_dir / "experiments_index.json"
         
         # 加载索引
         self._index: Dict[str, str] = self._load_index()
-    
+
+    def _infer_base_dir(self) -> Path:
+        """自动推断实验目录位置"""
+        # 尝试查找项目根目录下的 experiments 目录
+        try:
+            # 查找项目根目录（包含 data_infra 和 strategy_lab_hky 的目录）
+            script_dir = Path(__file__).resolve()
+            for parent in script_dir.parents:
+                if (parent / "data_infra").is_dir() and (parent / "strategy_lab_hky").is_dir():
+                    experiments_dir = parent / "outputs" / "experiments"
+                    return experiments_dir
+        except Exception:
+            pass
+
+        # 回退到当前目录下的 experiments
+        return Path("experiments")
+
+    def _infer_base_dir_from_reference(self, reference_dir: Path) -> Path:
+        """从参考目录推断实验目录位置
+
+        Parameters
+        ----------
+        reference_dir : Path
+            参考目录，通常是输出目录
+
+        Returns
+        -------
+        Path
+            实验目录路径
+        """
+        # 假设实验目录与输出目录同级
+        experiments_dir = reference_dir.parent / "experiments"
+
+        # 如果不存在，尝试在项目根目录下创建
+        if not experiments_dir.exists():
+            try:
+                script_dir = Path(__file__).resolve()
+                for parent in script_dir.parents:
+                    if (parent / "data_infra").is_dir() and (parent / "strategy_lab_hky").is_dir():
+                        experiments_dir = parent / "outputs" / "experiments"
+                        break
+            except Exception:
+                pass
+
+        return experiments_dir
+
     def _load_index(self) -> Dict[str, str]:
         """加载实验索引"""
         if self.index_file.exists():
@@ -625,8 +677,19 @@ class ExperimentTracker:
 
 
 # 便捷函数
-def get_tracker(base_dir: Union[str, Path] = "outputs/experiments") -> ExperimentTracker:
-    """获取实验追踪器实例"""
+def get_tracker(base_dir: Union[str, Path, None] = None) -> ExperimentTracker:
+    """获取实验追踪器实例
+
+    Parameters
+    ----------
+    base_dir : str or Path or None
+        实验目录路径。如果为None，会自动推断
+
+    Returns
+    -------
+    ExperimentTracker
+        配置好的追踪器实例
+    """
     return ExperimentTracker(base_dir)
 
 
