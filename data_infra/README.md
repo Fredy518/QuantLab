@@ -16,13 +16,20 @@ data_infra/
 │   └── alignment.py    # 日期对齐工具
 ├── fetchers/           # 模块化数据获取器
 │   ├── base.py         # BaseFetcher 抽象基类
-│   ├── valuation.py    # 估值指标
-│   ├── margin.py       # 融资融券指标
+│   ├── analyst.py      # 分析师盈利预测指标
 │   ├── breadth.py      # 市场宽度指标
+│   ├── etf.py          # ETF资金流指标
 │   ├── flow.py         # 资金流向指标
 │   ├── futures.py      # 期货指标
+│   ├── index.py        # 指数相关指标
+│   ├── index_fundamental.py # 指数层面基本面指标
+│   ├── industry.py     # 申万行业指数指标
+│   ├── margin.py       # 融资融券指标
+│   ├── option_iv.py    # 期权隐含波动率
 │   ├── options.py      # 期权指标 (PCR)
-│   └── index.py        # 指数相关指标
+│   ├── style.py        # 风格指数指标
+│   ├── valuation.py    # 估值指标
+│   └── volatility.py   # 波动率指标
 └── tests/              # 单元测试
 ```
 
@@ -77,6 +84,18 @@ indicator = registry.get_indicator(
     "HS300_PE_Percentile_10Y",
     start_date="2023-01-01",
 )
+
+# 获取风格指数
+hs300_grow = registry.get_indicator("HS300_成长收益")
+div_index = registry.get_indicator("中证红利收益")
+
+# 获取行业指数
+bank_return = registry.get_indicator("银行行业收益")
+tech_return = registry.get_indicator("计算机行业收益")
+
+# 获取波动率指标
+hs300_vol_20d = registry.get_indicator("HS300_波动率_20日")
+hs300_vol_60d = registry.get_indicator("HS300_波动率_60日")
 ```
 
 ### 4. 使用数据转换工具
@@ -87,6 +106,9 @@ from data_infra.cleaners import (
     winsorize,
     rolling_percentile,
     quantile_bins,
+    rolling_zscore,
+    rolling_sum,
+    align_to_trading_days,
 )
 
 # Z-Score 标准化
@@ -98,8 +120,18 @@ df["PE_winsorized"] = winsorize(df["PE"], window=252, n_std=3)
 # 滚动百分位
 df["PE_percentile"] = rolling_percentile(df["PE"], window=252)
 
+# 滚动 Z-Score（用于波动率指标）
+df["PE_rolling_zscore"] = rolling_zscore(df["PE"], window=252)
+
+# 滚动求和（用于累计指标）
+df["signal_sum_20d"] = rolling_sum(df["signal"], window=20)
+
 # 分位数分箱
 df["PE_bucket"] = quantile_bins(df["PE"], quantiles=[0.25, 0.5, 0.75])
+
+# 日期对齐
+trading_days = pd.bdate_range("2023-01-01", "2023-12-31")
+aligned_df = align_to_trading_days(monthly_df, trading_days, method="ffill")
 ```
 
 ### 5. 验证数据
@@ -119,11 +151,36 @@ if not result.passed:
         print(f"  - {err}")
 ```
 
+### 6. 分析指标
+
+```python
+from data_infra.registry import DataRegistry
+
+registry = DataRegistry(data_dir="data")
+
+# 计算风格轮动信号
+style_data = registry.get("style")
+hs300_val = style_data["HS300_价值收益"]
+hs300_gro = style_data["HS300_成长收益"]
+style_rotation = (hs300_val - hs300_gro).rolling(20).mean()
+
+# 计算行业集中度
+industry_data = registry.get("industry_return")
+industry_concentration = (industry_data.std(axis=1) / industry_data.mean(axis=1)).rolling(20).mean()
+
+# 计算波动率风险溢价
+vol_data = registry.get("volatility")
+hs300_vol = vol_data["HS300_波动率_20日"]
+erp_data = registry.get("valuation")["HS300_ERP"]
+vol_risk_premium = hs300_vol - (1 / hs300_vol)  # VRP 近似计算
+```
+
 ## 📊 已注册的数据获取器
 
 | 名称 | 描述 | 频率 | 输出目录 |
 |------|------|------|----------|
 | `valuation` | PE/PB 分位数、ERP | daily | monthly |
+| `index_fundamental` | 指数层面 PE/PB/ROE/PEG | daily | monthly |
 | `margin` | 融资余额占比 | daily | monthly |
 | `margin_turnover_ratio` | 两融交易占比 | daily | weekly |
 | `market_breadth` | MA 占比、涨跌停比 | daily | weekly |
@@ -134,6 +191,97 @@ if not result.passed:
 | `pcr` | 看跌/看涨比 | daily | weekly |
 | `index_boll_signals` | 布林带突破 | daily | weekly |
 | `index_ma120_distance` | MA120 偏离度 | daily | weekly |
+| `volatility` | 指数实现波动率 | daily | weekly |
+| `style` | 风格指数收益 | daily | weekly |
+| `industry_return` | 申万一级行业指数收益 | daily | weekly |
+| `etf_flow` | ETF资金流向 | daily | weekly |
+| `analyst_expectation` | 分析师盈利预测修正 | daily | monthly |
+| `option_iv` | 期权隐含波动率 | daily | weekly |
+
+## ✨ 新增功能 (v2.1.0)
+
+### 波动率与风险指标
+
+```python
+from data_infra import DataRegistry
+
+registry = DataRegistry(data_dir="data")
+
+# 获取指数实现波动率
+vol_data = registry.get("volatility")
+hs300_vol_20d = vol_data["HS300_波动率_20日"]
+hs300_vol_60d = vol_data["HS300_波动率_60日"]
+hs300_vol_252d = vol_data["HS300_波动率_252日"]
+
+# 计算波动风险溢价 (VRP)
+erp_data = registry.get("valuation")["HS300_ERP"]
+vrp = hs300_vol_20d - (1 / hs300_vol_20d)  # 近似计算
+```
+
+### 风格指数分析
+
+```python
+# 获取风格指数收益
+style_data = registry.get("style")
+
+# 规模指数
+large_cap = style_data["HS300_收益"]      # 大盘
+small_cap = style_data["ZZ1000_收益"]     # 小盘
+
+# 价值vs成长
+value_index = style_data["HS300_价值收益"]
+growth_index = style_data["HS300_成长收益"]
+value_premium = value_index - growth_index
+
+# 红利与低波
+div_index = style_data["中证红利收益"]
+low_vol = style_data["红利低波100收益"]
+```
+
+### 行业指数分析
+
+```python
+# 获取申万一级行业指数
+industry_data = registry.get("industry_return")
+
+# 核心行业
+banking = industry_data["银行"]
+tech = industry_data["计算机"]
+medicine = industry_data["医药生物"]
+
+# 计算行业轮动信号
+industry_momentum = industry_data.pct_change(20).rank(axis=1, pct=True)
+tech_momentum = industry_momentum["计算机"]
+```
+
+### 分析师预期分析
+
+```python
+# 获取分析师盈利预测修正
+analyst_data = registry.get("analyst_expectation")
+
+# EPS 上调/下调比率
+eps_upgrade_ratio = analyst_data["EPS_上调下调_比率"]
+
+# 评级变化
+rating_upgrades = analyst_data["评级_上调_家数"]
+rating_downgrades = analyst_data["评级_下调_家数"]
+```
+
+### ETF资金流分析
+
+```python
+# 获取ETF资金流
+etf_data = registry.get("etf_flow")
+
+# 宽基ETF资金流
+hs300_etf_flow = etf_data["ETF_HS300_资金流"]
+zz500_etf_flow = etf_data["ETF_ZZ500_资金流"]
+
+# 行业ETF资金流
+bank_etf_flow = etf_data["ETF_BANK_资金流"]
+tech_etf_flow = etf_data["ETF_TECH_资金流"]
+```
 
 ## 🔧 高级用法
 
@@ -259,8 +407,11 @@ from data_infra import run_pipeline
 # 运行所有
 results = run_pipeline()
 
-# 或运行特定指标
-results = run_pipeline(names=["valuation", "margin"])
+# 或运行特定指标（新增更多选项）
+results = run_pipeline(names=[
+    "valuation", "margin", "volatility", "style",
+    "industry_return", "etf_flow", "analyst_expectation"
+])
 ```
 
 ### 数据访问
@@ -274,6 +425,29 @@ df = pd.read_csv("data/monthly/valuation.csv", index_col=0, parse_dates=True)
 from data_infra import DataRegistry
 registry = DataRegistry("data")
 df = registry.get("valuation")
+
+# 新增：直接获取特定指标
+pe_indicator = registry.get_indicator("HS300_PE_Percentile_10Y")
+vol_indicator = registry.get_indicator("HS300_波动率_20日")
+style_return = registry.get_indicator("HS300_成长收益")
+```
+
+### 新增功能迁移
+
+```python
+# 波动率分析（新增）
+from data_infra import DataRegistry
+registry = DataRegistry("data")
+vol_data = registry.get("volatility")
+
+# 风格指数（新增）
+style_data = registry.get("style")
+
+# 行业分析（新增）
+industry_data = registry.get("industry_return")
+
+# ETF资金流（新增）
+etf_data = registry.get("etf_flow")
 ```
 
 ## 🔗 依赖关系
@@ -282,6 +456,28 @@ df = registry.get("valuation")
 - `numpy >= 1.20.0`
 - `psycopg2-binary` (数据库连接)
 - `PyYAML` (schema 验证)
+
+## 📋 更新日志
+
+### v2.1.0 (最新)
+
+- ✅ **新增波动率指标**: `volatility.py` - 指数实现波动率 (20/60/252日年化)
+- ✅ **新增风格指数**: `style.py` - 规模、红利、价值/成长、低波、质量风格指数收益
+- ✅ **新增行业指数**: `industry.py` - 申万一级行业指数收益和宽度指标
+- ✅ **新增ETF资金流**: `etf.py` - 宽基和行业ETF份额变化和资金流向
+- ✅ **新增分析师预期**: `analyst.py` - 盈利预测修正、评级变化、上调/下调家数比
+- ✅ **新增指数基本面**: `index_fundamental.py` - 指数层面PE/PB/ROE/PEG（加权计算）
+- ✅ **新增期权IV**: `option_iv.py` - 期权隐含波动率计算（待实现）
+- ✅ **增强数据转换**: 新增 `rolling_zscore`、`rolling_sum`、`align_to_trading_days` 等函数
+- ✅ **改进数据访问**: 支持按指标名称直接获取，简化数据访问接口
+
+### v2.0.0
+
+- ✅ 初始版本发布
+- ✅ 统一数据流水线架构
+- ✅ 模块化 Fetcher 设计
+- ✅ 数据清洗和验证工具
+- ✅ 基础指标获取（估值、融资、宽度、资金流、期货、期权）
 
 ## 📄 License
 

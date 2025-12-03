@@ -429,14 +429,20 @@ def should_sell(self, date) -> Tuple[bool, str]:
 
 ```python
 def run_backtest(
-    self,
+    model: BaseMLModel,
+    transformer: Optional[FeatureTransformer],
+    feature_data: pd.DataFrame,
     price_data: pd.DataFrame,
-    start_date: str = '2007-01-01',
-    end_date: Optional[str] = None,
-    initial_capital: float = 1000000.0,
-    commission: float = 0.001,
-    rebalance_freq: str = 'daily'  # 新增：调仓频率
+    backtest_config: Dict[str, Any],
+    model_metadata: Optional[Dict[str, Any]] = None,  # 新增：模型元数据
 ) -> BacktestResult:
+    """运行回测（带特征一致性检查）
+
+    v2.1.0 新增：Transformer 一致性校验
+    - 检查模型元数据中是否表明训练时使用了 transformer
+    - 如果训练使用了 transformer 但回测时未加载，则报错或警告
+    - 防止训练和推理使用不同特征分布
+    """
     """运行回测"""
     # 筛选日期范围
     data = price_data.copy()
@@ -1961,9 +1967,36 @@ class WalkForwardTrainer:
             model = self.model_factory()
             model.fit(X_train, y_train)
 
-            # 评估
-            if self.validator:
-                metric = self.validator.validate(model, X_test, y_test)
+            # 评估（支持 AUC 概率预测）
+            if self.metric_fn:
+                # 对于 AUC 指标，优先使用 predict_proba 获取概率预测
+                if hasattr(self.metric_fn, '__name__') and self.metric_fn.__name__ == 'auc_fn':
+                    try:
+                        # 尝试使用增强的 AUC 函数，传递模型对象
+                        if hasattr(self.metric_fn, '__code__') and 'model' in self.metric_fn.__code__.co_varnames:
+                            # 新的 AUC 函数支持模型参数
+                            preds = X_test  # 传递特征矩阵，让 AUC 函数内部调用 predict_proba
+                            metric = self.metric_fn(y_test, preds, model)
+                        else:
+                            # 旧的 AUC 函数，只传递预测结果
+                            if hasattr(model, 'predict_proba'):
+                                preds_proba = model.predict_proba(X_test)
+                                # 对于二分类，取正类概率
+                                if preds_proba.ndim == 2 and preds_proba.shape[1] > 1:
+                                    preds = preds_proba[:, 1]
+                                else:
+                                    preds = preds_proba
+                                preds = pd.Series(preds, index=y_test.index)
+                            else:
+                                preds = pd.Series(model.predict(X_test), index=y_test.index)
+                            metric = self.metric_fn(y_test, preds)
+                    except Exception:
+                        # 如果增强 AUC 失败，回退到传统方法
+                        preds = pd.Series(model.predict(X_test), index=y_test.index)
+                        metric = self.metric_fn(y_test, preds)
+                else:
+                    preds = pd.Series(model.predict(X_test), index=y_test.index)
+                    metric = self.metric_fn(y_test, preds)
             else:
                 # 默认准确率
                 pred = model.predict(X_test)
@@ -2282,6 +2315,7 @@ def list_models(
         })
 
     # 按创建时间排序（最新优先）
+    # v2.1.0: 按创建时间降序排序，确保最新模型排在前面
     models.sort(key=lambda x: x['created_at'], reverse=True)
     return models
 ```

@@ -26,7 +26,7 @@ def test_data_alignment():
     # 1. 加载价格数据（模拟）
     print("\n1. Loading price data...")
     try:
-        from database_reader import DatabaseReader
+        from data_infra.database_reader import DatabaseReader
         reader = DatabaseReader()
         query = f"""
         SELECT trade_date, open, high, low, close, volume

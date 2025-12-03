@@ -10,23 +10,24 @@
 
 ```
 QuantLab/
-├── data_fetcher.py          # 核心数据获取模块（11个Fetcher方法）
-├── database_reader.py       # PostgreSQL数据库连接管理
 ├── SOURCE_CODE_GUIDE.md     # 📖 源码解析文档
-├── data_infra/              # 数据基础设施包
+├── data_infra/              # 数据基础设施包（v2.1.0）
 │   ├── connection.py        # 连接池管理
-│   ├── cleaners/            # 数据清洗模块
-│   ├── fetchers/            # 模块化Fetcher
+│   ├── cleaners/            # 数据清洗与转换
+│   ├── fetchers/            # 20个模块化Fetcher（8个新增）
 │   ├── registry.py          # 统一数据访问层
 │   └── pipeline.py          # 数据管道编排
 ├── data/                    # 输出目录
-│   ├── monthly/             # 月度层指标
-│   └── weekly/              # 周度层指标
+│   ├── monthly/             # 月度层指标（战略仓位）
+│   └── weekly/              # 周度层指标（战术节奏）
 ├── strategy_lab_hky/        # 策略实验室
 │   ├── components/          # EV/CN/SG/ST/MM组件
 │   ├── strategies/          # 策略模块
-│   └── validation/          # 验证框架
-└── analysis/                # 分析脚本
+│   ├── ml_models/           # ML模型管理
+│   ├── validation/          # 验证框架
+│   └── tests/               # 测试套件
+├── validation_results/      # 验证结果
+└── archive/                 # 历史归档文件
 ```
 
 ---
@@ -41,8 +42,11 @@ QuantLab/
 |------|------|----------|
 | **股权风险溢价 (ERP)** | `valuation.csv` | 核心指标，决定仓位上限 |
 | **PE/PB历史分位数** | `valuation.csv` | 估值冷热判断 |
+| **指数加权PE/PB** | `index_fundamental.csv` | 加权估值指标 |
 | **融资余额/流通市值** | `margin.csv` | 杠杆情绪与风险偏好 |
 | **期权PCR分位数** | `pcr_monthly.csv` | 中长期期权情绪 |
+| **指数ROE** | `index_roe.csv` | 盈利质量评估 |
+| **指数PEG** | `index_peg.csv` | 成长相对估值 |
 
 #### 周度层指标（战术节奏）
 
@@ -57,12 +61,33 @@ QuantLab/
 | **MA120偏离度** | `index_ma120_distance.csv` | 中期过热/超跌 |
 | **两融交易占比** | `margin_turnover_ratio.csv` | 杠杆情绪爆点 |
 | **期货会员持仓** | `member_position_*.csv` | 聪明钱多空布局 |
+| **指数波动率** | `index_volatility.csv` | 风险度量 |
+| **风格指数收益** | `style_index_return.csv` | 风格轮动信号 |
+| **行业指数收益** | `industry_return.csv` | 行业轮动分析 |
+| **ETF资金流** | `etf_flow.csv` | 机构资金动向 |
+| **分析师预期修正** | `analyst_revision.csv` | 盈利预期变化 |
+| **期权隐含波动率** | `option_iv.csv` | 市场恐慌情绪 |
 
 ### 支持的指数
 
+#### 主要宽基指数
 - 沪深300 (000300.SH)
 - 中证500 (000905.SH)
+- 中证1000 (000852.SH)
+- 上证50 (000016.SH)
 - 创业板指 (399006.SZ)
+
+#### 风格指数
+- 中证红利 (000922.CSI)
+- 红利低波 (H30269.CSI)
+- 300价值 (000919.CSI)
+- 300成长 (000918.CSI)
+- 中证质量 (931151.CSI)
+- 中证1000低波 (931052.CSI)
+
+#### 行业指数
+- 申万一级行业指数 (31个)
+- 主要ETF跟踪指数
 
 ---
 
@@ -84,17 +109,17 @@ cd QuantLab
 # 安装依赖
 pip install pandas numpy psycopg2-binary PyYAML
 
-# 配置数据库连接（修改 database_reader.py）
+# 配置数据库连接（修改 data_infra/connection.py）
 ```
 
 ### 运行数据获取
 
 ```bash
-# 获取所有指标
-python data_fetcher.py
+# 使用数据基础设施管道（推荐）
+python -c "from data_infra import run_pipeline; run_pipeline()"
 
-# 使用数据基础设施管道
-python -c "from data_infra import DataPipeline; DataPipeline().run()"
+# 或分模块运行
+python -c "from data_infra import run_pipeline; run_pipeline(names=['valuation', 'volatility', 'style'])"
 ```
 
 ### 输出文件
@@ -102,13 +127,22 @@ python -c "from data_infra import DataPipeline; DataPipeline().run()"
 ```
 data/
 ├── monthly/
-│   ├── valuation.csv      # PE/PB/ERP
-│   ├── margin.csv         # 融资余额占比
-│   └── pcr_monthly.csv    # 期权PCR
+│   ├── valuation.csv          # PE/PB/ERP估值指标
+│   ├── index_fundamental.csv  # 指数加权PE/PB
+│   ├── margin.csv             # 融资余额占比
+│   ├── pcr_monthly.csv        # 期权PCR
+│   ├── index_roe.csv          # 指数ROE
+│   └── index_peg.csv          # 指数PEG
 └── weekly/
-    ├── market_breadth.csv # MA占比/涨跌停
-    ├── money_flow.csv     # 主力资金
-    ├── futures_basis.csv  # 期货基差
+    ├── market_breadth.csv     # MA占比/涨跌停
+    ├── money_flow.csv         # 主力资金
+    ├── futures_basis.csv      # 期货基差
+    ├── index_volatility.csv   # 指数波动率
+    ├── style_index_return.csv # 风格指数收益
+    ├── industry_return.csv    # 行业指数收益
+    ├── etf_flow.csv          # ETF资金流
+    ├── analyst_revision.csv  # 分析师预期修正
+    ├── option_iv.csv         # 期权隐含波动率
     └── ...
 ```
 
@@ -148,6 +182,87 @@ Above_MA50_Ratio = 站上MA50的股票数 / 总股票数
 
 ---
 
+## ✨ 新增功能 (v2.1.0)
+
+### 波动率与风险指标
+
+```python
+from data_infra import DataRegistry
+
+registry = DataRegistry()
+vol_data = registry.get("volatility")
+
+# 沪深300波动率指标
+hs300_vol_20d = vol_data["HS300_波动率_20日"]
+hs300_vol_60d = vol_data["HS300_波动率_60日"]
+
+# 波动率风险溢价（VRP）
+erp = registry.get("valuation")["HS300_ERP"]
+vrp = hs300_vol_20d - (1 / hs300_vol_20d)  # 近似计算
+```
+
+### 风格指数分析
+
+```python
+style_data = registry.get("style")
+
+# 规模风格
+large_cap = style_data["HS300_收益"]      # 大盘
+small_cap = style_data["ZZ1000_收益"]     # 小盘
+
+# 价值vs成长
+value_index = style_data["HS300_价值收益"]
+growth_index = style_data["HS300_成长收益"]
+value_premium = value_index - growth_index
+
+# 红利与低波
+div_index = style_data["中证红利收益"]
+low_vol = style_data["红利低波100收益"]
+```
+
+### 行业指数分析
+
+```python
+industry_data = registry.get("industry_return")
+
+# 核心行业跟踪
+banking = industry_data["银行"]
+tech = industry_data["计算机"]
+medicine = industry_data["医药生物"]
+
+# 行业集中度
+industry_concentration = (industry_data.std(axis=1) / industry_data.mean(axis=1))
+```
+
+### ETF资金流分析
+
+```python
+etf_data = registry.get("etf_flow")
+
+# 宽基ETF资金流
+hs300_etf = etf_data["ETF_HS300_资金流"]
+zz500_etf = etf_data["ETF_ZZ500_资金流"]
+
+# 行业主题ETF
+bank_etf = etf_data["ETF_BANK_资金流"]
+tech_etf = etf_data["ETF_TECH_资金流"]
+```
+
+### 分析师预期分析
+
+```python
+analyst_data = registry.get("analyst_expectation")
+
+# EPS修正方向
+eps_upgrade_ratio = analyst_data["EPS_上调下调_比率"]
+
+# 评级变化
+rating_upgrades = analyst_data["评级_上调_家数"]
+rating_downgrades = analyst_data["评级_下调_家数"]
+```
+
+---
+
 ## 🧪 策略实验室
 
 `strategy_lab_hky/` 目录包含基于 hikyuu 设计理念的策略测试平台：
@@ -165,28 +280,39 @@ strategy = TimingStrategy(name='ERP策略', signal=signal)
 
 ---
 
-## 🔧 数据基础设施
+## 🔧 数据基础设施 (v2.1.0)
 
-`data_infra/` 包提供统一的数据访问层：
+`data_infra/` 包提供统一的数据访问层，支持 **20个模块化数据获取器**：
 
 ```python
-from data_infra import DataRegistry, DataPipeline
+from data_infra import DataRegistry, run_pipeline
 
-# 使用数据注册表
+# 获取单个数据集
 registry = DataRegistry()
-df = registry.get('valuation', start_date='2020-01-01')
+valuation_df = registry.get('valuation')
+volatility_df = registry.get('volatility')
 
-# 运行数据管道
-pipeline = DataPipeline()
-results = pipeline.run()
+# 获取特定指标
+pe_indicator = registry.get_indicator("HS300_PE_Percentile_10Y")
+vol_indicator = registry.get_indicator("HS300_波动率_20日")
+
+# 运行完整数据管道
+results = run_pipeline()
+
+# 或运行特定模块
+results = run_pipeline(names=['valuation', 'volatility', 'style', 'industry_return'])
 ```
 
 特性：
-- 连接池管理
-- 数据验证与清洗
-- 多频率数据对齐
-- LRU 缓存
-- 并行执行
+- 🔹 **20个模块化Fetcher**：覆盖估值、波动率、风格、行业、ETF、分析师等维度
+- 🔹 **统一数据访问**：DataRegistry提供一致的数据获取接口
+- 🔹 **连接池管理**：高效的数据库连接复用
+- 🔹 **数据验证与清洗**：内置质量检查和标准化处理
+- 🔹 **多频率数据对齐**：自动处理月度/周度数据同步
+- 🔹 **LRU缓存**：智能数据缓存提升性能
+- 🔹 **并行执行**：支持多进程加速数据获取
+
+详见 [`data_infra/README.md`](data_infra/README.md)
 
 ---
 
@@ -208,9 +334,11 @@ results = pipeline.run()
 
 ### 扩展性
 
-- **模块化设计**：易于添加新指标
-- **配置化指数**：轻松添加新指数支持
-- **插件式 Fetcher**：继承 BaseFetcher 即可扩展
+- **模块化设计**：20个独立Fetcher，支持灵活组合
+- **配置化指数**：轻松添加新指数和风格因子
+- **插件式架构**：继承 BaseFetcher 快速扩展新指标
+- **统一接口**：DataRegistry提供一致的数据访问体验
+- **管道编排**：DataPipeline支持自定义执行流程
 
 ---
 
@@ -233,7 +361,7 @@ def create_database_reader() -> DatabaseReader:
 
 ### 指数配置
 
-修改 `data_fetcher.py` 中的 `indexes` 字典：
+修改 `data_infra/fetchers/` 中相应的 Fetcher 配置：
 
 ```python
 self.indexes = {

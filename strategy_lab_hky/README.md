@@ -1346,7 +1346,15 @@ pip install pandas>=1.0.0 numpy>=1.18.0 scipy>=1.5.0
 
 ## 📜 更新日志
 
-### v2.0.0 (最新)
+### v2.1.0 (最新)
+
+- ✅ **AUC 计算改进**: 修复 `create_metric_fn` 和 `WalkForwardTrainer`，优先使用 `predict_proba` 获取概率预测，确保 AUC 计算准确性
+- ✅ **特征一致性校验**: 在 `run_backtest` 中添加 transformer 一致性检查，防止训练和推理使用不同特征分布
+- ✅ **模型选择优化**: 改进 `load_model_and_transformer` 中最新模型选择逻辑，按时间戳确定性排序
+- ✅ **配置健壮性**: 修复 `data_pipeline.yaml` 中 YAML 语法错误
+- ✅ **路径管理改进**: 优化项目根目录查找逻辑，支持更灵活的目录结构
+
+### v2.0.0
 
 - ✅ 新增机器学习集成模块：
   - `ml_models/`：LightGBM、AutoGluon Tabular、sklearn 树模型包装器

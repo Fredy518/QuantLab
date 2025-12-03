@@ -19,11 +19,11 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
 try:
-    from database_reader import DatabaseReader
+    from data_infra.database_reader import DatabaseReader
     HAS_DB = True
 except ImportError:
     HAS_DB = False
-    print("Warning: database_reader not available")
+    print("Warning: data_infra.database_reader not available")
 
 try:
     from hikyuu import (
