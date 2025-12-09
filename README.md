@@ -2,7 +2,9 @@
 
 一个综合的量化投资平台，支持市场监控指标计算、多指标择时策略开发和回测分析。
 
-> 📖 **源码详解**：请参阅 [`SOURCE_CODE_GUIDE.md`](SOURCE_CODE_GUIDE.md) 获取完整的源码解析文档
+> 📖 **文档中心**：请访问 [`docs/`](docs/) 目录查看完整文档
+> 
+> 📚 **源码详解**：[`docs/SOURCE_CODE_GUIDE.md`](docs/SOURCE_CODE_GUIDE.md)
 
 ---
 
@@ -10,7 +12,14 @@
 
 ```
 QuantLab/
-├── SOURCE_CODE_GUIDE.md     # 📖 源码解析文档
+├── docs/                    # 📖 文档中心
+│   ├── README.md            # 文档索引
+│   ├── SOURCE_CODE_GUIDE.md # 源码解析
+│   ├── indicators/          # 指标相关文档
+│   ├── data_infra/          # 数据基础设施文档
+│   ├── strategy_lab/        # 策略框架文档
+│   ├── validation/          # 验证报告
+│   └── audits/              # 代码审计报告
 ├── data_infra/              # 数据基础设施包（v2.2.0）
 │   ├── connection.py        # 连接池管理
 │   ├── cleaners/            # 数据清洗与转换
