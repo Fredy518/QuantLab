@@ -25,7 +25,7 @@ class IndexBollSignalsFetcher(BaseFetcher):
     
     name = "index_boll_signals"
     frequency = "daily"
-    output_subdir = "weekly"
+    output_subdir = "daily"
     
     def fetch(self, start_date: str, end_date: str) -> pd.DataFrame:
         """获取指数布林带突破信号"""
@@ -71,7 +71,7 @@ class IndexMA120DistanceFetcher(BaseFetcher):
     
     name = "index_ma120_distance"
     frequency = "daily"
-    output_subdir = "weekly"
+    output_subdir = "daily"
     
     def fetch(self, start_date: str, end_date: str) -> pd.DataFrame:
         """获取指数相对 MA120 的偏离度"""

@@ -93,9 +93,14 @@ class ConnectionManager:
         return self.config.get("max_connections", DEFAULT_CONFIG["max_connections"])
     
     def _initialize_pool(self) -> None:
-        """初始化连接池"""
+        """初始化连接池
+        
+        使用 ThreadedConnectionPool 以支持多线程并行访问。
+        """
         try:
-            self._pool = pool.SimpleConnectionPool(
+            # 使用 ThreadedConnectionPool 替代 SimpleConnectionPool
+            # ThreadedConnectionPool 是线程安全的，支持 Pipeline 的并行模式
+            self._pool = pool.ThreadedConnectionPool(
                 self.config["min_connections"],
                 self.config["max_connections"],
                 host=self.config["host"],

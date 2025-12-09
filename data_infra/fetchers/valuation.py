@@ -119,7 +119,8 @@ class ValuationFetcher(BaseFetcher):
             pe_col = f"{name}_PE"
             if pe_col in df.columns:
                 # ERP = 1/PE - Yield/100
-                df[f"{name}_ERP"] = (1 / df[pe_col]) - df["yield"]
+                # yield 是百分数形式（如 3.5 表示 3.5%），需要除以 100 转换为小数
+                df[f"{name}_ERP"] = (1 / df[pe_col]) - (df["yield"] / 100)
         
         df = df.drop(columns=["yield"], errors="ignore")
         

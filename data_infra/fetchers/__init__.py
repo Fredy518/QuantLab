@@ -27,16 +27,87 @@ from .valuation import ValuationFetcher
 from .margin import MarginFetcher, MarginTurnoverFetcher, MarginDetailFetcher
 from .breadth import MarketBreadthFetcher, NewHighLowFetcher
 from .flow import MoneyFlowFetcher
-from .futures import FuturesBasisFetcher, MemberPositionFetcher, FuturesTop20PositionFetcher
+from .futures import (
+    FuturesBasisFetcher,
+    MemberPositionFetcher,
+    FuturesTop20PositionFetcher,
+    FuturesBasisAccelerationFetcher,
+    FuturesPositionAdvancedFetcher,
+)
 from .options import PCRFetcher
 from .index import IndexBollSignalsFetcher, IndexMA120DistanceFetcher
-from .volatility import IndexVolatilityFetcher
-from .style import StyleIndexReturnFetcher, StyleMomentumFetcher
-from .industry import IndustryReturnFetcher, IndustryBreadthFetcher
+from .volatility import IndexVolatilityFetcher, VolatilityAccelerationFetcher
+from .style import StyleIndexReturnFetcher, StyleMomentumFetcher, StyleAccelerationFetcher
+from .industry import IndustryReturnFetcher, IndustryBreadthFetcher, MarketIndustryFlowFetcher
 from .etf import ETFFlowFetcher, ETFFlowMomentumFetcher
 from .analyst import AnalystRevisionFetcher, ConsensusEPSFetcher, RatingMomentumFetcher
 from .option_iv import OptionIVFetcher, IVTermStructureFetcher
 from .index_fundamental import IndexFundamentalFetcher, IndexROEFetcher, IndexPEGFetcher
+
+# 新增：基于 tushare.index_factor_pro 的指数因子
+from .index_factor_pro import (
+    IndexFactorProFetcher,
+    IndexTrendFeaturesFetcher,
+    IndexMomentumFeaturesFetcher,
+    IndexVolatilityFeaturesFetcher,
+    IndexSentimentFeaturesFetcher,
+    IndexDivergenceFeaturesFetcher,
+    IndexAccelerationFeaturesFetcher,
+)
+
+# 新增：基于 tushare.stock_factor_pro 的市场截面聚合特征
+from .market_cross_section import (
+    MarketReturnDistributionFetcher,
+    MarketValuationDistributionFetcher,
+    MarketTurnoverDistributionFetcher,
+    MarketMomentumDistributionFetcher,
+    MarketSizeDispersionFetcher,
+    MarketVolatilityDistributionFetcher,
+)
+
+# 市场技术特征（动量、波动、成交活跃度、价量背离）
+from .market_technical import MarketTechnicalFetcher
+
+# 涨跌停行为特征（短线情绪：连板、炸板、封板时间）
+from .limit_features import (
+    LimitUpDownFeaturesFetcher,
+    LimitIndustryDistributionFetcher,
+)
+
+# 新增：宏观利率
+from .macro_rate import (
+    MacroBondRateFetcher,
+    MacroRatePercentileFetcher,
+)
+
+
+
+# 风险偏好代理（边缘市场资金流向：可转债、ST、北交所、微盘股）
+from .risk_appetite import (
+    ConvertibleBondRiskAppetiteFetcher,
+    STStockRiskAppetiteFetcher,
+    BSERiskAppetiteFetcher,
+    MicroCapRiskAppetiteFetcher,
+    RiskAppetiteCompositeFetcher,
+)
+
+# 新增：龙虎榜特征（机构净买入、游资活跃度）
+from .dragon_tiger import (
+    DragonTigerFetcher,
+    DragonTigerInstFetcher,
+)
+
+
+
+# 新增：大宗交易特征（折溢价、机构动向）
+from .blocktrade import BlockTradeFetcher
+
+# 新增：周频版本（稀疏事件数据）
+from .analyst_weekly import AnalystRevisionWeeklyFetcher
+from .dragon_tiger_weekly import DragonTigerWeeklyFetcher, DragonTigerInstWeeklyFetcher
+from .blocktrade_weekly import BlockTradeWeeklyFetcher
+from .repurchase_weekly import RepurchaseWeeklyFetcher
+from .holdertrade_weekly import HolderTradeWeeklyFetcher
 
 __all__ = [
     # 基类
@@ -57,6 +128,8 @@ __all__ = [
     "FuturesBasisFetcher",
     "MemberPositionFetcher",
     "FuturesTop20PositionFetcher",
+    "FuturesBasisAccelerationFetcher",
+    "FuturesPositionAdvancedFetcher",
     # 期权
     "PCRFetcher",
     # 指数
@@ -64,12 +137,15 @@ __all__ = [
     "IndexMA120DistanceFetcher",
     # 波动率
     "IndexVolatilityFetcher",
+    "VolatilityAccelerationFetcher",
     # 风格指数
     "StyleIndexReturnFetcher",
     "StyleMomentumFetcher",
+    "StyleAccelerationFetcher",
     # 行业指数
     "IndustryReturnFetcher",
     "IndustryBreadthFetcher",
+    "MarketIndustryFlowFetcher",
     # ETF 资金流
     "ETFFlowFetcher",
     "ETFFlowMomentumFetcher",
@@ -84,4 +160,47 @@ __all__ = [
     "IndexFundamentalFetcher",
     "IndexROEFetcher",
     "IndexPEGFetcher",
+    # 新增：指数因子专业版 (index_factor_pro)
+    "IndexFactorProFetcher",
+    "IndexTrendFeaturesFetcher",
+    "IndexMomentumFeaturesFetcher",
+    "IndexVolatilityFeaturesFetcher",
+    "IndexSentimentFeaturesFetcher",
+    "IndexDivergenceFeaturesFetcher",
+    "IndexAccelerationFeaturesFetcher",
+    # 新增：市场截面聚合特征 (stock_factor_pro)
+    "MarketReturnDistributionFetcher",
+    "MarketValuationDistributionFetcher",
+    "MarketTurnoverDistributionFetcher",
+    "MarketMomentumDistributionFetcher",
+    "MarketSizeDispersionFetcher",
+    "MarketVolatilityDistributionFetcher",
+    # 市场技术特征
+    "MarketTechnicalFetcher",
+    # 涨跌停行为特征（短线情绪）
+    "LimitUpDownFeaturesFetcher",
+    "LimitIndustryDistributionFetcher",
+    # 新增：宏观利率
+    "MacroBondRateFetcher",
+    "MacroRatePercentileFetcher",
+
+    # 风险偏好代理（边缘市场资金流向）
+    "ConvertibleBondRiskAppetiteFetcher",
+    "STStockRiskAppetiteFetcher",
+    "BSERiskAppetiteFetcher",
+    "MicroCapRiskAppetiteFetcher",
+    "RiskAppetiteCompositeFetcher",
+    # 龙虎榜特征
+    "DragonTigerFetcher",
+    "DragonTigerInstFetcher",
+
+    # 大宗交易特征
+    "BlockTradeFetcher",
+    # 周频版本（稀疏事件数据）
+    "AnalystRevisionWeeklyFetcher",
+    "DragonTigerWeeklyFetcher",
+    "DragonTigerInstWeeklyFetcher",
+    "BlockTradeWeeklyFetcher",
+    "RepurchaseWeeklyFetcher",
+    "HolderTradeWeeklyFetcher",
 ]

@@ -21,7 +21,7 @@ class MarketBreadthFetcher(BaseFetcher):
     
     name = "market_breadth"
     frequency = "daily"
-    output_subdir = "weekly"
+    output_subdir = "daily"
     
     def fetch(self, start_date: str, end_date: str) -> pd.DataFrame:
         """获取市场宽度数据"""
@@ -84,7 +84,7 @@ class NewHighLowFetcher(BaseFetcher):
     
     name = "new_high_new_low_diff"
     frequency = "daily"
-    output_subdir = "weekly"
+    output_subdir = "daily"
     
     def fetch(self, start_date: str, end_date: str) -> pd.DataFrame:
         """获取 52 周新高新低差值和比值"""

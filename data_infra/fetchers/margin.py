@@ -101,7 +101,7 @@ class MarginTurnoverFetcher(BaseFetcher):
     
     name = "margin_turnover_ratio"
     frequency = "daily"
-    output_subdir = "weekly"
+    output_subdir = "daily"
     
     def fetch(self, start_date: str, end_date: str) -> pd.DataFrame:
         """获取两融交易占市场成交比例"""
@@ -173,10 +173,14 @@ class MarginDetailFetcher(BaseFetcher):
     
     name = "margin_detail"
     frequency = "daily"
-    output_subdir = "weekly"
+    output_subdir = "daily"
     
     def fetch(self, start_date: str, end_date: str) -> pd.DataFrame:
-        """获取两融拆分指标"""
+        """获取两融拆分指标
+        
+        注意：stock_margin 表无 rqchl（融券偿还量）字段，
+        融券净卖出改用 rqmcl（融券卖出量）的日度变化近似。
+        """
         query = f"""
         SELECT 
             trade_date,
@@ -185,8 +189,7 @@ class MarginDetailFetcher(BaseFetcher):
             SUM(rqyl) as total_rqyl,      -- 融券余量
             SUM(rzmre) as total_rzmre,    -- 融资买入额
             SUM(rzche) as total_rzche,    -- 融资偿还额
-            SUM(rqmcl) as total_rqmcl,    -- 融券卖出量
-            SUM(rqchl) as total_rqchl     -- 融券偿还量
+            SUM(rqmcl) as total_rqmcl     -- 融券卖出量
         FROM tushare.stock_margin
         WHERE trade_date >= '{start_date}' AND trade_date <= '{end_date}'
         GROUP BY trade_date
@@ -226,8 +229,8 @@ class MarginDetailFetcher(BaseFetcher):
         # 融资净买入（融资买入 - 融资偿还）
         results["Margin_RZ_NetBuy"] = (df["total_rzmre"] - df["total_rzche"]) / 1e8
         
-        # 融券净卖出（融券卖出 - 融券偿还）
-        results["Margin_RQ_NetSell"] = (df["total_rqmcl"] - df["total_rqchl"]) / 1e4
+        # 融券卖出量（万股）- 无偿还量字段，直接输出卖出量
+        results["Margin_RQ_Sell"] = df["total_rqmcl"] / 1e4
         
         # 融资/融券比 Z-Score（1年滚动）
         rz_rq_ratio = results["Margin_RZ_RQ_Ratio"]

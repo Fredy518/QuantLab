@@ -32,7 +32,8 @@ fetcher_groups:
   monthly:
     - valuation
     - margin
-    - pcr_monthly
+    - index_roe
+    - index_peg
 
   # 周度数据组
   weekly:
@@ -44,13 +45,22 @@ fetcher_groups:
     - index_boll_signals
     - index_ma120_distance
     - margin_turnover_ratio
-    - member_position_net_long
-    - member_position_net_chg
-    - member_position_ratio
+    - member_position
+    - futures_top20_position
+    - etf_flow
+    - index_volatility
+    - style_index_return
+    - style_momentum
+    - industry_return
+    - industry_breadth
+    - market_industry_flow
+    - limit_updown_features
+    - limit_industry_distribution
+    - market_sentiment_composite
 
   # 周度价格数据
   weekly_prices:
-    - index_weekly_prices
+    - index_factor_pro
 
   # 核心指标组（用于 ML 训练的最小数据集）
   core_ml:
@@ -58,27 +68,57 @@ fetcher_groups:
     - market_breadth
     - money_flow
     - futures_basis
+    - pcr_weekly
     - index_boll_signals
     - index_ma120_distance
-    - index_weekly_prices
+    - margin_turnover_ratio
+    - etf_flow
+    - index_volatility
 
   # 全部可用 fetchers（除 option_iv 代理模式外）
   all:
     - valuation
     - margin
-    - pcr_monthly
+    - margin_turnover_ratio
+    - margin_detail
     - market_breadth
+    - new_high_new_low_diff
     - money_flow
     - futures_basis
+    - member_position
+    - futures_top20_position
     - pcr_weekly
-    - new_high_new_low_diff
     - index_boll_signals
     - index_ma120_distance
-    - margin_turnover_ratio
-    - member_position_net_long
-    - member_position_net_chg
-    - member_position_ratio
-    - index_weekly_prices
+    - index_factor_pro
+    - index_trend_features
+    - index_momentum_features
+    - index_volatility_features
+    - index_sentiment_features
+    - index_divergence_features
+    - index_volatility
+    - style_index_return
+    - style_momentum
+    - industry_return
+    - industry_breadth
+    - market_industry_flow
+    - etf_flow
+    - analyst_revision
+    - consensus_eps
+    - rating_momentum
+    - iv_term_structure
+    - index_fundamental
+    - index_roe
+    - index_peg
+    - market_return_distribution
+    - market_valuation_distribution
+    - market_turnover_distribution
+    - market_momentum_distribution
+    - market_size_dispersion
+    - market_volatility_distribution
+    - limit_updown_features
+    - limit_industry_distribution
+    - market_sentiment_composite
 
 # 默认使用的 fetcher 组
 default_group: "core_ml"

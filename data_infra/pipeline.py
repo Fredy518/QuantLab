@@ -51,6 +51,14 @@ class PipelineConfig:
     # 保存格式
     save_format: str = "csv"  # "csv" or "parquet"
     
+    # 排除的 fetcher（不会被 run_all 执行）
+    # 这些 fetcher 仍可通过 run([name]) 显式调用
+    exclude_fetchers: List[str] = field(default_factory=lambda: [
+        # 涨停原因分析：对全市场择时作用有限，暂时跳过
+        "limitup_reason_stats",
+        "hot_topic_tracker",
+    ])
+    
     # 并行配置
     parallel: bool = False
     max_workers: int = 4
@@ -122,8 +130,15 @@ class DataPipeline:
             self.validator = DataValidator.from_yaml(self.config.validation_schema_path)
     
     def run_all(self) -> List[PipelineResult]:
-        """运行所有已注册的 fetcher"""
-        names = FetcherRegistry.list_all()
+        """运行所有已注册的 fetcher（排除 exclude_fetchers 中的）"""
+        all_names = FetcherRegistry.list_all()
+        names = [n for n in all_names if n not in self.config.exclude_fetchers]
+        
+        if self.config.exclude_fetchers and self.config.verbose:
+            excluded = [n for n in all_names if n in self.config.exclude_fetchers]
+            if excluded:
+                self.logger.info(f"Excluding fetchers: {excluded}")
+        
         return self.run(names)
     
     def run(self, names: Sequence[str]) -> List[PipelineResult]:
@@ -278,7 +293,7 @@ class DataPipeline:
             results.append(result)
             
             if self.config.verbose:
-                status = "✓" if result.success else "✗"
+                status = "[OK]" if result.success else "[FAIL]"
                 self.logger.info(
                     f"  {status} {name}: {result.rows} rows in {result.duration_seconds:.2f}s"
                 )
@@ -302,7 +317,7 @@ class DataPipeline:
                     results.append(result)
                     
                     if self.config.verbose:
-                        status = "✓" if result.success else "✗"
+                        status = "[OK]" if result.success else "[FAIL]"
                         self.logger.info(
                             f"  {status} {name}: {result.rows} rows in {result.duration_seconds:.2f}s"
                         )
@@ -427,6 +442,7 @@ def run_pipeline(
     output_dir: str = "data",
     parallel: bool = False,
     validate: bool = True,
+    exclude_fetchers: Optional[List[str]] = None,
 ) -> List[PipelineResult]:
     """便捷函数：运行数据流水线
     
@@ -444,6 +460,8 @@ def run_pipeline(
         是否并行执行
     validate : bool
         是否验证数据
+    exclude_fetchers : list of str, optional
+        要排除的 fetcher 名称，None 使用默认排除列表
     
     Returns
     -------
@@ -457,6 +475,10 @@ def run_pipeline(
         parallel=parallel,
         validate=validate,
     )
+    
+    # 如果显式传入 exclude_fetchers，覆盖默认值
+    if exclude_fetchers is not None:
+        config.exclude_fetchers = exclude_fetchers
     
     pipeline = DataPipeline(config)
     

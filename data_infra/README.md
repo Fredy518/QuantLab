@@ -19,17 +19,19 @@ data_infra/
 │   ├── analyst.py      # 分析师盈利预测指标
 │   ├── breadth.py      # 市场宽度指标
 │   ├── etf.py          # ETF资金流指标
-│   ├── flow.py         # 资金流向指标
-│   ├── futures.py      # 期货指标
+│   ├── flow.py         # 资金流向指标（含大单/特大单）
+│   ├── futures.py      # 期货指标（含持仓深化特征）
 │   ├── index.py        # 指数相关指标
+│   ├── index_factor_pro.py # 指数因子（含加速度特征）
 │   ├── index_fundamental.py # 指数层面基本面指标
 │   ├── industry.py     # 申万行业指数指标
 │   ├── margin.py       # 融资融券指标
+│   ├── market_technical.py # 横截面技术特征
 │   ├── option_iv.py    # 期权隐含波动率
 │   ├── options.py      # 期权指标 (PCR)
-│   ├── style.py        # 风格指数指标
+│   ├── style.py        # 风格指数指标（含加速度）
 │   ├── valuation.py    # 估值指标
-│   └── volatility.py   # 波动率指标
+│   └── volatility.py   # 波动率指标（含加速度）
 └── tests/              # 单元测试
 ```
 
@@ -182,23 +184,49 @@ vol_risk_premium = hs300_vol - (1 / hs300_vol)  # VRP 近似计算
 | `valuation` | PE/PB 分位数、ERP | daily | monthly |
 | `index_fundamental` | 指数层面 PE/PB/ROE/PEG | daily | monthly |
 | `margin` | 融资余额占比 | daily | monthly |
-| `margin_turnover_ratio` | 两融交易占比 | daily | weekly |
-| `market_breadth` | MA 占比、涨跌停比 | daily | weekly |
-| `new_high_new_low_diff` | 52 周新高新低 | daily | weekly |
-| `money_flow` | 主力净流入 | daily | weekly |
-| `futures_basis` | 股指期货基差 | daily | weekly |
-| `member_position` | 会员持仓 | daily | weekly |
-| `pcr` | 看跌/看涨比 | daily | weekly |
-| `index_boll_signals` | 布林带突破 | daily | weekly |
-| `index_ma120_distance` | MA120 偏离度 | daily | weekly |
-| `volatility` | 指数实现波动率 | daily | weekly |
-| `style` | 风格指数收益 | daily | weekly |
-| `industry_return` | 申万一级行业指数收益 | daily | weekly |
-| `etf_flow` | ETF资金流向 | daily | weekly |
-| `analyst_expectation` | 分析师盈利预测修正 | daily | monthly |
-| `option_iv` | 期权隐含波动率 | daily | weekly |
+| `margin_turnover_ratio` | 两融交易占比 | daily | daily |
+| `market_breadth` | MA 占比、涨跌停比 | daily | daily |
+| `new_high_new_low_diff` | 52 周新高新低 | daily | daily |
+| `money_flow` | 主力净流入（含大单/特大单） | daily | daily |
+| `futures_basis` | 股指期货基差 | daily | daily |
+| `futures_basis_acceleration` | 基差加速度特征 | daily | daily |
+| `futures_position_advanced` | 期货持仓深化特征 | daily | daily |
+| `member_position` | 会员持仓 | daily | daily |
+| `futures_top20_position` | 前20席位持仓 | daily | daily |
+| `pcr` | 看跌/看涨比 | daily | daily |
+| `index_boll_signals` | 布林带突破 | daily | daily |
+| `index_ma120_distance` | MA120 偏离度 | daily | daily |
+| `index_volatility` | 指数实现波动率 | daily | daily |
+| `volatility_acceleration` | 波动率加速度特征 | daily | daily |
+| `style_index_return` | 风格指数收益 | daily | daily |
+| `style_momentum` | 风格动量 | daily | daily |
+| `style_acceleration` | 风格加速度特征 | daily | daily |
+| `industry_return` | 申万一级行业指数收益 | daily | daily |
+| `industry_breadth` | 行业宽度 | daily | daily |
+| `etf_flow` | ETF资金流向 | daily | daily |
+| `etf_flow_momentum` | ETF资金流动量 | daily | daily |
+| `analyst_revision` | 分析师盈利预测修正 | daily | daily |
+| `consensus_eps` | 一致预期EPS | daily | daily |
+| `rating_momentum` | 评级动量 | daily | daily |
+| `option_iv` | 期权隐含波动率 | daily | daily |
+| `iv_term_structure` | IV期限结构 | daily | daily |
+| `market_technical` | 横截面技术特征 | daily | daily |
+| `index_acceleration_features` | 指数加速度特征 | daily | daily |
+| `macro_bond_rate` | 中美国债收益率、期限利差 | daily | daily |
+| `macro_rate_percentile` | 利率历史分位数 | daily | daily |
+| `dragon_tiger` | 龙虎榜汇总特征 | daily | daily |
+| `dragon_tiger_inst` | 龙虎榜机构明细 | daily | daily |
+| `blocktrade` | 大宗交易折溢价 | daily | daily |
+| `analyst_revision_weekly` | 分析师预期（周频） | weekly | weekly |
+| `dragon_tiger_weekly` | 龙虎榜汇总（周频） | weekly | weekly |
+| `dragon_tiger_inst_weekly` | 龙虎榜机构（周频） | weekly | weekly |
+| `blocktrade_weekly` | 大宗交易（周频） | weekly | weekly |
+| `repurchase_weekly` | 股票回购（周频） | weekly | weekly |
+| `holdertrade_weekly` | 股东增减持（周频） | weekly | weekly |
 
-## ✨ 新增功能 (v2.1.0)
+**总计: 58个Fetcher**
+
+## ✨ 新增功能 (v2.2.0)
 
 ### 波动率与风险指标
 
@@ -459,7 +487,26 @@ etf_data = registry.get("etf_flow")
 
 ## 📋 更新日志
 
-### v2.1.0 (最新)
+### v2.5.0 (最新)
+
+- ✅ **新增龙虎榜分析**: `DragonTigerFetcher`, `DragonTigerInstFetcher` - 上榜股票、机构/游资净买入
+- ✅ **新增大宗交易**: `BlockTradeFetcher` - 折溢价分布、机构动向
+- ✅ **新增周频版本**: `AnalystRevisionWeeklyFetcher`, `DragonTigerWeeklyFetcher`, `BlockTradeWeeklyFetcher`, `RepurchaseWeeklyFetcher`, `HolderTradeWeeklyFetcher`
+- ✅ **优化ST识别**: 使用 `tushare.stock_st` 表精确识别ST股票
+- ✅ **修复日期范围**: 移除过于严格的日期限制，数据量大幅增加
+- ✅ **Fetcher总数**: 58个（日频+周频）
+
+### v2.2.0
+
+- ✅ **新增期货持仓深化**: `FuturesPositionAdvancedFetcher` - 席位集中度、主力/散户分层、Z-Score趋势、拐点检测
+- ✅ **新增横截面技术特征**: `MarketTechnicalFetcher` - 动量、波动、成交活跃度、价量背离
+- ✅ **新增加速度特征**: `FuturesBasisAccelerationFetcher`, `VolatilityAccelerationFetcher`, `StyleAccelerationFetcher`, `IndexAccelerationFeaturesFetcher`
+- ✅ **增强资金流向**: `MoneyFlowFetcher` 新增大单/特大单字段 (`Net_LG_*`, `Net_ELG_*`)
+- ✅ **修复线程安全**: 连接池改用 `ThreadedConnectionPool` 支持并行模式
+- ✅ **修复输出目录**: 波动率、期权IV等fetcher的output_subdir统一为daily
+- ✅ **优化日志输出**: 使用ASCII兼容符号 `[OK]`/`[FAIL]` 替代Unicode
+
+### v2.1.0
 
 - ✅ **新增波动率指标**: `volatility.py` - 指数实现波动率 (20/60/252日年化)
 - ✅ **新增风格指数**: `style.py` - 规模、红利、价值/成长、低波、质量风格指数收益
@@ -467,7 +514,7 @@ etf_data = registry.get("etf_flow")
 - ✅ **新增ETF资金流**: `etf.py` - 宽基和行业ETF份额变化和资金流向
 - ✅ **新增分析师预期**: `analyst.py` - 盈利预测修正、评级变化、上调/下调家数比
 - ✅ **新增指数基本面**: `index_fundamental.py` - 指数层面PE/PB/ROE/PEG（加权计算）
-- ✅ **新增期权IV**: `option_iv.py` - 期权隐含波动率计算（待实现）
+- ✅ **新增期权IV**: `option_iv.py` - 期权隐含波动率计算
 - ✅ **增强数据转换**: 新增 `rolling_zscore`、`rolling_sum`、`align_to_trading_days` 等函数
 - ✅ **改进数据访问**: 支持按指标名称直接获取，简化数据访问接口
 
@@ -482,3 +529,7 @@ etf_data = registry.get("etf_flow")
 ## 📄 License
 
 Internal use only.
+
+---
+
+*文档版本: v2.5 | 更新日期: 2025-12-09 | Fetchers: 58个*

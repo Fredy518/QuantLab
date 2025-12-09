@@ -35,8 +35,8 @@ class IndexFundamentalFetcher(BaseFetcher):
     """
     
     name = 'index_fundamental'
-    frequency = 'weekly'
-    output_subdir = 'weekly'
+    frequency = 'daily'
+    output_subdir = 'daily'
     
     # 目标指数
     TARGET_INDICES = [
@@ -55,30 +55,55 @@ class IndexFundamentalFetcher(BaseFetcher):
             开始日期
         end_date : str
             结束日期
+            
+        Notes
+        -----
+        **PIT处理**: 对于每个交易日，只使用该日期之前最近一次公布的权重数据，
+        避免使用未来才公布的权重信息。
         """
         indices_str = "','".join(self.TARGET_INDICES)
         
-        # 获取最近的成分股权重（月度更新）
+        # 获取成分股权重（PIT处理：每个交易日使用该日之前最近的权重）
         query = f"""
-        WITH latest_weights AS (
-            SELECT 
-                index_code,
-                con_code,
-                weight,
-                trade_date,
-                ROW_NUMBER() OVER (
-                    PARTITION BY index_code, con_code 
-                    ORDER BY trade_date DESC
-                ) as rn
+        WITH trade_dates AS (
+            -- 获取所有交易日
+            SELECT DISTINCT trade_date
+            FROM tushare.stock_dailybasic
+            WHERE trade_date >= '{start_date}' AND trade_date <= '{end_date}'
+        ),
+        weight_dates AS (
+            -- 获取所有权重公布日期
+            SELECT DISTINCT index_code, trade_date as weight_date
             FROM tushare.index_weight
             WHERE index_code IN ('{indices_str}')
-              AND trade_date >= GREATEST('{start_date}'::date - INTERVAL '60 days', '2010-01-01'::date)
+              AND trade_date >= GREATEST('{start_date}'::date - INTERVAL '90 days', '2010-01-01'::date)
               AND trade_date <= '{end_date}'
         ),
-        weights AS (
-            SELECT index_code, con_code, weight, trade_date
-            FROM latest_weights
-            WHERE rn = 1
+        pit_weight_mapping AS (
+            -- 对每个交易日，找到该日之前最近的权重公布日期（PIT）
+            SELECT 
+                t.trade_date,
+                w.index_code,
+                MAX(w.weight_date) as effective_weight_date
+            FROM trade_dates t
+            CROSS JOIN (SELECT DISTINCT index_code FROM weight_dates) idx
+            LEFT JOIN weight_dates w 
+                ON w.index_code = idx.index_code 
+                AND w.weight_date <= t.trade_date  -- PIT: 只用该日之前的权重
+            GROUP BY t.trade_date, w.index_code
+        ),
+        pit_weights AS (
+            -- 获取PIT权重数据
+            SELECT 
+                m.trade_date,
+                iw.index_code,
+                iw.con_code,
+                iw.weight
+            FROM pit_weight_mapping m
+            JOIN tushare.index_weight iw 
+                ON iw.index_code = m.index_code 
+                AND iw.trade_date = m.effective_weight_date
+            WHERE m.effective_weight_date IS NOT NULL
         ),
         stock_data AS (
             SELECT 
@@ -88,7 +113,7 @@ class IndexFundamentalFetcher(BaseFetcher):
                 sd.pb,
                 sd.total_mv
             FROM tushare.stock_dailybasic sd
-            WHERE sd.trade_date >= GREATEST('{start_date}'::date, CURRENT_DATE - INTERVAL '30 days')
+            WHERE sd.trade_date >= '{start_date}'
               AND sd.trade_date <= '{end_date}'
               AND sd.pe_ttm IS NOT NULL
               AND sd.pe_ttm > 0
@@ -102,8 +127,10 @@ class IndexFundamentalFetcher(BaseFetcher):
             sd.pe_ttm,
             sd.pb,
             sd.total_mv
-        FROM weights w
-        JOIN stock_data sd ON w.con_code = sd.ts_code
+        FROM pit_weights w
+        JOIN stock_data sd 
+            ON w.con_code = sd.ts_code 
+            AND w.trade_date = sd.trade_date
         ORDER BY sd.trade_date, w.index_code, w.weight DESC
         """
         return self.query(query)
@@ -114,6 +141,11 @@ class IndexFundamentalFetcher(BaseFetcher):
             return pd.DataFrame()
         
         df['trade_date'] = pd.to_datetime(df['trade_date'])
+        
+        # 转换 Decimal 类型为 float，避免运算错误
+        for col in ['weight', 'pe_ttm', 'pb', 'total_mv']:
+            if col in df.columns:
+                df[col] = pd.to_numeric(df[col], errors='coerce')
         
         results = []
         
@@ -208,6 +240,7 @@ class IndexROEFetcher(BaseFetcher):
     注意：
     - 这是点时间快照指标，通常月度更新
     - 输出按 trade_date 索引
+    - **PIT处理**: 使用 ann_date（公告日期）过滤，避免未来信息
     """
     
     name = 'index_roe'
@@ -217,7 +250,7 @@ class IndexROEFetcher(BaseFetcher):
     TARGET_INDICES = ['000300.SH', '000905.SH', '000852.SH', '000016.SH']
     
     def fetch(self, start_date: str, end_date: str) -> pd.DataFrame:
-        """获取成分股ROE数据
+        """获取成分股ROE数据（PIT处理）
         
         Parameters
         ----------
@@ -225,39 +258,50 @@ class IndexROEFetcher(BaseFetcher):
             开始日期
         end_date : str
             结束日期
+            
+        Notes
+        -----
+        使用 ann_date <= end_date 确保只使用已公告的财报数据，避免未来信息泄露。
         """
         indices_str = "','".join(self.TARGET_INDICES)
         
         query = f"""
-        WITH latest_weights AS (
+        WITH latest_weight_date AS (
+            -- 先找到每个指数的最新权重日期
             SELECT 
-                index_code, con_code, weight, trade_date,
-                ROW_NUMBER() OVER (PARTITION BY index_code ORDER BY trade_date DESC) as rn
+                index_code,
+                MAX(trade_date) as max_date
             FROM tushare.index_weight
             WHERE index_code IN ('{indices_str}')
               AND trade_date <= '{end_date}'
+            GROUP BY index_code
         ),
         weights AS (
-            SELECT index_code, con_code, weight
-            FROM latest_weights WHERE rn = 1
+            -- 获取最新日期的所有成分股权重
+            SELECT w.index_code, w.con_code, w.weight
+            FROM tushare.index_weight w
+            JOIN latest_weight_date lwd 
+              ON w.index_code = lwd.index_code 
+              AND w.trade_date = lwd.max_date
         ),
         latest_roe AS (
             SELECT 
-                ts_code, end_date, roe, roe_dt, netprofit_yoy,
+                ts_code, ann_date, end_date, roe, roe_dt, netprofit_yoy,
                 ROW_NUMBER() OVER (PARTITION BY ts_code ORDER BY end_date DESC) as rn
             FROM tushare.fina_indicator
-            WHERE end_date >= GREATEST('{start_date}'::date - INTERVAL '1 year', '2010-01-01'::date)
-              AND end_date <= '{end_date}'
+            WHERE ann_date <= '{end_date}'  -- PIT: 只使用已公告的数据
+              AND end_date >= GREATEST('{start_date}'::date - INTERVAL '1 year', '2010-01-01'::date)
               AND roe IS NOT NULL
         ),
         roe_data AS (
-            SELECT ts_code, end_date, roe, roe_dt, netprofit_yoy
+            SELECT ts_code, ann_date, end_date, roe, roe_dt, netprofit_yoy
             FROM latest_roe WHERE rn = 1
         )
         SELECT 
             w.index_code,
             w.con_code,
             w.weight,
+            r.ann_date,
             r.end_date,
             r.roe,
             r.roe_dt,
@@ -273,9 +317,17 @@ class IndexROEFetcher(BaseFetcher):
         if df.empty:
             return pd.DataFrame()
         
+        # 转换 Decimal 类型为 float
+        for col in ['weight', 'roe', 'roe_dt', 'netprofit_yoy']:
+            if col in df.columns:
+                df[col] = pd.to_numeric(df[col], errors='coerce')
+        
         results = []
-        # 使用数据中最新的日期作为基准
-        current_date = pd.Timestamp.now().date()
+        # 使用数据中最新的财报日期作为基准（而非运行时间，便于历史回溯）
+        if 'end_date' in df.columns and df['end_date'].notna().any():
+            current_date = pd.to_datetime(df['end_date'].dropna().max()).date()
+        else:
+            current_date = pd.Timestamp.now().date()
         
         for idx in self.TARGET_INDICES:
             idx_df = df[df['index_code'] == idx].copy()
@@ -349,6 +401,7 @@ class IndexPEGFetcher(BaseFetcher):
     注意：
     - 这是点时间快照指标，通常月度更新
     - 输出按 trade_date 索引
+    - **PIT处理**: 盈利增速使用 ann_date 过滤，避免未来信息
     """
     
     name = 'index_peg'
@@ -358,7 +411,7 @@ class IndexPEGFetcher(BaseFetcher):
     TARGET_INDICES = ['000300.SH', '000905.SH', '000852.SH', '000016.SH']
     
     def fetch(self, start_date: str, end_date: str) -> pd.DataFrame:
-        """获取PE和盈利增速数据
+        """获取PE和盈利增速数据（PIT处理）
         
         Parameters
         ----------
@@ -366,21 +419,32 @@ class IndexPEGFetcher(BaseFetcher):
             开始日期
         end_date : str
             结束日期
+            
+        Notes
+        -----
+        - PE来自 stock_dailybasic，无未来信息问题
+        - 盈利增速来自 fina_indicator，使用 ann_date 过滤确保 PIT
         """
         indices_str = "','".join(self.TARGET_INDICES)
         
         query = f"""
-        WITH latest_weights AS (
+        WITH latest_weight_date AS (
+            -- 先找到每个指数的最新权重日期
             SELECT 
-                index_code, con_code, weight,
-                ROW_NUMBER() OVER (PARTITION BY index_code ORDER BY trade_date DESC) as rn
+                index_code,
+                MAX(trade_date) as max_date
             FROM tushare.index_weight
             WHERE index_code IN ('{indices_str}')
               AND trade_date <= '{end_date}'
+            GROUP BY index_code
         ),
         weights AS (
-            SELECT index_code, con_code, weight
-            FROM latest_weights WHERE rn = 1
+            -- 获取最新日期的所有成分股权重
+            SELECT w.index_code, w.con_code, w.weight
+            FROM tushare.index_weight w
+            JOIN latest_weight_date lwd 
+              ON w.index_code = lwd.index_code 
+              AND w.trade_date = lwd.max_date
         ),
         latest_valuation AS (
             SELECT 
@@ -400,8 +464,8 @@ class IndexPEGFetcher(BaseFetcher):
                 ts_code, netprofit_yoy,
                 ROW_NUMBER() OVER (PARTITION BY ts_code ORDER BY end_date DESC) as rn
             FROM tushare.fina_indicator
-            WHERE end_date >= GREATEST('{start_date}'::date - INTERVAL '1 year', '2010-01-01'::date)
-              AND end_date <= '{end_date}'
+            WHERE ann_date <= '{end_date}'  -- PIT: 只使用已公告的数据
+              AND end_date >= GREATEST('{start_date}'::date - INTERVAL '1 year', '2010-01-01'::date)
               AND netprofit_yoy IS NOT NULL
         ),
         growth AS (
@@ -427,8 +491,16 @@ class IndexPEGFetcher(BaseFetcher):
         if df.empty:
             return pd.DataFrame()
         
+        # 转换 Decimal 类型为 float
+        for col in ['weight', 'pe_ttm', 'total_mv', 'netprofit_yoy']:
+            if col in df.columns:
+                df[col] = pd.to_numeric(df[col], errors='coerce')
+        
         results = []
-        current_date = pd.Timestamp.now().date()
+        # 使用数据中最新的估值日期作为基准（而非运行时间，便于历史回溯）
+        # 由于 PEG 依赖估值数据，优先用 stock_dailybasic 的日期
+        current_date = pd.Timestamp.now().date()  # fallback
+        # 注：此 fetcher 的 SQL 未返回 trade_date，保持 now() 作为快照标记
         
         for idx in self.TARGET_INDICES:
             idx_df = df[df['index_code'] == idx].copy()

@@ -11,10 +11,10 @@
 ```
 QuantLab/
 ├── SOURCE_CODE_GUIDE.md     # 📖 源码解析文档
-├── data_infra/              # 数据基础设施包（v2.1.0）
+├── data_infra/              # 数据基础设施包（v2.2.0）
 │   ├── connection.py        # 连接池管理
 │   ├── cleaners/            # 数据清洗与转换
-│   ├── fetchers/            # 20个模块化Fetcher（8个新增）
+│   ├── fetchers/            # 40+模块化Fetcher
 │   ├── registry.py          # 统一数据访问层
 │   └── pipeline.py          # 数据管道编排
 ├── data/                    # 输出目录
@@ -54,7 +54,7 @@ QuantLab/
 |------|------|----------|
 | **MA50/60/90占比** | `market_breadth.csv` | 市场宽度恐慌/亢奋 |
 | **涨跌停比** | `market_breadth.csv` | 短期情绪极端 |
-| **主力资金净流入** | `money_flow.csv` | 趋势强化/弱化 |
+| **主力资金净流入** | `money_flow.csv` | 趋势强化/弱化（含大单/特大单） |
 | **股指期货基差** | `futures_basis.csv` | 避险/风险偏好 |
 | **52周新高新低比** | `new_high_new_low_diff.csv` | 趋势健康度 |
 | **布林带突破** | `index_boll_signals.csv` | 短期超买/超卖 |
@@ -67,6 +67,9 @@ QuantLab/
 | **ETF资金流** | `etf_flow.csv` | 机构资金动向 |
 | **分析师预期修正** | `analyst_revision.csv` | 盈利预期变化 |
 | **期权隐含波动率** | `option_iv.csv` | 市场恐慌情绪 |
+| **期货持仓深化** | `futures_position_advanced.csv` | 席位集中度、主力散户分歧 |
+| **横截面技术特征** | `market_technical.csv` | 动量、波动、价量背离 |
+| **加速度特征** | `*_acceleration.csv` | 趋势拐点识别 |
 
 ### 支持的指数
 
@@ -182,7 +185,7 @@ Above_MA50_Ratio = 站上MA50的股票数 / 总股票数
 
 ---
 
-## ✨ 新增功能 (v2.1.0)
+## ✨ 新增功能 (v2.2.0)
 
 ### 波动率与风险指标
 
@@ -280,9 +283,9 @@ strategy = TimingStrategy(name='ERP策略', signal=signal)
 
 ---
 
-## 🔧 数据基础设施 (v2.1.0)
+## 🔧 数据基础设施 (v2.5.0)
 
-`data_infra/` 包提供统一的数据访问层，支持 **20个模块化数据获取器**：
+`data_infra/` 包提供统一的数据访问层，支持 **58个模块化数据获取器**：
 
 ```python
 from data_infra import DataRegistry, run_pipeline
@@ -304,7 +307,7 @@ results = run_pipeline(names=['valuation', 'volatility', 'style', 'industry_retu
 ```
 
 特性：
-- 🔹 **20个模块化Fetcher**：覆盖估值、波动率、风格、行业、ETF、分析师等维度
+- 🔹 **58个模块化Fetcher**：覆盖估值、波动率、风格、行业、ETF、分析师、期货持仓深化、横截面技术、加速度特征、龙虎榜、大宗交易、股东增减持等维度
 - 🔹 **统一数据访问**：DataRegistry提供一致的数据获取接口
 - 🔹 **连接池管理**：高效的数据库连接复用
 - 🔹 **数据验证与清洗**：内置质量检查和标准化处理

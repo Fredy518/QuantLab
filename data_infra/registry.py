@@ -42,23 +42,90 @@ class DataRegistry:
     _instance: Optional["DataRegistry"] = None
     
     # 数据集名称到文件位置的映射
+    # 约定：
+    # - 大部分指标以日频为“原始层”，保存到 data/daily
+    # - 少量真正低频/快照类指标仍保存在 monthly
+    # - 早期生成的周度聚合文件（如 pcr_weekly、member_position_*）继续保留在 weekly
     DATA_CATALOG: Dict[str, Dict[str, str]] = {
-        # 月度层
+        # 月度层（慢变量 / 快照）
         "valuation": {"subdir": "monthly", "file": "valuation.csv"},
         "margin": {"subdir": "monthly", "file": "margin.csv"},
-        "pcr_monthly": {"subdir": "monthly", "file": "pcr_monthly.csv"},
-        # 周度层
-        "market_breadth": {"subdir": "weekly", "file": "market_breadth.csv"},
-        "money_flow": {"subdir": "weekly", "file": "money_flow.csv"},
-        "futures_basis": {"subdir": "weekly", "file": "futures_basis.csv"},
+
+        # 日度层（主数据层）
+        "market_breadth": {"subdir": "daily", "file": "market_breadth.csv"},
+        "new_high_new_low_diff": {"subdir": "daily", "file": "new_high_new_low_diff.csv"},
+        "money_flow": {"subdir": "daily", "file": "money_flow.csv"},
+        "futures_basis": {"subdir": "daily", "file": "futures_basis.csv"},
+        "index_boll_signals": {"subdir": "daily", "file": "index_boll_signals.csv"},
+        "index_ma120_distance": {"subdir": "daily", "file": "index_ma120_distance.csv"},
+        "margin_turnover_ratio": {"subdir": "daily", "file": "margin_turnover_ratio.csv"},
+        "margin_detail": {"subdir": "daily", "file": "margin_detail.csv"},
+        "industry_return": {"subdir": "daily", "file": "industry_return.csv"},
+        "industry_breadth": {"subdir": "daily", "file": "industry_breadth.csv"},
+        "market_industry_flow": {"subdir": "daily", "file": "market_industry_flow.csv"},
+        "analyst_revision": {"subdir": "daily", "file": "analyst_revision.csv"},
+        "consensus_eps": {"subdir": "daily", "file": "consensus_eps.csv"},
+        "rating_momentum": {"subdir": "daily", "file": "rating_momentum.csv"},
+        "etf_flow": {"subdir": "daily", "file": "etf_flow.csv"},
+        "index_factor_pro": {"subdir": "daily", "file": "index_factor_pro.csv"},
+        "index_trend_features": {"subdir": "daily", "file": "index_trend_features.csv"},
+        "index_momentum_features": {"subdir": "daily", "file": "index_momentum_features.csv"},
+        "index_volatility_features": {"subdir": "daily", "file": "index_volatility_features.csv"},
+        "index_sentiment_features": {"subdir": "daily", "file": "index_sentiment_features.csv"},
+        "index_divergence_features": {"subdir": "daily", "file": "index_divergence_features.csv"},
+        "style_index_return": {"subdir": "daily", "file": "style_index_return.csv"},
+        "style_momentum": {"subdir": "daily", "file": "style_momentum.csv"},
+        "etf_flow_momentum": {"subdir": "daily", "file": "etf_flow_momentum.csv"},
+        "pcr": {"subdir": "daily", "file": "pcr.csv"},
+        # 涨跌停行为特征（短线情绪）
+        "limit_updown_features": {"subdir": "daily", "file": "limit_updown_features.csv"},
+        "limit_industry_distribution": {"subdir": "daily", "file": "limit_industry_distribution.csv"},
+        "index_fundamental": {"subdir": "daily", "file": "index_fundamental.csv"},
+        "index_roe": {"subdir": "monthly", "file": "index_roe.csv"},
+        "index_peg": {"subdir": "monthly", "file": "index_peg.csv"},
+        "market_return_distribution": {"subdir": "daily", "file": "market_return_distribution.csv"},
+        "market_valuation_distribution": {"subdir": "daily", "file": "market_valuation_distribution.csv"},
+        "market_turnover_distribution": {"subdir": "daily", "file": "market_turnover_distribution.csv"},
+        "market_momentum_distribution": {"subdir": "daily", "file": "market_momentum_distribution.csv"},
+        "market_size_dispersion": {"subdir": "daily", "file": "market_size_dispersion.csv"},
+        "market_volatility_distribution": {"subdir": "daily", "file": "market_volatility_distribution.csv"},
+        # 宏观利率
+        "macro_bond_rate": {"subdir": "daily", "file": "macro_bond_rate.csv"},
+        "macro_rate_percentile": {"subdir": "daily", "file": "macro_rate_percentile.csv"},
+        # 龙虎榜特征
+        "dragon_tiger": {"subdir": "daily", "file": "dragon_tiger.csv"},
+        "dragon_tiger_inst": {"subdir": "daily", "file": "dragon_tiger_inst.csv"},
+
+        # 大宗交易
+        "blocktrade": {"subdir": "daily", "file": "blocktrade.csv"},
+        # 风险偏好代理（边缘市场资金流向）
+        "cb_risk_appetite": {"subdir": "daily", "file": "cb_risk_appetite.csv"},
+        "st_risk_appetite": {"subdir": "daily", "file": "st_risk_appetite.csv"},
+        "bse_risk_appetite": {"subdir": "daily", "file": "bse_risk_appetite.csv"},
+        "micro_cap_risk_appetite": {"subdir": "daily", "file": "micro_cap_risk_appetite.csv"},
+        "risk_appetite_composite": {"subdir": "daily", "file": "risk_appetite_composite.csv"},
+        # 期货/期权/波动率相关
+        "futures_basis_acceleration": {"subdir": "daily", "file": "futures_basis_acceleration.csv"},
+        "futures_top20_position": {"subdir": "daily", "file": "futures_top20_position.csv"},
+        "member_position": {"subdir": "daily", "file": "member_position.csv"},
+        "index_acceleration_features": {"subdir": "daily", "file": "index_acceleration_features.csv"},
+        "style_acceleration": {"subdir": "daily", "file": "style_acceleration.csv"},
+        "volatility_acceleration": {"subdir": "daily", "file": "volatility_acceleration.csv"},
+        "option_iv": {"subdir": "daily", "file": "option_iv.csv"},
+        "iv_term_structure": {"subdir": "daily", "file": "iv_term_structure.csv"},
+        "index_volatility": {"subdir": "daily", "file": "index_volatility.csv"},
+        "futures_position_advanced": {"subdir": "daily", "file": "futures_position_advanced.csv"},
+        # 横截面技术特征
+        "market_technical": {"subdir": "daily", "file": "market_technical.csv"},
+        # 周度聚合层（保留以兼容历史策略/笔记本）
         "pcr_weekly": {"subdir": "weekly", "file": "pcr_weekly.csv"},
-        "new_high_new_low_diff": {"subdir": "weekly", "file": "new_high_new_low_diff.csv"},
-        "index_boll_signals": {"subdir": "weekly", "file": "index_boll_signals.csv"},
-        "index_ma120_distance": {"subdir": "weekly", "file": "index_ma120_distance.csv"},
-        "margin_turnover_ratio": {"subdir": "weekly", "file": "margin_turnover_ratio.csv"},
-        "member_position_net_long": {"subdir": "weekly", "file": "member_position_net_long.csv"},
-        "member_position_net_chg": {"subdir": "weekly", "file": "member_position_net_chg.csv"},
-        "member_position_ratio": {"subdir": "weekly", "file": "member_position_ratio.csv"},
+        # 周频版本（稀疏事件数据）
+        "analyst_revision_weekly": {"subdir": "weekly", "file": "analyst_revision_weekly.csv"},
+        "dragon_tiger_weekly": {"subdir": "weekly", "file": "dragon_tiger_weekly.csv"},
+        "dragon_tiger_inst_weekly": {"subdir": "weekly", "file": "dragon_tiger_inst_weekly.csv"},
+        "blocktrade_weekly": {"subdir": "weekly", "file": "blocktrade_weekly.csv"},
+        "repurchase_weekly": {"subdir": "weekly", "file": "repurchase_weekly.csv"},
+        "holdertrade_weekly": {"subdir": "weekly", "file": "holdertrade_weekly.csv"},
     }
     
     # 指标名称到数据集的反向映射（延迟构建）
@@ -165,6 +232,7 @@ class DataRegistry:
         indicator_name: str,
         start_date: Optional[str] = None,
         end_date: Optional[str] = None,
+        force_refresh_map: bool = False,
     ) -> pd.Series:
         """获取单个指标
         
@@ -176,6 +244,8 @@ class DataRegistry:
             过滤开始日期
         end_date : str, optional
             过滤结束日期
+        force_refresh_map : bool
+            是否强制刷新指标映射
         
         Returns
         -------
@@ -183,15 +253,20 @@ class DataRegistry:
             指标数据
         """
         # 构建反向映射
-        if self._indicator_to_dataset is None:
+        if self._indicator_to_dataset is None or force_refresh_map:
             self._build_indicator_map()
         
         # 查找数据集
         dataset_name = self._indicator_to_dataset.get(indicator_name)
         
         if dataset_name is None:
-            # 尝试从所有数据集中搜索
+            # 尝试从所有数据集中搜索（会自动更新映射）
             dataset_name = self._find_indicator_dataset(indicator_name)
+        
+        if dataset_name is None:
+            # 最后尝试：强制刷新映射后再找一次
+            self._build_indicator_map()
+            dataset_name = self._indicator_to_dataset.get(indicator_name)
         
         if dataset_name is None:
             raise KeyError(
@@ -203,13 +278,22 @@ class DataRegistry:
         
         return df[indicator_name]
     
+    def refresh_indicator_map(self) -> None:
+        """强制刷新指标到数据集的映射
+        
+        当新增数据集或列后调用此方法以更新映射。
+        """
+        self._build_indicator_map()
+        self.logger.info("Indicator map refreshed")
+    
     def list_datasets(self) -> List[str]:
-        """列出所有可用数据集"""
+        """列出所有可用数据集（同时检查 csv 和 parquet 格式）"""
         available = []
         
         for name, info in self.DATA_CATALOG.items():
-            path = self.data_dir / info["subdir"] / info["file"]
-            if path.exists():
+            csv_path = self.data_dir / info["subdir"] / info["file"]
+            parquet_path = self.data_dir / info["subdir"] / info["file"].replace(".csv", ".parquet")
+            if csv_path.exists() or parquet_path.exists():
                 available.append(name)
         
         # 加上自定义加载器

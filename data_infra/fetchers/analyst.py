@@ -6,12 +6,49 @@
 - 市场盈利预期修正（上调/下调家数比）
 - 一致预期EPS变化
 - 评级分布变化
+
+稀疏数据处理策略：
+- 分析师研报覆盖率约2.3%股票/日，属于稀疏事件数据
+- 采用滚动窗口聚合（5日/10日）平滑日间波动
+- 添加覆盖率指标作为数据质量标志
+- 低样本量时标记数据质量警告
 """
 
 import pandas as pd
 import numpy as np
 from typing import Optional
 from .base import BaseFetcher, FetcherRegistry
+
+
+# ==================== 稀疏数据处理工具函数 ====================
+
+def winsorize(series: pd.Series, lower: float = 0.01, upper: float = 0.99) -> pd.Series:
+    """对极端值进行winsorize处理"""
+    lower_bound = series.quantile(lower)
+    upper_bound = series.quantile(upper)
+    return series.clip(lower=lower_bound, upper=upper_bound)
+
+
+def add_data_quality_flags(df: pd.DataFrame, count_col: str, 
+                           min_samples: int = 10, 
+                           low_samples: int = 30) -> pd.DataFrame:
+    """添加数据质量标志
+    
+    Parameters
+    ----------
+    df : DataFrame
+        输入数据
+    count_col : str
+        样本数量列名
+    min_samples : int
+        最小样本量阈值，低于此值标记为不可靠
+    low_samples : int
+        低样本量阈值，低于此值标记为需谨慎
+    """
+    df['data_quality'] = 'normal'
+    df.loc[df[count_col] < low_samples, 'data_quality'] = 'low_sample'
+    df.loc[df[count_col] < min_samples, 'data_quality'] = 'unreliable'
+    return df
 
 
 # ==================== 评级标准化映射（统一定义） ====================
@@ -85,8 +122,8 @@ class AnalystRevisionFetcher(BaseFetcher):
     """
     
     name = 'analyst_revision'
-    frequency = 'weekly'
-    output_subdir = 'weekly'
+    frequency = 'daily'
+    output_subdir = 'daily'
     
     # 只关注当年和下一年预测
     TARGET_QUARTERS = ['Q4']  # 年度预测
@@ -101,7 +138,7 @@ class AnalystRevisionFetcher(BaseFetcher):
         end_date : str
             结束日期，格式 YYYY-MM-DD
         """
-        # 内部使用 2 年窗口，同时约束到配置的日期范围
+        # 使用完整的日期范围获取历史数据
         query = f"""
         SELECT 
             report_date::date as trade_date,
@@ -114,9 +151,9 @@ class AnalystRevisionFetcher(BaseFetcher):
             roe,     -- ROE预测
             rating   -- 评级
         FROM tushare.stock_report_rc
-        WHERE report_date >= GREATEST('{start_date}'::date, CURRENT_DATE - INTERVAL '2 years')
+        WHERE report_date >= '{start_date}'
           AND report_date <= '{end_date}'
-          AND quarter LIKE '%Q4'  -- 年度预测
+          AND quarter LIKE '%%Q4'  -- 年度预测
           AND eps IS NOT NULL
         ORDER BY report_date, ts_code
         """
@@ -177,13 +214,49 @@ class AnalystRevisionFetcher(BaseFetcher):
         result = pd.DataFrame(daily_stats)
         result = result.sort_values('trade_date').reset_index(drop=True)
         
-        # 计算滚动变化
+        # ==================== 稀疏数据处理增强 ====================
+        
+        # 1. 覆盖率指标（假设全市场约5000只股票）
+        TOTAL_STOCKS_APPROX = 5000
+        result['Coverage_Ratio'] = result['Unique_Stocks'] / TOTAL_STOCKS_APPROX
+        
+        # 2. 数据质量标志
+        result = add_data_quality_flags(result, 'Total_Reports', min_samples=10, low_samples=30)
+        
+        # 3. 对极端值进行winsorize处理
+        for col in ['Avg_EPS_Forecast', 'Avg_PE_Forecast', 'Avg_ROE_Forecast']:
+            if col in result.columns:
+                result[col] = winsorize(result[col], 0.01, 0.99)
+        
+        # 4. 滚动窗口聚合（平滑稀疏性）
         result['Reports_MA5'] = result['Total_Reports'].rolling(5, min_periods=1).mean()
+        result['Reports_MA10'] = result['Total_Reports'].rolling(10, min_periods=3).mean()
         result['Sentiment_MA5'] = result['Rating_Sentiment'].rolling(5, min_periods=1).mean()
+        result['Sentiment_MA10'] = result['Rating_Sentiment'].rolling(10, min_periods=3).mean()
         result['Sentiment_MA20'] = result['Rating_Sentiment'].rolling(20, min_periods=5).mean()
         
-        # 情绪变化
+        # 5. 覆盖率加权情绪（低覆盖率时降低权重）
+        result['Coverage_Weight'] = np.clip(result['Coverage_Ratio'] / 0.03, 0, 1)  # 3%覆盖率为满权重
+        result['Weighted_Sentiment'] = result['Rating_Sentiment'] * result['Coverage_Weight']
+        result['Weighted_Sentiment_MA5'] = result['Weighted_Sentiment'].rolling(5, min_periods=1).mean()
+        
+        # 6. 滚动窗口累计统计（5日/10日窗口内的累计）
+        result['Reports_Sum5'] = result['Total_Reports'].rolling(5, min_periods=1).sum()
+        result['Reports_Sum10'] = result['Total_Reports'].rolling(10, min_periods=3).sum()
+        result['Positive_Sum5'] = result['Buy_Count'].rolling(5, min_periods=1).sum() + \
+                                   result['Overweight_Count'].rolling(5, min_periods=1).sum()
+        result['Negative_Sum5'] = result['Underweight_Count'].rolling(5, min_periods=1).sum()
+        
+        # 7. 滚动窗口情绪（基于累计数据计算，更稳定）
+        result['Rolling_Sentiment_5D'] = (result['Positive_Sum5'] - result['Negative_Sum5']) / \
+                                          (result['Reports_Sum5'] + 1)
+        
+        # 8. 情绪变化
         result['Sentiment_Change_5D'] = result['Sentiment_MA5'] - result['Sentiment_MA5'].shift(5)
+        result['Sentiment_Change_10D'] = result['Sentiment_MA10'] - result['Sentiment_MA10'].shift(10)
+        
+        # 9. 活跃度变化（研报数量变化）
+        result['Activity_Change_5D'] = result['Reports_MA5'] / result['Reports_MA5'].shift(5).replace(0, np.nan) - 1
         
         # 设置索引
         result = result.set_index('trade_date')
@@ -203,8 +276,8 @@ class ConsensusEPSFetcher(BaseFetcher):
     """
     
     name = 'consensus_eps'
-    frequency = 'weekly'
-    output_subdir = 'weekly'
+    frequency = 'daily'
+    output_subdir = 'daily'
     
     def fetch(self, start_date: str, end_date: str) -> pd.DataFrame:
         """获取一致预期数据
@@ -216,6 +289,7 @@ class ConsensusEPSFetcher(BaseFetcher):
         end_date : str
             结束日期
         """
+        # 使用完整的日期范围获取历史数据
         query = f"""
         WITH recent_forecasts AS (
             SELECT 
@@ -230,9 +304,9 @@ class ConsensusEPSFetcher(BaseFetcher):
                     ORDER BY report_date DESC
                 ) as rn
             FROM tushare.stock_report_rc
-            WHERE report_date >= GREATEST('{start_date}'::date, CURRENT_DATE - INTERVAL '1 year')
+            WHERE report_date >= '{start_date}'
               AND report_date <= '{end_date}'
-              AND quarter LIKE '%Q4'
+              AND quarter LIKE '%%Q4'
               AND eps IS NOT NULL
               AND eps > 0  -- 正EPS
         )
@@ -272,16 +346,35 @@ class ConsensusEPSFetcher(BaseFetcher):
         
         daily_stats = daily_stats.sort_values('trade_date').reset_index(drop=True)
         
-        # 计算变化
-        daily_stats['Consensus_EPS_Change_5D'] = daily_stats['Consensus_EPS_Median'].pct_change(5) * 100
-        daily_stats['Consensus_EPS_Change_20D'] = daily_stats['Consensus_EPS_Median'].pct_change(20) * 100
-        daily_stats['Coverage_Change_5D'] = daily_stats['Coverage_Count'].diff(5)
+        # ==================== 稀疏数据处理增强 ====================
         
-        # EPS变化方向计数
+        # 1. 数据质量标志
+        daily_stats = add_data_quality_flags(daily_stats, 'Coverage_Count', min_samples=5, low_samples=20)
+        
+        # 2. 对极端EPS值进行winsorize
+        daily_stats['Consensus_EPS_Median'] = winsorize(daily_stats['Consensus_EPS_Median'], 0.01, 0.99)
+        daily_stats['Consensus_EPS_Mean'] = winsorize(daily_stats['Consensus_EPS_Mean'], 0.01, 0.99)
+        
+        # 3. 滚动窗口平滑（减少日间波动）
+        daily_stats['Consensus_EPS_MA5'] = daily_stats['Consensus_EPS_Median'].rolling(5, min_periods=1).mean()
+        daily_stats['Consensus_EPS_MA10'] = daily_stats['Consensus_EPS_Median'].rolling(10, min_periods=3).mean()
+        daily_stats['Coverage_MA5'] = daily_stats['Coverage_Count'].rolling(5, min_periods=1).mean()
+        
+        # 4. 计算变化（基于平滑后的数据）
+        daily_stats['Consensus_EPS_Change_5D'] = daily_stats['Consensus_EPS_MA5'].pct_change(5) * 100
+        daily_stats['Consensus_EPS_Change_10D'] = daily_stats['Consensus_EPS_MA10'].pct_change(10) * 100
+        daily_stats['Consensus_EPS_Change_20D'] = daily_stats['Consensus_EPS_Median'].pct_change(20) * 100
+        daily_stats['Coverage_Change_5D'] = daily_stats['Coverage_MA5'].diff(5)
+        
+        # 5. EPS变化方向计数
         daily_stats['EPS_Up_Signal'] = (daily_stats['Consensus_EPS_Change_5D'] > 0).astype(int)
         daily_stats['EPS_Up_Streak'] = daily_stats['EPS_Up_Signal'].groupby(
             (daily_stats['EPS_Up_Signal'] != daily_stats['EPS_Up_Signal'].shift()).cumsum()
         ).cumsum()
+        
+        # 6. 覆盖率指标
+        TOTAL_STOCKS_APPROX = 5000
+        daily_stats['Coverage_Ratio'] = daily_stats['Coverage_Count'] / TOTAL_STOCKS_APPROX
         
         # 设置索引
         daily_stats = daily_stats.set_index('trade_date')
@@ -307,8 +400,8 @@ class RatingMomentumFetcher(BaseFetcher):
     """
     
     name = 'rating_momentum'
-    frequency = 'weekly'
-    output_subdir = 'weekly'
+    frequency = 'daily'
+    output_subdir = 'daily'
     
     def fetch(self, start_date: str, end_date: str) -> pd.DataFrame:
         """获取评级数据
@@ -320,6 +413,7 @@ class RatingMomentumFetcher(BaseFetcher):
         end_date : str
             结束日期
         """
+        # 使用完整的日期范围获取历史数据
         query = f"""
         SELECT 
             report_date::date as trade_date,
@@ -327,7 +421,7 @@ class RatingMomentumFetcher(BaseFetcher):
             org_name,
             rating
         FROM tushare.stock_report_rc
-        WHERE report_date >= GREATEST('{start_date}'::date, CURRENT_DATE - INTERVAL '1 year')
+        WHERE report_date >= '{start_date}'
           AND report_date <= '{end_date}'
           AND rating IS NOT NULL
         ORDER BY report_date, ts_code, org_name
@@ -358,20 +452,45 @@ class RatingMomentumFetcher(BaseFetcher):
         
         daily_stats = daily_stats.sort_values('trade_date').reset_index(drop=True)
         
-        # 标准化（防止除零）
+        # ==================== 稀疏数据处理增强 ====================
+        
+        # 1. 数据质量标志
+        daily_stats = add_data_quality_flags(daily_stats, 'Rating_Count', min_samples=10, low_samples=30)
+        
+        # 2. 标准化（防止除零）
         daily_stats['Rating_Score_Normalized'] = np.where(
             daily_stats['Rating_Count'] > 0,
             daily_stats['Rating_Score_Sum'] / daily_stats['Rating_Count'],
             np.nan
         )
         
-        # 动量
-        daily_stats['Rating_MOM_5D'] = daily_stats['Rating_Score_Mean'].rolling(5).mean()
+        # 3. 滚动窗口聚合（平滑稀疏性）
+        daily_stats['Rating_Count_MA5'] = daily_stats['Rating_Count'].rolling(5, min_periods=1).mean()
+        daily_stats['Rating_Count_MA10'] = daily_stats['Rating_Count'].rolling(10, min_periods=3).mean()
+        daily_stats['Rating_Score_MA5'] = daily_stats['Rating_Score_Mean'].rolling(5, min_periods=1).mean()
+        daily_stats['Rating_Score_MA10'] = daily_stats['Rating_Score_Mean'].rolling(10, min_periods=3).mean()
+        
+        # 4. 滚动窗口累计（5日/10日窗口内的累计评分）
+        daily_stats['Rating_Score_Sum5'] = daily_stats['Rating_Score_Sum'].rolling(5, min_periods=1).sum()
+        daily_stats['Rating_Count_Sum5'] = daily_stats['Rating_Count'].rolling(5, min_periods=1).sum()
+        daily_stats['Rolling_Score_5D'] = daily_stats['Rating_Score_Sum5'] / (daily_stats['Rating_Count_Sum5'] + 1)
+        
+        # 5. 覆盖率加权
+        TOTAL_STOCKS_APPROX = 5000
+        daily_stats['Coverage_Ratio'] = daily_stats['Rated_Stocks'] / TOTAL_STOCKS_APPROX
+        daily_stats['Coverage_Weight'] = np.clip(daily_stats['Coverage_Ratio'] / 0.03, 0, 1)
+        daily_stats['Weighted_Score'] = daily_stats['Rating_Score_Mean'] * daily_stats['Coverage_Weight']
+        
+        # 6. 动量（基于平滑数据）
+        daily_stats['Rating_MOM_5D'] = daily_stats['Rating_Score_MA5']
+        daily_stats['Rating_MOM_10D'] = daily_stats['Rating_Score_MA10']
         daily_stats['Rating_MOM_20D'] = daily_stats['Rating_Score_Mean'].rolling(20).mean()
         daily_stats['Rating_MOM_Spread'] = daily_stats['Rating_MOM_5D'] - daily_stats['Rating_MOM_20D']
+        daily_stats['Rating_MOM_Spread_10_20'] = daily_stats['Rating_MOM_10D'] - daily_stats['Rating_MOM_20D']
         
-        # 评级活跃度
+        # 7. 评级活跃度
         daily_stats['Rating_Activity_MA5'] = daily_stats['Rating_Count'].rolling(5).mean()
+        daily_stats['Rating_Activity_MA10'] = daily_stats['Rating_Count'].rolling(10).mean()
         daily_stats['Rating_Activity_Change'] = daily_stats['Rating_Activity_MA5'].pct_change(5) * 100
         
         # 设置索引

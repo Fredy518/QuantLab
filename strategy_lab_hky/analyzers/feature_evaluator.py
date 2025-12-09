@@ -41,6 +41,8 @@ import pandas as pd
 from scipy import stats
 import yaml
 
+from data_infra.connection import get_connection_manager
+
 
 # ============================================================================
 # 元数据加载
@@ -168,7 +170,7 @@ class TargetBuilder:
     }
     
     def __init__(self, df: pd.DataFrame, index_col: str = 'index_close',
-                 date_col: str = 'date'):
+                 date_col: str = 'date', conn_mgr: Optional[Any] = None):
         """
         Args:
             df: 数据框，需包含日期和指数收盘价
@@ -178,6 +180,8 @@ class TargetBuilder:
         self.df = df.copy()
         self.index_col = index_col
         self.date_col = date_col
+        # 可选的数据库连接管理器，用于从数据库构建目标
+        self.conn_mgr = conn_mgr
         self._ensure_sorted()
     
     def _ensure_sorted(self):
@@ -287,6 +291,234 @@ class TargetBuilder:
     
     def get_result(self) -> pd.DataFrame:
         """返回构建后的 DataFrame"""
+        return self.df
+
+    # ------------------------------------------------------------------
+    # 基于数据库的指数收益率目标构建
+    # ------------------------------------------------------------------
+
+    def _get_conn_mgr(self) -> Any:
+        """
+        获取数据库连接管理器。
+        
+        优先使用初始化时传入的 conn_mgr，否则使用默认配置创建。
+        """
+        if self.conn_mgr is not None:
+            return self.conn_mgr
+        # 默认使用全局连接管理器
+        return get_connection_manager()
+
+    def _load_index_price_from_db(
+        self,
+        ts_code: str,
+        start_date: Optional[str],
+        end_date: Optional[str],
+    ) -> pd.Series:
+        """
+        从 tushare.index_factor_pro 加载指定指数的收盘价序列。
+        
+        Returns:
+            pd.Series: index 为交易日期（datetime64[ns]），值为收盘价（float）
+        """
+        conn_mgr = self._get_conn_mgr()
+
+        where_clauses = [f"ts_code = '{ts_code}'"]
+        if start_date:
+            where_clauses.append(f"trade_date >= '{start_date}'")
+        if end_date:
+            where_clauses.append(f"trade_date <= '{end_date}'")
+        where_sql = " AND ".join(where_clauses)
+
+        query = f"""
+        SELECT trade_date, close
+        FROM tushare.index_factor_pro
+        WHERE {where_sql}
+        ORDER BY trade_date
+        """
+        price_df = conn_mgr.query_to_dataframe(query)
+        if price_df.empty:
+            warnings.warn(f"[TargetBuilder] 从 tushare.index_factor_pro 未获取到 {ts_code} 的价格数据")
+            return pd.Series(dtype=float)
+
+        price_df['trade_date'] = pd.to_datetime(price_df['trade_date'])
+        price_df = price_df.sort_values('trade_date')
+        price_df['close'] = pd.to_numeric(price_df['close'], errors='coerce')
+        price_df = price_df.dropna(subset=['close'])
+
+        price_series = price_df.set_index('trade_date')['close']
+        price_series.name = ts_code
+        return price_series
+
+    def _load_shibor_1w_from_db(
+        self,
+        start_date: Optional[str],
+        end_date: Optional[str],
+    ) -> pd.Series:
+        """
+        从 tushare.macro_shibor 加载 1W Shibor 作为无风险收益率（年化）。
+        
+        返回日频无风险利率（年化转日度近似为 r_annual / 252）。
+        """
+        conn_mgr = self._get_conn_mgr()
+
+        where_clauses = []
+        if start_date:
+            where_clauses.append(f"date >= '{start_date}'")
+        if end_date:
+            where_clauses.append(f"date <= '{end_date}'")
+        where_sql = " AND ".join(where_clauses) or "TRUE"
+
+        query = f'''
+        SELECT date, "1w" AS shibor_1w
+        FROM tushare.macro_shibor
+        WHERE {where_sql}
+        ORDER BY date
+        '''
+        rf_df = conn_mgr.query_to_dataframe(query)
+        if rf_df.empty:
+            warnings.warn("[TargetBuilder] 从 tushare.macro_shibor 未获取到 Shibor 1W 数据，"
+                          "将无法构建超额无风险收益")
+            return pd.Series(dtype=float)
+
+        rf_df['date'] = pd.to_datetime(rf_df['date'])
+        rf_df = rf_df.sort_values('date')
+        rf_df['shibor_1w'] = pd.to_numeric(rf_df['shibor_1w'], errors='coerce')
+        rf_df = rf_df.dropna(subset=['shibor_1w'])
+
+        # 年化利率(%)->日度无风险收益率(小数)
+        rf_daily = rf_df['shibor_1w'] / 100.0 / 252.0
+        rf_daily.index = rf_df['date']
+        rf_daily.name = 'rf_daily'
+        return rf_daily
+
+    @staticmethod
+    def _compute_forward_return_series(price_series: pd.Series, horizon_days: int) -> pd.Series:
+        """
+        按给定交易日数计算前瞻收益率（与 notebook 中 TargetBuilder 保持一致）。
+        """
+        return price_series.pct_change(periods=horizon_days).shift(-horizon_days)
+
+    @staticmethod
+    def _compute_excess_return_series(
+        target_returns: pd.Series,
+        rf_daily: Optional[pd.Series],
+        horizon_days: int,
+    ) -> pd.Series:
+        """
+        计算相对无风险收益率的超额收益。
+        
+        若 rf_daily 为空，则使用默认 3%/年 作为无风险利率。
+        """
+        if rf_daily is None or rf_daily.empty:
+            rf_daily_const = 0.03 / 252.0
+            rf_cumulative = pd.Series(rf_daily_const * horizon_days, index=target_returns.index)
+        else:
+            # 对齐到目标收益的日期索引并向前填充
+            rf_aligned = rf_daily.reindex(target_returns.index).ffill()
+            rf_cumulative = rf_aligned.rolling(window=horizon_days).sum().shift(-horizon_days)
+
+        return target_returns - rf_cumulative
+
+    def build_index_targets_from_db(
+        self,
+        ts_code: str = '000985.CSI',
+        periods: Optional[List[str]] = None,
+        return_type: str = 'absolute',  # 'absolute' 或 'excess_rf'
+        start_date: Optional[str] = None,
+        end_date: Optional[str] = None,
+        suffix: Optional[str] = None,
+    ) -> pd.DataFrame:
+        """
+        使用数据库中的真实指数价格 + Shibor(1W) 构建前瞻收益目标。
+        
+        设计目标：
+        - 保留原有自定义 price_col/benchmark_col 的用法；
+        - 在此基础上，提供一个便捷接口，直接以中证全指等真实指数为目标。
+        
+        Args:
+            ts_code: 指数代码，例如 '000985.CSI'（中证全指）
+            periods: 周期列表，如 ['1W', '2W', '1M', '3M']
+            return_type: 收益类型：
+                - 'absolute': 绝对收益率
+                - 'excess_rf': 相对无风险（Shibor 1W）的超额收益
+            start_date: 起始日期（YYYY-MM-DD），None 则使用 df 的最小日期
+            end_date: 结束日期（YYYY-MM-DD），None 则使用 df 的最大日期
+            suffix: 自定义列名后缀；None 时：
+                - absolute: 无后缀
+                - excess_rf: 使用 '_exRF'
+        
+        Returns:
+            包含新增 fwd_ret_XXX[[_exRF]] 列的 DataFrame（与 self.df 在日期上左连接）
+        """
+        periods = periods or ['1W', '2W', '1M', '3M']
+
+        # 确保存在用于对齐的日期列；若不存在则从索引创建
+        if self.date_col not in self.df.columns:
+            self.df[self.date_col] = self.df.index
+
+        # 推断默认起止日期：以特征数据的时间范围为准
+        date_series = pd.to_datetime(self.df[self.date_col])
+        if start_date is None and not date_series.empty:
+            start_date = date_series.min().strftime('%Y-%m-%d')
+        if end_date is None and not date_series.empty:
+            end_date = date_series.max().strftime('%Y-%m-%d')
+
+        # 1) 加载指数价格
+        price_series = self._load_index_price_from_db(ts_code, start_date, end_date)
+        if price_series.empty:
+            warnings.warn("[TargetBuilder] 未构建任何指数目标，保持原始 DataFrame 不变")
+            return self.df
+
+        # 2) 如需超额收益，则加载无风险利率（Shibor 1W）
+        rf_daily: Optional[pd.Series] = None
+        if return_type == 'excess_rf':
+            rf_daily = self._load_shibor_1w_from_db(start_date, end_date)
+
+        # 默认后缀：absolute 无，excess_rf 为 _exRF
+        if suffix is None:
+            suffix = '' if return_type == 'absolute' else '_exRF'
+
+        # 3) 逐周期构建收益序列
+        targets = pd.DataFrame(index=price_series.index)
+        for period in periods:
+            if period not in self.PERIOD_MAP:
+                warnings.warn(f"[TargetBuilder] 未知周期 {period}，已跳过")
+                continue
+
+            n_days = self.PERIOD_MAP[period]
+            raw_ret = self._compute_forward_return_series(price_series, n_days)
+
+            if return_type == 'absolute':
+                final_ret = raw_ret
+            elif return_type == 'excess_rf':
+                final_ret = self._compute_excess_return_series(raw_ret, rf_daily, n_days)
+            else:
+                raise ValueError(f"不支持的 return_type: {return_type}")
+
+            col_name = f'fwd_ret_{period}{suffix}'
+            targets[col_name] = final_ret
+
+        # 4) 将目标与原始 df 在日期维度对齐（左连接，保留全部特征行）
+        targets = targets.reset_index()
+        # price_series.index 名为 DatetimeIndex，reset_index 后列名为 'index'
+        # 将其统一重命名为 self.date_col 以便 merge。
+        if self.date_col in targets.columns:
+            date_col_name = self.date_col
+        elif 'index' in targets.columns:
+            date_col_name = 'index'
+        elif 'trade_date' in targets.columns:
+            date_col_name = 'trade_date'
+        else:
+            raise ValueError("[TargetBuilder] 无法识别指数价格数据中的日期列用于对齐")
+
+        if date_col_name != self.date_col:
+            targets = targets.rename(columns={date_col_name: self.date_col})
+
+        self.df[self.date_col] = pd.to_datetime(self.df[self.date_col])
+        targets[self.date_col] = pd.to_datetime(targets[self.date_col])
+
+        self.df = self.df.merge(targets, on=self.date_col, how='left')
+        self._ensure_sorted()
         return self.df
 
 
