@@ -35,6 +35,10 @@ data_infra/
 └── tests/              # 单元测试
 ```
 
+## 📚 相关文档
+
+- [FEATURE_SAFETY_GUIDE.md](./FEATURE_SAFETY_GUIDE.md) - 特征安全规范与元信息设计
+
 ## 🚀 快速开始
 
 ### 1. 运行完整数据流水线
@@ -217,6 +221,12 @@ vol_risk_premium = hs300_vol - (1 / hs300_vol)  # VRP 近似计算
 | `dragon_tiger` | 龙虎榜汇总特征 | daily | daily |
 | `dragon_tiger_inst` | 龙虎榜机构明细 | daily | daily |
 | `blocktrade` | 大宗交易折溢价 | daily | daily |
+| `global_index` | 国际指数日行情 | daily | daily |
+| `global_index_momentum` | 国际指数动量特征 | daily | daily |
+| `global_risk_sentiment` | 全球风险情绪指标 | daily | daily |
+| `overnight_return` | 隔夜收益（美股/亚太） | daily | daily |
+| `rsrs` | RSRS择时指标 | daily | daily |
+| `rsrs_signal` | RSRS交易信号 | daily | daily |
 | `analyst_revision_weekly` | 分析师预期（周频） | weekly | weekly |
 | `dragon_tiger_weekly` | 龙虎榜汇总（周频） | weekly | weekly |
 | `dragon_tiger_inst_weekly` | 龙虎榜机构（周频） | weekly | weekly |
@@ -224,7 +234,7 @@ vol_risk_premium = hs300_vol - (1 / hs300_vol)  # VRP 近似计算
 | `repurchase_weekly` | 股票回购（周频） | weekly | weekly |
 | `holdertrade_weekly` | 股东增减持（周频） | weekly | weekly |
 
-**总计: 58个Fetcher**
+**总计: 64个Fetcher**
 
 ## ✨ 新增功能 (v2.2.0)
 
@@ -487,14 +497,20 @@ etf_data = registry.get("etf_flow")
 
 ## 📋 更新日志
 
-### v2.5.0 (最新)
+### v2.6.0 (最新)
+
+- ✅ **新增国际指数**: `GlobalIndexFetcher`, `GlobalIndexMomentumFetcher`, `GlobalRiskSentimentFetcher`, `OvernightReturnFetcher` - 外围市场风险偏好
+- ✅ **新增RSRS择时**: `RSRSFetcher`, `RSRSSignalFetcher` - 阻力支撑相对强度指标
+- ✅ **覆盖18个国际指数**: 美股(SPX/DJI/IXIC)、港股(HSI/HKTECH)、亚太(N225/KS11/TWII)、欧洲(FTSE/DAX)等
+- ✅ **Fetcher总数**: 64个（日频+周频）
+
+### v2.5.0
 
 - ✅ **新增龙虎榜分析**: `DragonTigerFetcher`, `DragonTigerInstFetcher` - 上榜股票、机构/游资净买入
 - ✅ **新增大宗交易**: `BlockTradeFetcher` - 折溢价分布、机构动向
 - ✅ **新增周频版本**: `AnalystRevisionWeeklyFetcher`, `DragonTigerWeeklyFetcher`, `BlockTradeWeeklyFetcher`, `RepurchaseWeeklyFetcher`, `HolderTradeWeeklyFetcher`
 - ✅ **优化ST识别**: 使用 `tushare.stock_st` 表精确识别ST股票
 - ✅ **修复日期范围**: 移除过于严格的日期限制，数据量大幅增加
-- ✅ **Fetcher总数**: 58个（日频+周频）
 
 ### v2.2.0
 
@@ -532,4 +548,4 @@ Internal use only.
 
 ---
 
-*文档版本: v2.5 | 更新日期: 2025-12-09 | Fetchers: 58个*
+*文档版本: v2.6 | 更新日期: 2025-12-09 | Fetchers: 64个*

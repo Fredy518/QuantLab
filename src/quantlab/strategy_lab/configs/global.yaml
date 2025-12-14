@@ -1,0 +1,10 @@
+# Global defaults shared by training/backtest scripts
+# Adjust the seed once to keep experiments reproducible across runners.
+data_root: data
+results_dir: validation_results
+random_seed:
+  global: 2025
+  python: 2025
+  numpy: 2025
+  torch: 2025
+  random: 2025

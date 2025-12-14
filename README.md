@@ -1,42 +1,145 @@
-# QuantLab - 量化实验室
+# QuantLab - 量化研究工作区
 
-一个综合的量化投资平台，支持市场监控指标计算、多指标择时策略开发和回测分析。
+一个研究型 monorepo，支持策略研究、因子开发、回测分析和模型训练。采用"稳定内核 + 研究工作区"的架构，提供轻量级基础设施和灵活的研究环境。
 
 > 📖 **文档中心**：请访问 [`docs/`](docs/) 目录查看完整文档
 > 
-> 📚 **源码详解**：[`docs/SOURCE_CODE_GUIDE.md`](docs/SOURCE_CODE_GUIDE.md)
+> 🔄 **迁移指南**：[`docs/MIGRATION_GUIDE.md`](docs/MIGRATION_GUIDE.md) - 从旧架构迁移到新架构
 
 ---
 
-## 📁 项目结构
+## 🏗️ 架构概览
+
+QuantLab 采用"两大区域"设计：
+
+### Stable Core（稳定内核）
+轻量级、跨项目复用、可测试的核心能力：
+- **`src/quantlab/core/`**：项目根定位、路径管理、日志、配置、运行元数据
+- **`src/quantlab/data/`**：Feature Store 访问、特征加载/构建/转换、多频率对齐
+- **`src/quantlab/alphas/`**：可复用因子库（纯函数/轻量级类）
+- **`src/quantlab/engines/`**：回测引擎（hikyuu/qlib）、ML 工具箱
+- **`src/quantlab/eval/`**：因子/策略评估、稳健性检验
+- **`src/data_infra/`**：数据产品生产者（只读 alphadb → 物化 data/）
+
+### Research Workspace（研究工作区）
+按论文/想法/临时探索组织，允许快速试错：
+- **`research/papers/`**：论文复现（含元数据）
+- **`research/ideas/`**：想法验证（最小结构）
+- **`research/playground/`**：快速实验（任意结构）
+- **`research/_template/`**：项目模板
+
+---
+
+## 📁 完整目录结构
 
 ```
 QuantLab/
-├── docs/                    # 📖 文档中心
-│   ├── README.md            # 文档索引
-│   ├── SOURCE_CODE_GUIDE.md # 源码解析
-│   ├── indicators/          # 指标相关文档
-│   ├── data_infra/          # 数据基础设施文档
-│   ├── strategy_lab/        # 策略框架文档
-│   ├── validation/          # 验证报告
-│   └── audits/              # 代码审计报告
-├── data_infra/              # 数据基础设施包（v2.2.0）
-│   ├── connection.py        # 连接池管理
-│   ├── cleaners/            # 数据清洗与转换
-│   ├── fetchers/            # 40+模块化Fetcher
-│   ├── registry.py          # 统一数据访问层
-│   └── pipeline.py          # 数据管道编排
-├── data/                    # 输出目录
-│   ├── monthly/             # 月度层指标（战略仓位）
-│   └── weekly/              # 周度层指标（战术节奏）
-├── strategy_lab_hky/        # 策略实验室
-│   ├── components/          # EV/CN/SG/ST/MM组件
-│   ├── strategies/          # 策略模块
-│   ├── ml_models/           # ML模型管理
-│   ├── validation/          # 验证框架
-│   └── tests/               # 测试套件
-├── validation_results/      # 验证结果
-└── archive/                 # 历史归档文件
+├── src/                                 # 源代码目录（src layout）
+│   ├── data_infra/                      # 数据产品生产者
+│   │   ├── connection.py                # 数据库连接管理
+│   │   ├── fetchers/                    # 数据获取器
+│   │   ├── cleaners/                    # 数据清洗
+│   │   ├── materialization.py           # 物化流程
+│   │   └── pipeline.py                  # 数据管道
+│   └── quantlab/                        # 稳定内核
+│       ├── core/                        # 基础设施
+│       │   ├── project_root.py          # 项目根定位
+│       │   ├── paths.py                 # 统一路径管理
+│       │   ├── logging.py               # 日志工具
+│       │   ├── config.py                # 配置加载
+│       │   ├── bootstrap.py             # 导入路径设置
+│       │   └── run_metadata.py          # 运行元数据
+│       ├── data/                        # Feature Store 访问层
+│       │   ├── providers/               # 数据源适配器
+│       │   │   ├── interface.py         # 提供者接口
+│       │   │   ├── postgres.py          # alphadb 提供者
+│       │   │   └── hikyuu.py            # hikyuu 提供者
+│       │   ├── loader.py                # 特征加载器
+│       │   ├── builder.py               # X/y 组装器
+│       │   └── transformer.py           # 特征转换器
+│       ├── alphas/                      # 因子库
+│       │   ├── momentum.py              # 动量因子
+│       │   ├── value.py                 # 价值因子
+│       │   └── metadata.py              # 因子元数据
+│       ├── engines/                     # 回测引擎
+│       │   ├── backtest/                # 回测引擎
+│       │   │   ├── interface.py         # 统一接口
+│       │   │   ├── hikyuu_adapter.py    # hikyuu 适配器
+│       │   │   └── qlib_adapter/        # qlib 适配器
+│       │   │       ├── postgres_provider.py  # 快速模式
+│       │   │       └── store_builder.py      # 冻结模式
+│       │   └── ml/                      # ML 工具箱（占位）
+│       ├── portfolio/                   # 组合构建（占位）
+│       ├── eval/                        # 评估工具集
+│       │   ├── factor.py                # 因子评估
+│       │   ├── strategy.py              # 策略评估
+│       │   └── robustness.py            # 稳健性检验
+│       └── strategy_lab/                # 现有框架（可选工具箱）
+│
+├── data/                                # 研究侧数据产品库/快照库
+│   ├── _meta/                           # 元数据
+│   │   ├── catalog.yaml                 # 数据集目录
+│   │   └── current.json                 # 当前快照指针
+│   ├── base/                            # 基础层
+│   │   ├── calendar.csv                 # 交易日历
+│   │   ├── universe.csv                 # 股票池
+│   │   └── benchmarks.csv               # 基准指数
+│   ├── feature_store/                   # Feature Store
+│   │   ├── daily/                       # 日度特征
+│   │   ├── weekly/                      # 周度特征
+│   │   ├── monthly/                     # 月度特征
+│   │   └── standardized/                # 标准化特征
+│   ├── derived/                         # 派生存储
+│   │   └── qlib_store/                  # qlib 冻结模式数据
+│   └── snapshots/                       # 不可变快照
+│       └── <snapshot_id>/               # 快照副本
+│
+├── research/                            # 研究工作区
+│   ├── papers/                          # 论文复现
+│   │   └── <paper_name>/
+│   │       ├── README.md                # 论文信息
+│   │       ├── notebooks/
+│   │       ├── src/
+│   │       ├── configs/
+│   │       └── outputs/
+│   ├── ideas/                           # 想法验证
+│   │   └── <idea_name>/
+│   ├── playground/                      # 快速实验
+│   │   └── <experiment_name>/
+│   └── _template/                       # 项目模板
+│       ├── README.md
+│       ├── notebooks/
+│       ├── src/
+│       ├── configs/
+│       └── requirements.txt
+│
+├── outputs/                             # 运行产物
+│   ├── research/                        # 研究项目输出
+│   │   └── <project>/<run_id>/
+│   ├── experiments/                     # 共享实验结果
+│   └── models/                          # 模型存储
+│
+├── configs/                             # 配置文件
+│   ├── strategy/                        # 策略配置
+│   └── data/                            # 数据 schema
+│
+├── docs/                                # 文档
+│   ├── README.md                        # 文档索引
+│   ├── MIGRATION_GUIDE.md               # 迁移指南
+│   ├── data_infra/                      # 数据基础设施文档
+│   ├── strategy_lab/                    # 策略框架文档
+│   ├── indicators/                      # 指标文档
+│   ├── validation/                      # 验证报告
+│   └── audits/                          # 代码审计
+│
+├── scripts/                             # 工具脚本
+│   ├── data_infra/                      # 数据脚本
+│   └── strategy_lab/                    # 策略脚本
+│
+├── tests/                               # 项目级测试
+├── examples/                            # 使用示例
+├── archive/                             # 历史归档
+└── .gitignore                           # Git 忽略规则
 ```
 
 ---
@@ -108,10 +211,10 @@ QuantLab/
 ### 环境要求
 
 - Python 3.9+
-- PostgreSQL 数据库
-- 依赖包：pandas, numpy, psycopg2
+- PostgreSQL 数据库（alphadb）
+- 依赖包：pandas, numpy, psycopg2, PyYAML
 
-### 安装
+### 安装与配置
 
 ```bash
 # 克隆项目
@@ -121,42 +224,211 @@ cd QuantLab
 # 安装依赖
 pip install pandas numpy psycopg2-binary PyYAML
 
-# 配置数据库连接（修改 data_infra/connection.py）
+# 或使用 conda
+conda create -n quantlab python=3.9
+conda activate quantlab
+pip install -r requirements.txt
+
+# 配置数据库连接
+# 编辑 src/data_infra/connection.py，设置 alphadb 连接参数
 ```
 
-### 运行数据获取
+### 基本使用
+
+#### 1. 导入基础设施
+
+```python
+# 在研究脚本或 Notebook 开头调用 bootstrap
+from quantlab.core.bootstrap import setup_import_path
+setup_import_path()
+
+# 现在可以导入 Stable Core 模块
+from quantlab.core.paths import PathManager
+from quantlab.data.providers import PostgresRawProvider
+from quantlab.data.loader import FeatureLoader
+from quantlab.core.run_metadata import RunMetadata
+```
+
+#### 2. 加载数据
+
+```python
+# 使用 Feature Store 加载特征
+from quantlab.data.loader import FeatureLoader
+
+loader = FeatureLoader(frequency="daily")
+features = loader.load_multiple(["momentum", "volatility"])
+
+# 或使用数据提供者直接访问 alphadb
+from quantlab.data.providers import PostgresRawProvider
+
+provider = PostgresRawProvider()
+bars = provider.get_bars(
+    symbols=["000001.SZ", "600000.SH"],
+    start_date="2023-01-01",
+    end_date="2023-12-31"
+)
+```
+
+#### 3. 运行回测
+
+```python
+# 使用 hikyuu 回测引擎（默认）
+from quantlab.engines.backtest import HikyuuBacktestEngine
+
+engine = HikyuuBacktestEngine(store_path="E:/stock")
+result = engine.run(
+    strategy=my_strategy,
+    start_date="2023-01-01",
+    end_date="2023-12-31",
+    initial_capital=1000000
+)
+
+# 保存结果
+from pathlib import Path
+output_dir = Path("outputs/research/my_project/run_001")
+result.save(output_dir)
+```
+
+#### 4. 评估因子/策略
+
+```python
+# 评估因子有效性
+from quantlab.eval.factor import evaluate_factor
+
+report = evaluate_factor(
+    factor=factor_series,
+    returns=returns_series,
+    periods=5,
+    n_quantiles=5
+)
+
+print(f"IC: {report.ic_mean:.4f}")
+print(f"IR: {report.ir:.4f}")
+
+# 评估策略表现
+from quantlab.eval.strategy import evaluate_strategy
+
+strategy_report = evaluate_strategy(backtest_result)
+print(f"年化收益: {strategy_report.annual_return:.2%}")
+print(f"夏普比率: {strategy_report.sharpe:.2f}")
+```
+
+### 创建研究项目
 
 ```bash
-# 使用数据基础设施管道（推荐）
-python -c "from data_infra import run_pipeline; run_pipeline()"
+# 使用模板创建新项目
+cp -r research/_template research/papers/my_paper_name
 
-# 或分模块运行
-python -c "from data_infra import run_pipeline; run_pipeline(names=['valuation', 'volatility', 'style'])"
+# 或手动创建
+mkdir -p research/ideas/my_idea/{notebooks,src,configs}
+cd research/ideas/my_idea
 ```
 
-### 输出文件
+### 运行元数据与复现
+
+```python
+# 创建运行元数据（自动记录 git 信息、数据版本等）
+meta = RunMetadata.create(
+    project_name="momentum_factor",
+    config={"lookback": 20, "rebalance": "monthly"},
+    price_source="alphadb",  # 或 "hikyuu" 或 "mixed"
+    random_seed=42
+)
+
+# 保存元数据
+output_dir = Path(meta.output_dir)
+meta.save(output_dir)
+
+# 后续可通过 run_meta.json 复现实验
+```
+
+---
+
+## 📂 数据与输出管理
+
+### 数据目录结构
+
+**`data/` 目录** - 研究侧数据产品库（默认仅 data_infra 写入）：
 
 ```
 data/
-├── monthly/
-│   ├── valuation.csv          # PE/PB/ERP估值指标
-│   ├── index_fundamental.csv  # 指数加权PE/PB
-│   ├── margin.csv             # 融资余额占比
-│   ├── pcr_monthly.csv        # 期权PCR
-│   ├── index_roe.csv          # 指数ROE
-│   └── index_peg.csv          # 指数PEG
-└── weekly/
-    ├── market_breadth.csv     # MA占比/涨跌停
-    ├── money_flow.csv         # 主力资金
-    ├── futures_basis.csv      # 期货基差
-    ├── index_volatility.csv   # 指数波动率
-    ├── style_index_return.csv # 风格指数收益
-    ├── industry_return.csv    # 行业指数收益
-    ├── etf_flow.csv          # ETF资金流
-    ├── analyst_revision.csv  # 分析师预期修正
-    ├── option_iv.csv         # 期权隐含波动率
-    └── ...
+├── _meta/                   # 元数据
+│   ├── catalog.yaml         # 数据集目录
+│   └── current.json         # 当前快照指针
+├── base/                    # 基础层
+│   ├── calendar.csv         # 交易日历
+│   └── universe.csv         # 股票池
+├── feature_store/           # Feature Store
+│   ├── daily/               # 日度特征
+│   ├── weekly/              # 周度特征
+│   └── monthly/             # 月度特征
+├── derived/                 # 派生存储
+│   └── qlib_store/          # qlib 冻结模式数据
+└── snapshots/               # 不可变快照
+    └── <snapshot_id>/       # 快照副本
 ```
+
+### 输出目录结构
+
+**`outputs/` 目录** - 运行产物（已加入 .gitignore）：
+
+```
+outputs/
+├── research/                # 研究项目输出
+│   └── <project>/<run_id>/
+│       ├── run_meta.json    # 运行元数据
+│       ├── equity_curve.csv # 权益曲线
+│       ├── trades.csv       # 交易记录
+│       └── metrics.json     # 绩效指标
+├── experiments/             # 共享实验结果
+└── models/                  # 模型存储
+```
+
+### 路径管理工具
+
+使用 `PathManager` 工具类生成标准化路径：
+
+```python
+from quantlab.core.paths import PathManager
+
+# 获取核心目录
+data_dir = PathManager.DATA_DIR
+outputs_dir = PathManager.OUTPUTS_DIR
+
+# 获取 Feature Store 路径
+daily_path = PathManager.FEATURE_STORE_DAILY
+weekly_path = PathManager.FEATURE_STORE_WEEKLY
+
+# 获取研究项目路径
+project_path = PathManager.get_research_project_path("my_project")
+run_output = PathManager.get_run_output_path("my_project", "run_001")
+
+# 确保目录存在
+PathManager.ensure_dir(run_output)
+```
+
+---
+
+## 🔄 迁移指南
+
+### 从旧架构迁移
+
+如果你正在使用旧的 `strategy_lab_hky` 架构，请参阅 [`docs/MIGRATION_GUIDE.md`](docs/MIGRATION_GUIDE.md) 了解：
+
+- **导入路径映射**：旧路径 → 新路径
+- **API 变更**：如何更新代码以使用新接口
+- **数据迁移**：如何迁移现有数据和实验结果
+- **PowerShell 脚本**：自动化迁移工具
+
+### 关键变更
+
+| 旧路径 | 新路径 | 说明 |
+|--------|--------|------|
+| `src/quantlab/strategy_lab/runner/` | `src/quantlab/engines/backtest/` | 回测引擎 |
+| `src/quantlab/strategy_lab/analysis/` | `src/quantlab/eval/` | 评估工具 |
+| `data/daily/` | `data/feature_store/daily/` | Feature Store |
+| `results/` | `outputs/research/` | 研究输出 |
+| `strategy_lab_hky/` | 保留为可选工具箱 | 逐步降级 |
 
 ---
 
@@ -277,27 +549,36 @@ rating_downgrades = analyst_data["评级_下调_家数"]
 
 ## 🧪 策略实验室
 
-`strategy_lab_hky/` 目录包含基于 hikyuu 设计理念的策略测试平台：
+`strategy_lab_hky/` 目录包含基于 hikyuu 设计理念的策略测试平台。
+
+### 推荐导入方式
+
+**新代码应使用 `quantlab.strategy_lab` 导入路径**：
 
 ```python
-from strategy_lab_hky.strategies.timing_strategy import TimingStrategy
-from strategy_lab_hky.components.signals.sg_indicator import SG_ERP
+# ✅ 推荐：使用新的导入路径
+from quantlab.strategy_lab import (
+    ConfigManager,
+    TrainerFactory,
+    MetricsCalculator,
+    RunnerFactory,
+)
 
-# 创建 ERP 择时策略
-signal = SG_ERP(buy_threshold=0.03, sell_threshold=0.01)
-strategy = TimingStrategy(name='ERP策略', signal=signal)
+# 创建 Runner
+runner = RunnerFactory.create('single', config=my_config)
+result = runner.run()
 ```
 
-详见 [`strategy_lab_hky/README.md`](strategy_lab_hky/README.md)
+详见 [`src/quantlab/strategy_lab/README.md`](src/quantlab/strategy_lab/README.md)
 
 ---
 
 ## 🔧 数据基础设施 (v2.5.0)
 
-`data_infra/` 包提供统一的数据访问层，支持 **58个模块化数据获取器**：
+`src/data_infra/` 包提供统一的数据访问层，支持 **58个模块化数据获取器**：
 
 ```python
-from data_infra import DataRegistry, run_pipeline
+from src.data_infra import DataRegistry, run_pipeline
 
 # 获取单个数据集
 registry = DataRegistry()
@@ -324,7 +605,7 @@ results = run_pipeline(names=['valuation', 'volatility', 'style', 'industry_retu
 - 🔹 **LRU缓存**：智能数据缓存提升性能
 - 🔹 **并行执行**：支持多进程加速数据获取
 
-详见 [`data_infra/README.md`](data_infra/README.md)
+详见 [`src/data_infra/README.md`](src/data_infra/README.md)
 
 ---
 

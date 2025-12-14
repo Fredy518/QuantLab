@@ -1,0 +1,225 @@
+# ============================================================================
+# 特征元数据配置文件
+# ============================================================================
+# 版本: 1.0
+# 更新日期: 2025-12-03
+# 
+# 核心字段说明:
+#   - theme: 经济主题（valuation/trend/sentiment/leverage/futures/option/flow/volatility）
+#   - logic: 交易逻辑（trend=趋势追踪 / contrarian=反转均值回归 / neutral=中性）
+#   - direction: 使用方向（long=值大看多 / short=值大看空 / adaptive=需动态判断）
+#   - desc: 指标描述
+#
+# 使用方式:
+#   from strategy_lab_hky.analyzers.feature_evaluator import load_feature_metadata
+#   metadata = load_feature_metadata()
+# ============================================================================
+
+# 评分函数参数（二.4: 规范化的组内PK评分公式）
+scoring_config:
+  weights:
+    ic: 0.40          # IC均值权重
+    stability: 0.30   # 稳定性权重
+    significance: 0.30 # 显著性权重
+  thresholds:
+    ic_max_score: 0.30      # IC达到此值得满分
+    stability_max_score: 5.0 # 稳定性评分达到此值得满分
+    p_value_strong: 0.01    # 强显著阈值
+    p_value_weak: 0.05      # 一般显著阈值
+    p_value_marginal: 0.10  # 边缘显著阈值
+  selection:
+    min_score: 0.15         # 最低入选评分
+    corr_threshold: 0.85    # 高相关去重阈值
+    top_k_per_group: 2      # 每组最多选K个代表
+
+# 估值组 - 典型的 contrarian 逻辑（低估值买入）
+valuation:
+  theme: valuation
+  default_logic: contrarian
+  description: 估值类指标，通常反转逻辑
+  indicators:
+    ERP:
+      logic: contrarian
+      direction: long
+      desc: 股债性价比，高值=股票便宜，看多
+    ERP_ZScore:
+      logic: contrarian
+      direction: long
+      desc: ERP标准化，高值看多
+    ERP_Percentile:
+      logic: contrarian
+      direction: long
+      desc: ERP历史分位，高分位看多
+    PE:
+      logic: contrarian
+      direction: short
+      desc: 市盈率，低值=便宜，高值看空
+    PB:
+      logic: contrarian
+      direction: short
+      desc: 市净率，低值=便宜，高值看空
+
+# 趋势组 - 可以是 trend 也可以是 contrarian
+trend:
+  theme: trend
+  default_logic: trend
+  description: 趋势/动量指标
+  indicators:
+    MA120_Distance:
+      logic: trend
+      direction: long
+      desc: 价格相对MA120距离，正值=价格在均线上方，趋势向上
+    MA120_Distance_ZScore:
+      logic: trend
+      direction: long
+      desc: MA距离标准化，正值看多
+    MA120_Distance_Contrarian:
+      logic: contrarian
+      direction: short
+      desc: 超涨回调逻辑，距离过大则回调风险
+
+# 布林带组 - 关键：突破(trend) vs 反转(contrarian) 两种逻辑
+bollinger:
+  theme: volatility
+  description: 布林带信号，区分突破和反转两种用法
+  indicators:
+    # 突破逻辑（trend）
+    UpperBollBreak_Sum20D:
+      logic: trend
+      direction: long
+      desc: 上轨突破次数，突破=趋势延续，看多
+    LowerBollBreak_Sum20D:
+      logic: trend
+      direction: short
+      desc: 下轨突破次数，突破=趋势向下延续
+    # 反转逻辑（contrarian）
+    UpperBollBreak_Reversal:
+      logic: contrarian
+      direction: short
+      desc: 触及上轨=超买，看空等回调
+    LowerBollBreak_Reversal:
+      logic: contrarian
+      direction: long
+      desc: 触及下轨=超卖，看多等反弹
+
+# 情绪宽度组
+sentiment_breadth:
+  theme: sentiment
+  description: 市场情绪/宽度指标
+  indicators:
+    # 趋势用法
+    Above_MA50_Ratio:
+      logic: trend
+      direction: long
+      desc: 站上MA50比例，高值=市场强势
+    Above_MA50_Ratio_ZScore:
+      logic: trend
+      direction: long
+      desc: 宽度Z值，趋势用法
+    Above_MA60_Ratio:
+      logic: trend
+      direction: long
+      desc: 站上MA60比例
+    Above_MA90_Ratio:
+      logic: trend
+      direction: long
+      desc: 站上MA90比例
+    # 反转用法
+    Above_MA50_Ratio_Contrarian:
+      logic: contrarian
+      direction: short
+      desc: 宽度过高=过热，回调风险
+    # 涨跌停比
+    limit_up_down_ratio:
+      logic: trend
+      direction: long
+      desc: 涨停/跌停比，高值=情绪偏多
+    limit_up_down_ratio_ZScore:
+      logic: trend
+      direction: long
+      desc: 涨跌停比Z值
+    # 新高新低
+    new_high_new_low_ratio:
+      logic: trend
+      direction: long
+      desc: 新高/新低比，高值=趋势强
+    new_high_new_low_diff:
+      logic: trend
+      direction: long
+      desc: 新高-新低差
+
+# 期指持仓组
+futures:
+  theme: futures
+  default_logic: trend
+  description: 期指会员持仓，跟随主力
+  indicators:
+    MEMBER_POSITION_RATIO:
+      logic: trend
+      direction: long
+      desc: 会员多空比，高值=主力偏多
+    MEMBER_POSITION_NET_LONG_ZScore:
+      logic: trend
+      direction: long
+      desc: 净多单Z值
+    Basis_ZScore:
+      logic: contrarian
+      direction: long
+      desc: 基差Z值，深贴水=恐慌，逆向看多
+
+# 杠杆组
+leverage:
+  theme: leverage
+  default_logic: contrarian
+  description: 融资融券/杠杆，通常反转逻辑
+  indicators:
+    Margin_CircMV_Ratio:
+      logic: contrarian
+      direction: short
+      desc: 融资/流通市值，高值=杠杆过高，风险
+    Margin_CircMV_Ratio_ZScore:
+      logic: contrarian
+      direction: short
+      desc: 融资占比Z值
+    Margin_Turnover_Ratio:
+      logic: trend
+      direction: long
+      desc: 融资换手率，高值=活跃
+
+# 期权PCR组
+option:
+  theme: option
+  default_logic: contrarian
+  description: 期权PCR情绪，逆向指标
+  indicators:
+    PCR_OI:
+      logic: contrarian
+      direction: long
+      desc: 持仓PCR，高值=恐慌，逆向看多
+    PCR_OI_ZScore:
+      logic: contrarian
+      direction: long
+      desc: PCR持仓Z值
+    PCR_Turnover:
+      logic: contrarian
+      direction: long
+      desc: 成交PCR
+    PCR_Turnover_ZScore:
+      logic: contrarian
+      direction: long
+      desc: 成交PCR Z值
+
+# 资金流组
+money_flow:
+  theme: flow
+  default_logic: trend
+  description: 资金流向，跟随资金
+  indicators:
+    total_net_mf_amount:
+      logic: trend
+      direction: long
+      desc: 主力净流入
+    total_net_mf_amount_ZScore:
+      logic: trend
+      direction: long
+      desc: 净流入Z值

@@ -1,0 +1,87 @@
+refactor(quantlab): 完成研究工作区架构重构（阶段1-5）
+
+**总体目标**
+完成 QuantLab 研究型 monorepo 的核心架构重构，建立"稳定内核小而精、
+研究工作区大而自由"的分层设计，支持多种策略范式和数据源解耦。
+
+**完成内容**
+
+## 阶段 1：核心基础设施 ✅
+- 实现项目根目录定位（ProjectRoot、get_project_root()）
+- 创建统一路径管理模块（PathManager）
+- 迁移轻量级日志和配置加载工具
+- 实现 src-layout 免安装导入支持（bootstrap）
+- 实现运行元数据管理（RunMetadata、git 信息、数据版本跟踪）
+- 价格来源显式声明机制（alphadb/hikyuu/mixed）
+
+## 阶段 2：数据源抽象层 ✅
+- 定义 ResearchDataProvider 接口（研究侧，返回 DataFrame）
+- 定义 BacktestDataProvider 接口（回测侧，返回引擎原生对象）
+- 实现 PostgresRawProvider（alphadb 数据提供者）
+- 实现 HikyuuProvider（hikyuu store 只读访问）
+  - 优先使用 hikyuu.load_hikyuu() 确保完整初始化
+  - 防止导入方式差异导致的 C 扩展崩溃（Windows 访问违规）
+  - 只读模式保护，防止意外修改 store
+  - 支持分钟级和日线级 K 线数据
+  - 可选 DataFrame 转换方法用于研究侧
+
+## 阶段 2.5：数据物化与快照管理 ✅
+- 创建 data/ 新目录结构（_meta, base, feature_store, derived, snapshots）
+- 实现 data_infra 物化流程（只读 alphadb → 物化 data/）
+- 实现轻快照管理（manifest.json + 指针）
+- 建立明确的数据访问权限规则（仅 data_infra 可写）
+
+## 阶段 3：Feature Store 访问层 ✅
+- 实现 FeatureLoader（特征加载、频率对齐、防 lookahead）
+- 实现 FeatureBuilder（X/y 组装、标签构建）
+- 迁移 FeatureTransformer（标准化、归一化等转换器）
+- 支持 fit/transform 模式防止信息泄漏
+
+## 阶段 4：Alpha 因子库 ✅
+- 创建 alphas 目录结构和命名约定
+- 定义 AlphaMetadata 数据类
+- 实现示例因子（momentum、value）
+- 建立因子上收流程和文档
+
+## 阶段 5：回测引擎 ✅
+- 定义统一的 BacktestResult 数据类
+- 定义 BacktestEngine 抽象接口
+- 实现 HikyuuBacktestEngine 适配器（默认引擎）
+  - 包装现有 runner 实现，对齐新接口
+  - 结果提取和转换逻辑迁移
+  - 运行元数据记录（git、数据版本、store 路径等）
+- 实现 qlib 快速/冻结模式适配器（可选）
+  - QlibPostgresProvider（快速模式，直连 alphadb）
+  - QlibStoreBuilder（冻结模式，物化生成 qlib store）
+  - 代码映射、交易日历、Universe 固化
+
+**核心设计理念**
+1. **数据源职责清晰**：alphadb（研究权威） vs hikyuu store（回测只读）
+2. **统一接口 + 多框架适配**：最小化 BacktestEngine、BacktestResult，
+   支持 hikyuu/qlib 等多种适配器
+3. **复现性保证**：运行元数据记录完整信息，支持快照管理
+4. **只读保护**：hikyuu store 和 data/ 均采取防护措施，防止误写
+5. **灵活的研究工作区**：research/ 作为一等公民，支持任意策略范式
+
+**关键技术改进**
+- HikyuuProvider 初始化方式优化：
+  - 显式使用 hikyuu.load_hikyuu()，保证完整初始化
+  - 失败时直接抛 RuntimeError，不吞掉异常
+  - 优先使用全局 hk.sm，行为与交互式入口一致
+  - 解决 Windows 上"仅 import hikyuu 导致 C 扩展崩溃"的问题
+
+**测试覆盖**
+- 单元测试：核心组件（core、data、engines、eval）
+- 集成测试：hikyuu/qlib 相关，使用 pytest marker 控制
+- 属性测试：序列化 round-trip、频率对齐 lookahead 检验
+
+**迁移影响**
+- strategy_lab 保留为可选工具箱，不强制废弃
+- 历史代码逐步迁移到 research/papers 或 archive/
+- 提供完整的迁移指南和路径映射表
+- 新代码优先使用新 API，逐步降级旧导入
+
+**后续工作**
+- 阶段 6：qlib 适配器（需要 alphadb + qlib 环境）
+- 阶段 7：评估工具集（因子评估、策略评估、稳健性检验）
+- 阶段 8-10：Portfolio、ML、研究工作区完善、迁移文档

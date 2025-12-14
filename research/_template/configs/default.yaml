@@ -1,0 +1,98 @@
+# 示例策略配置文件
+
+# 项目基本信息
+project_name: template_project
+description: "示例研究项目"
+
+# 数据配置
+data:
+  # 数据源：alphadb / hikyuu / mixed
+  price_source: alphadb
+  
+  # 时间范围
+  start_date: "2020-01-01"
+  end_date: "2023-12-31"
+  
+  # 数据频率：daily / weekly / monthly
+  frequency: daily
+  
+  # 特征列表
+  features:
+    - momentum_5d
+    - momentum_20d
+    - volatility_20d
+    - rsi_14
+  
+  # 标签配置
+  price_col: close
+  label_periods: 5  # 前向 5 日收益率
+
+# 策略配置
+strategy:
+  # 策略类型
+  type: "factor_based"
+  
+  # 初始资金
+  initial_capital: 1000000
+  
+  # 交易配置
+  trading:
+    # 持仓数量
+    num_positions: 50
+    
+    # 换手频率
+    rebalance_freq: "monthly"
+    
+    # 交易成本
+    commission: 0.001  # 0.1%
+    slippage: 0.0005   # 0.05%
+
+# 回测配置
+backtest:
+  # 回测引擎：hikyuu / qlib
+  engine: hikyuu
+  
+  # 基准指数
+  benchmark: "000300.SH"  # 沪深 300
+  
+  # 风险管理
+  risk_management:
+    # 最大回撤限制
+    max_drawdown: 0.2
+    
+    # 止损点
+    stop_loss: 0.1
+
+# 评估配置
+evaluation:
+  # 评估指标
+  metrics:
+    - total_return
+    - annual_return
+    - sharpe_ratio
+    - max_drawdown
+    - win_rate
+    - profit_factor
+  
+  # 分层回测
+  layered_backtest:
+    enabled: true
+    n_quantiles: 5
+
+# 随机种子（用于复现）
+random_seed: 42
+
+# 输出配置
+output:
+  # 输出目录（相对于 outputs/research/<project_name>/<run_id>/）
+  save_results: true
+  
+  # 保存详细日志
+  verbose: true
+  
+  # 绘图
+  plot:
+    enabled: true
+    formats:
+      - png
+      - pdf

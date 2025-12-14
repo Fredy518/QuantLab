@@ -1,0 +1,26 @@
+============================================================
+Robustness Test Report
+============================================================
+
+1. Sample Split Test
+   In-Sample Return:         96.13%
+   In-Sample Sharpe:          0.28
+   Out-Sample Return:        -9.54%
+   Out-Sample Sharpe:        -0.12
+   OOS/IS Ratio:             -0.10
+
+2. Parameter Perturbation Test
+   Mean Return:              68.47%
+   Std Return:                4.75%
+   Range:               [61.90%, 77.14%]
+
+3. Cost Sensitivity
+   Cost 0.00%:               69.31%
+   Cost 0.10%:               69.03%
+   Cost 0.20%:               68.93%
+   Cost 0.30%:               68.83%
+   Cost 0.50%:               68.44%
+
+============================================================
+Overall Assessment: ❌ NOT ROBUST
+============================================================

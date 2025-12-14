@@ -89,21 +89,33 @@ Thumbs.db
 data/daily/*.csv
 data/weekly/*.csv
 data/monthly/*.csv
-standardized/weekly/*.csv
-standardized/monthly/*.csv
-outputs/data/*.csv
-outputs/experiments/*.csv
-validation_results/*.csv
+data/standardized/weekly/*.csv
+data/standardized/monthly/*.csv
 
 # 保留目录结构但忽略内容
 !data/daily/.gitkeep
 !data/weekly/.gitkeep
 !data/monthly/.gitkeep
-!standardized/weekly/.gitkeep
-!standardized/monthly/.gitkeep
+!data/standardized/weekly/.gitkeep
+!data/standardized/monthly/.gitkeep
 
 # AutoGluon models (very large)
+# Root level AutogluonModels (legacy)
+AutogluonModels/
+# Catch-all for any other AutogluonModels directories
 **/AutogluonModels/
+
+# ========================================
+# Unified outputs directory (Phase 1)
+# ========================================
+# Ignore all contents of the unified outputs directory
+outputs/
+
+# Keep directory structure with .gitkeep files
+!outputs/.gitkeep
+!outputs/experiments/.gitkeep
+!outputs/models/.gitkeep
+!outputs/tests/.gitkeep
 
 # Logs
 *.log
@@ -112,3 +124,47 @@ logs/
 # Temporary files
 *.tmp
 *.temp
+
+# ========================================
+# Machine Learning Models & Serialized Data
+# ========================================
+# Pickle files (serialized Python objects - often very large)
+*.pkl
+*.pickle
+
+# Model files
+*.joblib
+*.h5
+*.pt
+*.pth
+*.onnx
+
+# XGBoost binary format (Universal Binary JSON)
+*.ubj
+
+# Cache files
+*.cache
+
+# Generated data files (but NOT configuration/metadata JSON)
+# Note: .json files in archive/AutogluonModels/ are model metadata and should be ignored
+# But .json files in configs/ and other source directories should be committed
+archive/**/*.json
+archive/**/*.ubj
+
+# ========================================
+# Research workspace (research/)
+# ========================================
+# Keep research code/configs/docs, ignore run artifacts and generated outputs.
+research/**/__pycache__/
+research/**/.ipynb_checkpoints/
+research/**/.pytest_cache/
+research/**/.cache/
+research/**/logs/
+research/**/outputs/
+research/**/runs/
+research/**/mlruns/
+research/**/wandb/
+research/**/data/
+
+# Timestamped experiment outputs under research/ideas (e.g. single_YYYYMMDD_HHMMSS/)
+research/ideas/**/*_[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]_[0-9][0-9][0-9][0-9][0-9][0-9]/

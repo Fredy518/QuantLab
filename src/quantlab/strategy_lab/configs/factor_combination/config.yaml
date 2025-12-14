@@ -1,0 +1,132 @@
+# Factor Combination Lab Configuration
+# 因子组合实验框架配置文件
+#
+# 本配置文件定义了因子组合实验的所有可配置参数，包括：
+# - 实验设置（预测窗口、交叉验证、随机种子）
+# - IC 评估配置
+# - 分层回测配置
+# - 因子组合定义（支持多模型、元数据）
+
+# =============================================================================
+# 实验配置
+# =============================================================================
+experiment:
+  # 预测窗口（交易日）
+  prediction_window: 5
+  
+  # 交叉验证折数
+  cv_n_splits: 5
+  
+  # 交叉验证策略：'expanding' 或 'rolling'
+  cv_strategy: expanding
+  
+  # 随机种子（用于所有随机模型，确保可复现性）
+  # 必须传递给 ExtendedModelTrainer（Cross-Module Constraint 4）
+  random_seed: 2025
+
+# =============================================================================
+# IC 评估配置
+# =============================================================================
+ic_evaluation:
+  # 滚动 IR 窗口大小（交易日）
+  rolling_window: 20
+  
+  # IC 阈值（用于筛选有效因子）
+  ic_threshold: 0.02
+  
+  # p 值阈值（用于筛选有效因子）
+  p_threshold: 0.10
+
+# =============================================================================
+# 分层回测配置
+# =============================================================================
+layered_backtest:
+  # 分层数量
+  n_groups: 5
+  
+  # 每日最少样本数（低于此值的日期将被跳过）
+  min_samples_per_date: 5
+
+# =============================================================================
+# 因子组合定义
+# =============================================================================
+combinations:
+  # 组合 1：动量因子组合
+  - name: momentum_combo
+    factors:
+      - momentum_14
+      - slope_r2_10
+      - rsi_14
+    model_type: random_forest
+    hyperparams:
+      n_estimators: 100
+      max_depth: 10
+      min_samples_split: 5
+      random_state: 2025
+    metadata:
+      factor_direction: momentum
+      normalize: true
+      winsorize: true
+
+  # 组合 2：波动率因子组合
+  - name: volatility_combo
+    factors:
+      - volatility_10
+      - atr_14
+      - bollinger_width
+    model_type: lightgbm
+    hyperparams:
+      num_leaves: 31
+      learning_rate: 0.05
+      n_estimators: 500
+      min_child_samples: 20
+      subsample: 0.8
+      colsample_bytree: 0.8
+      reg_alpha: 0.1
+      reg_lambda: 0.1
+      verbose: -1
+      random_state: 2025
+    metadata:
+      factor_direction: contrarian
+      normalize: false
+      winsorize: false
+
+  # 组合 3：价值因子组合
+  - name: value_combo
+    factors:
+      - pe_ratio
+      - pb_ratio
+      - dividend_yield
+    model_type: decision_tree
+    hyperparams:
+      max_depth: 5
+      min_samples_split: 10
+      random_state: 2025
+    metadata:
+      factor_direction: momentum
+      normalize: true
+      winsorize: false
+
+# =============================================================================
+# 输出配置
+# =============================================================================
+output:
+  # 实验输出目录
+  experiments_dir: "outputs/experiments/factor_combination"
+  
+  # 模型输出目录
+  models_dir: "outputs/models/factor_combination"
+
+# =============================================================================
+# 日志配置
+# =============================================================================
+logging:
+  level: "INFO"
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+
+# =============================================================================
+# 运行模式
+# =============================================================================
+# backtest: 使用历史数据，严格 train/test 分离
+# live: 使用所有可用数据训练
+mode: backtest

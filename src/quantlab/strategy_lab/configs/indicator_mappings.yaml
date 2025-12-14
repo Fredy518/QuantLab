@@ -1,0 +1,139 @@
+# 指标映射配置
+# 定义所有可用指标的元数据
+
+indicators:
+  # 估值类指标（月度层）
+  valuation:
+    - name: HS300_ERP
+      file_path: monthly/valuation.csv
+      column: HS300_ERP
+      frequency: monthly
+      signal_type: momentum
+      description: 沪深300股权风险溢价
+      buy_threshold: 0.03
+      sell_threshold: 0.01
+      standardized_column: HS300_ERP_ZScore
+    
+    - name: ZZ500_ERP
+      file_path: monthly/valuation.csv
+      column: ZZ500_ERP
+      frequency: monthly
+      signal_type: momentum
+      description: 中证500股权风险溢价
+      buy_threshold: 0.03
+      sell_threshold: 0.01
+    
+    - name: HS300_PE_Percentile
+      file_path: monthly/valuation.csv
+      column: HS300_PE_Percentile_10Y
+      frequency: monthly
+      signal_type: contrarian
+      description: 沪深300 PE 10年分位数
+      buy_threshold: 0.3
+      sell_threshold: 0.7
+
+  # 宽度类指标（周度层）
+  breadth:
+    - name: Above_MA50_Ratio
+      file_path: weekly/market_breadth.csv
+      column: Above_MA50_Ratio
+      frequency: weekly
+      signal_type: contrarian
+      description: 站上50日均线个股占比
+      buy_threshold: 0.15
+      sell_threshold: 0.85
+    
+    - name: Above_MA60_Ratio
+      file_path: weekly/market_breadth.csv
+      column: Above_MA60_Ratio
+      frequency: weekly
+      signal_type: contrarian
+      description: 站上60日均线个股占比
+      buy_threshold: 0.15
+      sell_threshold: 0.85
+    
+    - name: LimitUpDown_Ratio
+      file_path: weekly/market_breadth.csv
+      column: limit_up_down_ratio
+      frequency: weekly
+      signal_type: momentum
+      description: 涨跌停比
+
+  # 杠杆类指标
+  leverage:
+    - name: Margin_CircMV_Ratio
+      file_path: monthly/margin.csv
+      column: Margin_CircMV_Ratio
+      frequency: monthly
+      signal_type: contrarian
+      description: 融资余额/流通市值
+      buy_threshold: 0.02
+      sell_threshold: 0.025
+
+  # 期货基差类指标
+  basis:
+    - name: IF_Basis
+      file_path: weekly/futures_basis.csv
+      column: IF_Basis
+      frequency: weekly
+      signal_type: momentum
+      description: IF基差（正为贴水）
+      buy_threshold: 30.0
+      sell_threshold: -10.0
+    
+    - name: IC_Basis
+      file_path: weekly/futures_basis.csv
+      column: IC_Basis
+      frequency: weekly
+      signal_type: momentum
+      description: IC基差（正为贴水）
+      buy_threshold: 50.0
+      sell_threshold: -20.0
+    
+    - name: IM_Basis
+      file_path: weekly/futures_basis.csv
+      column: IM_Basis
+      frequency: weekly
+      signal_type: momentum
+      description: IM基差（正为贴水）
+      buy_threshold: 50.0
+      sell_threshold: -20.0
+
+  # 期权PCR指标
+  pcr:
+    - name: PCR_OI
+      file_path: weekly/pcr_weekly.csv
+      column: PCR_OI
+      frequency: weekly
+      signal_type: contrarian
+      description: 持仓量PCR
+      buy_threshold: 1.2
+      sell_threshold: 0.8
+    
+    - name: PCR_Turnover
+      file_path: weekly/pcr_weekly.csv
+      column: PCR_Turnover
+      frequency: weekly
+      signal_type: contrarian
+      description: 成交额PCR
+      buy_threshold: 1.2
+      sell_threshold: 0.8
+
+  # 趋势类指标
+  trend:
+    - name: MA120_Distance
+      file_path: weekly/trend.csv
+      column: MA120_Distance
+      frequency: weekly
+      signal_type: contrarian
+      description: 指数与MA120距离
+      buy_threshold: -0.10
+      sell_threshold: 0.15
+    
+    - name: NewHigh_NewLow_Diff
+      file_path: weekly/trend.csv
+      column: NewHigh_NewLow_Diff
+      frequency: weekly
+      signal_type: momentum
+      description: 52周新高新低差
+

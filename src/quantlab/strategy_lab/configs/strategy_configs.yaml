@@ -1,0 +1,117 @@
+# 策略配置文件
+# Strategy Lab HKY - 策略测试平台
+
+# ERP 择时策略
+timing_erp:
+  name: "ERP 择时策略"
+  target: "000300.SH"
+  
+  signal:
+    type: "indicator"
+    indicator_file: "data/monthly/valuation.csv"
+    column: "HS300_ERP"
+    buy_threshold: 0.03
+    sell_threshold: 0.01
+    signal_type: "momentum"
+    name: "SG_ERP"
+
+# MA50 占比择时策略
+timing_ma50:
+  name: "MA50 占比择时策略"
+  target: "000300.SH"
+  
+  signal:
+    type: "indicator"
+    indicator_file: "data/weekly/market_breadth.csv"
+    column: "Above_MA50_Ratio"
+    buy_threshold: 0.15
+    sell_threshold: 0.85
+    signal_type: "contrarian"
+    name: "SG_MA50"
+
+# ERP + MA50 组合策略
+timing_erp_ma50:
+  name: "ERP + MA50 双层择时"
+  target: "000300.SH"
+  
+  # 月度层：ERP 环境判定
+  environment:
+    type: "indicator"
+    indicator_file: "data/monthly/valuation.csv"
+    column: "HS300_ERP"
+    threshold: 0.02
+    direction: "above"
+    name: "EV_ERP"
+  
+  # 周度层：MA50 占比条件
+  condition:
+    type: "range"
+    indicator_file: "data/weekly/market_breadth.csv"
+    column: "Above_MA50_Ratio"
+    low_threshold: 0.15
+    high_threshold: 0.85
+    name: "CN_MA50"
+  
+  # 组合信号
+  signal:
+    type: "composite"
+    logic: "AND"
+    components:
+      - indicator_file: "data/monthly/valuation.csv"
+        column: "HS300_ERP"
+        buy_threshold: 0.03
+        sell_threshold: 0.01
+        signal_type: "momentum"
+        name: "SG_ERP"
+      - indicator_file: "data/weekly/market_breadth.csv"
+        column: "Above_MA50_Ratio"
+        buy_threshold: 0.20
+        sell_threshold: 0.80
+        signal_type: "contrarian"
+        name: "SG_MA50"
+  
+  # 止损
+  stoploss:
+    type: "indicator"
+    indicator_file: "data/weekly/market_breadth.csv"
+    column: "Above_MA50_Ratio"
+    threshold: 0.90
+    direction: "above"
+    name: "ST_MA50"
+
+# IC 基差择时策略
+timing_ic_basis:
+  name: "IC 基差择时策略"
+  target: "000905.SH"
+  
+  signal:
+    type: "indicator"
+    indicator_file: "data/weekly/futures_basis.csv"
+    column: "IC_Basis"
+    buy_threshold: 50.0
+    sell_threshold: -20.0
+    signal_type: "momentum"
+    name: "SG_IC_Basis"
+  
+  stoploss:
+    type: "indicator"
+    indicator_file: "data/weekly/futures_basis.csv"
+    column: "IC_Basis"
+    threshold: -30.0
+    direction: "below"
+    name: "ST_IC_Basis"
+
+# PCR 择时策略
+timing_pcr:
+  name: "PCR 择时策略"
+  target: "000300.SH"
+  
+  signal:
+    type: "indicator"
+    indicator_file: "data/weekly/pcr_weekly.csv"
+    column: "PCR_OI"
+    buy_threshold: 1.2
+    sell_threshold: 0.8
+    signal_type: "contrarian"
+    name: "SG_PCR"
+

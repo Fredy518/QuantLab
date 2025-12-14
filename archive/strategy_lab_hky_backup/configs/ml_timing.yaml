@@ -1,0 +1,209 @@
+# ML 时机策略完整配置文件
+# 用于端到端 ML 工作流: 数据→特征→训练→回测
+
+# 输出目录配置
+output_dir: "outputs/features"
+models_dir: "outputs/models"
+backtest_dir: "outputs/backtest"
+experiments_dir: "outputs/experiments"
+
+# 数据集配置
+dataset:
+  # 数据时间范围
+  time_range:
+    start_date: "2015-01-01"
+    end_date: null  # null 表示今天
+
+  # 数据源配置
+  data_sources:
+    - file: "weekly/market_breadth.csv"
+      columns:
+        - Above_MA50_Ratio
+        - Above_MA60_Ratio
+        - Above_MA120_Ratio
+        - limit_up_down_ratio
+      rename: {}
+    
+    - file: "weekly/money_flow.csv"
+      columns:
+        - Net_Inflow_Ratio
+        - Main_Net_Inflow_Ratio
+      rename: {}
+    
+    - file: "weekly/futures_basis.csv"
+      columns:
+        - IF_Basis
+        - IC_Basis
+        - IM_Basis
+      rename: {}
+    
+    - file: "weekly/index_boll_signals.csv"
+      columns:
+        - boll_position_HS300
+        - boll_position_ZZ500
+      rename: {}
+    
+    - file: "weekly/index_ma120_distance.csv"
+      columns:
+        - ma120_dist_HS300
+        - ma120_dist_ZZ500
+      rename: {}
+    
+    - file: "monthly/valuation.csv"
+      columns:
+        - HS300_ERP
+        - ZZ500_ERP
+        - HS300_PE_Percentile_10Y
+      rename: {}
+
+  # 价格列（用于计算标签）
+  price_column: "close"
+
+  # 特征源文件（含价格）
+  feature_sources:
+    - file: "weekly/index_weekly_prices.csv"
+      columns:
+        - close
+        - open
+        - high
+        - low
+        - volume
+
+  # 特征变换配置
+  transforms:
+    - column: Above_MA50_Ratio
+      method: rolling_zscore
+      window: 52
+      output: Above_MA50_Ratio_ZScore
+    
+    - column: Above_MA60_Ratio
+      method: rolling_zscore
+      window: 52
+      output: Above_MA60_Ratio_ZScore
+    
+    - column: IF_Basis
+      method: rolling_zscore
+      window: 52
+      output: IF_Basis_ZScore
+    
+    - column: IC_Basis
+      method: rolling_zscore
+      window: 52
+      output: IC_Basis_ZScore
+    
+    - column: HS300_ERP
+      method: zscore
+      output: HS300_ERP_ZScore
+    
+    - column: boll_position_HS300
+      method: minmax
+      output: boll_position_HS300_Norm
+
+  # 是否保留原始特征
+  keep_original_features: true
+
+  # 排除列模式（不作为特征）
+  exclude_column_patterns:
+    - return
+    - label
+    - target
+    - close
+    - open
+    - high
+    - low
+    - volume
+
+  # 标签配置
+  label:
+    source_column: "close_return"  # 收益列，如果不存在会从价格计算
+    horizon: 4  # 预测未来 4 期（周）
+    type: "future_return_positive"  # 二分类：收益是否为正
+    # 可选其他类型:
+    # type: "future_return_above_threshold"
+    # threshold: 0.02
+
+  # 特征列（如果为空，自动从变换后数据推断）
+  feature_columns: []
+
+# 训练配置
+training:
+  # Walk-Forward 参数
+  train_span: 156  # 3 年（周数据）
+  test_span: 26    # 半年
+  step: 4          # 每月滚动一次
+
+  # 评估指标
+  metric: "accuracy"
+
+  # 模型参数（按类型分组）
+  model_params:
+    lgbm:
+      num_leaves: 64
+      max_depth: -1
+      learning_rate: 0.05
+      n_estimators: 500
+      subsample: 0.8
+      colsample_bytree: 0.8
+      random_state: 2025
+      verbose: -1
+    
+    rf:
+      n_estimators: 200
+      max_depth: 10
+      min_samples_split: 5
+      random_state: 2025
+    
+    autogluon:
+      presets: "medium_quality"
+      time_limit: 600
+      eval_metric: "accuracy"
+
+# 回测配置
+backtest:
+  # 时间范围（可以与训练不同）
+  start_date: "2018-01-01"
+  end_date: null
+
+  # 初始资金
+  initial_capital: 1000000.0
+
+  # 手续费
+  commission: 0.001
+
+  # 调仓频率
+  rebalance_freq: "weekly"  # daily, weekly, monthly
+
+  # 仓位管理参数
+  bullish_threshold: 0.55  # 看涨概率阈值
+  bearish_threshold: 0.45  # 看跌概率阈值
+  
+  # 各 regime 下的仓位上限
+  position_caps:
+    bull: 1.0
+    neutral: 0.5
+    bear: 0.0
+
+  # 价格数据文件
+  price_file: "weekly/index_weekly_prices.csv"
+  close_column: "close"
+
+# 实验追踪
+experiment:
+  # 是否启用实验追踪
+  enabled: true
+  
+  # 自动记录的指标
+  auto_log_metrics:
+    - accuracy
+    - f1
+    - sharpe_ratio
+    - max_drawdown
+    - total_return
+
+# 随机种子（与 global.yaml 保持一致）
+random_seed: 2025
+
+# 日志配置
+logging:
+  level: "INFO"
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"

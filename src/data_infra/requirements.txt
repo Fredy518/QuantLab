@@ -1,0 +1,40 @@
+# Data Infrastructure Dependencies
+# ================================
+
+# 核心依赖（必需）
+# ----------------
+pandas>=1.5.0           # 数据处理核心
+numpy>=1.21.0           # 数值计算
+
+# 数据库依赖（必需，用于数据获取）
+# --------------------------------
+psycopg2-binary>=2.9.0  # PostgreSQL 数据库连接
+                        # 注意：生产环境建议使用 psycopg2（非 binary）
+                        # 如果未安装，数据库功能将被禁用
+
+# 可选依赖（增强功能）
+# ----------------------------------
+# 期权隐含波动率 BS 模型计算
+# 如果未安装，option_iv Fetcher 将使用 proxy 模式（价格/行权价比）
+scipy>=1.9.0
+
+# Parquet 文件格式支持
+# 如果未安装，只能使用 CSV 格式保存
+pyarrow>=10.0.0
+
+# 开发/测试依赖
+# ----------------------------------
+pytest>=7.0.0
+pytest-cov>=4.0.0
+pytest-mock>=3.10.0
+
+# ================================
+# 依赖状态检查
+# ================================
+# 可使用以下代码检查依赖状态：
+#
+# from data_infra.connection import HAS_PSYCOPG2
+# from data_infra.fetchers.option_iv import SCIPY_AVAILABLE
+#
+# print(f"psycopg2: {'installed' if HAS_PSYCOPG2 else 'NOT INSTALLED'}")
+# print(f"scipy: {'installed' if SCIPY_AVAILABLE else 'NOT INSTALLED (using proxy mode)'}")

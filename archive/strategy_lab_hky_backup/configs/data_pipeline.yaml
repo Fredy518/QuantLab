@@ -1,0 +1,138 @@
+# Data Pipeline Configuration
+# 数据流水线配置文件 - 定义获取哪些数据以及如何处理
+
+# 时间范围
+time_range:
+  start_date: "2015-01-01"
+  end_date: null  # null 表示今天
+
+# 输出配置
+output:
+  root_dir: "outputs/data"
+  format: "csv"  # csv or parquet
+
+# 并行配置
+execution:
+  parallel: false  # 是否并行执行
+  max_workers: 4   # 并行时最大 worker 数（建议不超过连接池大小）
+  continue_on_error: true  # 单个 fetcher 失败是否继续
+
+# 验证配置
+validation:
+  enabled: true
+  max_missing_ratio: 0.3
+  allow_nan: true
+  fail_on_validation_error: false  # 校验失败是否标记为整体失败
+
+# Fetcher 分组配置
+# 用于选择性地运行某些 fetcher 组
+
+fetcher_groups:
+  # 月度数据组
+  monthly:
+    - valuation
+    - margin
+    - index_roe
+    - index_peg
+
+  # 周度数据组
+  weekly:
+    - market_breadth
+    - money_flow
+    - futures_basis
+    - pcr_weekly
+    - new_high_new_low_diff
+    - index_boll_signals
+    - index_ma120_distance
+    - margin_turnover_ratio
+    - member_position
+    - futures_top20_position
+    - etf_flow
+    - index_volatility
+    - style_index_return
+    - style_momentum
+    - industry_return
+    - industry_breadth
+    - market_industry_flow
+    - limit_updown_features
+    - limit_industry_distribution
+    - market_sentiment_composite
+
+  # 周度价格数据
+  weekly_prices:
+    - index_factor_pro
+
+  # 核心指标组（用于 ML 训练的最小数据集）
+  core_ml:
+    - valuation
+    - market_breadth
+    - money_flow
+    - futures_basis
+    - pcr_weekly
+    - index_boll_signals
+    - index_ma120_distance
+    - margin_turnover_ratio
+    - etf_flow
+    - index_volatility
+
+  # 全部可用 fetchers（除 option_iv 代理模式外）
+  all:
+    - valuation
+    - margin
+    - margin_turnover_ratio
+    - margin_detail
+    - market_breadth
+    - new_high_new_low_diff
+    - money_flow
+    - futures_basis
+    - member_position
+    - futures_top20_position
+    - pcr_weekly
+    - index_boll_signals
+    - index_ma120_distance
+    - index_factor_pro
+    - index_trend_features
+    - index_momentum_features
+    - index_volatility_features
+    - index_sentiment_features
+    - index_divergence_features
+    - index_volatility
+    - style_index_return
+    - style_momentum
+    - industry_return
+    - industry_breadth
+    - market_industry_flow
+    - etf_flow
+    - analyst_revision
+    - consensus_eps
+    - rating_momentum
+    - iv_term_structure
+    - index_fundamental
+    - index_roe
+    - index_peg
+    - market_return_distribution
+    - market_valuation_distribution
+    - market_turnover_distribution
+    - market_momentum_distribution
+    - market_size_dispersion
+    - market_volatility_distribution
+    - limit_updown_features
+    - limit_industry_distribution
+    - market_sentiment_composite
+
+# 默认使用的 fetcher 组
+default_group: "core_ml"
+
+# Fetcher 特定配置覆盖（可选）
+fetcher_overrides:
+  # 可以为特定 fetcher 覆盖参数
+  # 例如：
+  # valuation:
+  #   query_params:
+  #     index_codes: ["000300", "000905"]
+  {}  # 空映射表示无覆盖配置
+
+# 日志配置
+logging:
+  level: "INFO"
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
