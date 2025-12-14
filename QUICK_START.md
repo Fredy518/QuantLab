@@ -1,330 +1,357 @@
-# QuantLab 研究工作区 - 快速开始指南
+# 快速开始指南
 
-## 📋 项目概览
-
-QuantLab 研究工作区是一个为量化研究设计的 monorepo 架构，包含：
-- **稳定内核**（Stable Core）：数据、回测、评估等基础设施
-- **研究工作区**（Research Workspace）：论文复现、想法验证、快速实验
-
-**项目状态**：✅ 已完成，可投入使用
+> 5 分钟入门 QuantLab 新架构。无需深入理解细节，快速跑起来。
 
 ---
 
-## 🚀 快速导航
+## 第一步：项目初始化（2 分钟）
 
-### 📖 核心文档
+### 1.1 复制项目模板
 
-| 文档 | 位置 | 用途 |
-|------|------|------|
-| **需求规范** | `.kiro/specs/quantlab-research-workspace/requirements.md` | 了解系统需求和功能 |
-| **设计文档** | `.kiro/specs/quantlab-research-workspace/design.md` | 了解架构和设计方案 |
-| **任务列表** | `.kiro/specs/quantlab-research-workspace/tasks.md` | 查看实现计划和任务 |
-| **项目状态** | `PROJECT_STATUS.md` | 了解项目完成情况 |
-| **清理总结** | `CLEANUP_SUMMARY.md` | 了解项目清理内容 |
+```bash
+# 进入研究工作区
+cd research/papers
 
-### 🔬 研究工作区
+# 复制模板
+cp -r ../_template my_first_strategy
+cd my_first_strategy
+```
 
-| 目录 | 位置 | 用途 |
-|------|------|------|
-| **论文复现** | `research/papers/` | 存放论文复现项目 |
-| **想法验证** | `research/ideas/` | 存放实验和想法验证 |
-| **快速实验** | `research/playground/` | 快速原型和探索 |
-| **项目模板** | `research/_template/` | 新项目的模板 |
-
-### 🛠️ 工具和脚本
-
-| 工具 | 位置 | 用途 |
-|------|------|------|
-| **迁移脚本** | `scripts/migrate_experiments.ps1` | 迁移历史实验 |
-
----
-
-## 📁 项目结构
+### 1.2 查看项目结构
 
 ```
-QuantLab/
-├── .kiro/specs/quantlab-research-workspace/
-│   ├── requirements.md          # 需求规范
-│   ├── design.md               # 设计文档
-│   └── tasks.md                # 任务列表
-│
+my_first_strategy/
+├── README.md
+├── configs/
+│   └── default.yaml
 ├── src/
-│   ├── quantlab/               # 稳定内核
-│   │   ├── core/               # 基础设施
-│   │   ├── data/               # Feature Store
-│   │   ├── alphas/             # 因子库
-│   │   ├── engines/            # 回测引擎
-│   │   ├── eval/               # 评估工具
-│   │   └── portfolio/           # 组合构建
-│   └── data_infra/             # 数据基础设施
-│
-├── research/
-│   ├── papers/                 # 论文复现
-│   ├── ideas/                  # 想法验证
-│   │   ├── batch/              # 批量实验 (8)
-│   │   ├── factor_combination/ # 因子研究 (5)
-│   │   ├── multi_index_timing/ # 择时策略 (5)
-│   │   ├── robustness/         # 稳健性验证 (6)
-│   │   ├── single/             # 单策略测试 (8)
-│   │   ├── README.md
-│   │   └── MIGRATION_SUMMARY.md
-│   ├── playground/             # 快速实验
-│   └── _template/              # 项目模板
-│
-├── data/                       # 研究侧数据产品库
-│   ├── _meta/                  # 元数据
-│   ├── base/                   # 基础数据
-│   ├── feature_store/          # 特征仓库
-│   ├── derived/                # 派生数据
-│   └── snapshots/              # 快照
-│
-├── scripts/
-│   └── migrate_experiments.ps1 # 迁移脚本
-│
-├── QUICK_START.md              # 本文件
-├── PROJECT_STATUS.md           # 项目状态
-├── CLEANUP_SUMMARY.md          # 清理总结
-└── README.md                   # 项目说明
+│   ├── __init__.py
+│   ├── strategy.py
+│   └── utils.py
+├── notebooks/
+│   └── 01_exploration.ipynb
+└── outputs/
 ```
 
 ---
 
-## 🎯 常见任务
+## 第二步：运行示例代码（2 分钟）
 
-### 1. 查看项目规范
-
-```bash
-# 查看需求
-cat .kiro/specs/quantlab-research-workspace/requirements.md
-
-# 查看设计
-cat .kiro/specs/quantlab-research-workspace/design.md
-
-# 查看任务
-cat .kiro/specs/quantlab-research-workspace/tasks.md
-```
-
-### 2. 浏览历史实验
+### 2.1 运行策略
 
 ```bash
-# 查看所有实验类型
-ls research/ideas/
-
-# 查看批量实验
-ls research/ideas/batch/
-
-# 查看特定实验
-cd research/ideas/single/single_20251210_115955/
-cat metrics.json
+python src/strategy.py
 ```
 
-### 3. 创建新研究项目
+**预期输出**：
+```
+✅ 运行完成，结果保存到：outputs/research/my_first_strategy/20250114_120000/
+```
+
+### 2.2 查看元数据
 
 ```bash
-# 方式 1：复制模板
-cp -r research/_template/ research/ideas/my_project/
-cd research/ideas/my_project/
-
-# 方式 2：创建论文复现项目
-mkdir research/papers/my_paper/
-cd research/papers/my_paper/
+cat outputs/research/my_first_strategy/20250114_120000/run_meta.json
 ```
 
-### 4. 分析实验结果
+**输出内容**：
+```json
+{
+    "run_id": "20250114_120000",
+    "project_name": "my_first_strategy",
+    "git_hash": "abc1234",
+    "git_branch": "main",
+    "price_source": "alphadb",
+    "data_snapshot_id": "snap_20250101_v1",
+    "config": {...},
+    "random_seed": 42
+}
+```
+
+---
+
+## 第三步：自定义策略（1 分钟）
+
+### 3.1 编辑 `src/strategy.py`
 
 ```python
 import pandas as pd
-import json
+from quantlab.core.run_metadata import RunMetadata
+from quantlab.core.paths import PathManager
+from quantlab.data.providers import PostgresRawProvider
+from quantlab.eval import evaluate_factor
 
-# 读取权益曲线
-df = pd.read_csv('research/ideas/single/single_20251210_115955/equity_curve.csv')
-print(df.describe())
+def my_strategy():
+    """我的第一个策略"""
+    
+    # 1. 加载数据
+    provider = PostgresRawProvider()
+    bars = provider.get_bars(['000300.SH'], '2015-01-01', '2020-12-31')
+    
+    # 2. 计算因子
+    bars['momentum'] = bars.groupby(level='symbol')['close'].pct_change(20)
+    
+    # 3. 评估因子
+    factor = bars['momentum']
+    returns = bars.groupby(level='symbol')['close'].pct_change(5)
+    
+    report = evaluate_factor(factor, returns)
+    print(f"IC: {report.ic_mean:.3f}, IR: {report.ir:.3f}")
+    
+    # 4. 保存元数据
+    meta = RunMetadata.create(
+        project_name="my_first_strategy",
+        config={"factor": "momentum", "window": 20},
+        price_source="alphadb"
+    )
+    
+    output_dir = PathManager.get_run_output_path(meta.project_name, meta.run_id)
+    meta.save(output_dir)
+    
+    print(f"✅ 运行完成，结果保存到：{output_dir}")
 
-# 读取绩效指标
-with open('research/ideas/single/single_20251210_115955/metrics.json') as f:
-    metrics = json.load(f)
-    print(f"Sharpe Ratio: {metrics['sharpe_ratio']}")
+if __name__ == "__main__":
+    my_strategy()
 ```
 
-### 5. 迁移实验（如需要）
+### 3.2 运行自定义代码
 
-```powershell
-# 干运行（预览）
-& "scripts/migrate_experiments.ps1" -DryRun
-
-# 执行迁移
-& "scripts/migrate_experiments.ps1" -DryRun:$false
-```
-
----
-
-## 📚 文档导航
-
-### 了解系统
-
-1. **快速了解**：阅读本文件（QUICK_START.md）
-2. **详细了解**：阅读 `PROJECT_STATUS.md`
-3. **深入学习**：阅读 `.kiro/specs/quantlab-research-workspace/requirements.md`
-
-### 了解架构
-
-1. **架构概览**：阅读 `.kiro/specs/quantlab-research-workspace/design.md`
-2. **组件详情**：查看 `src/quantlab/` 中的各模块
-3. **数据流**：参考设计文档中的数据流图
-
-### 了解实验
-
-1. **迁移总结**：阅读 `research/ideas/MIGRATION_SUMMARY.md`
-2. **实验分类**：查看 `research/ideas/` 中的各子目录
-3. **具体实验**：查看各实验目录中的 `metrics.json` 和 `equity_curve.csv`
-
-### 了解工具
-
-1. **迁移脚本**：查看 `scripts/migrate_experiments.ps1`
-2. **项目模板**：查看 `research/_template/`
-3. **示例代码**：查看 `examples/` 目录
-
----
-
-## 🔑 关键概念
-
-### 三层数据观
-
-```
-alphadb (Postgres)
-    ↓ data_infra (read-only)
-data/ (Feature Store + Snapshots)
-    ↓ consume by snapshot_id
-Research Projects
-```
-
-### 稳定内核 vs 研究工作区
-
-| 特性 | 稳定内核 | 研究工作区 |
-|------|---------|----------|
-| 位置 | `src/quantlab/` | `research/` |
-| 变更频率 | 低 | 高 |
-| 代码质量 | 高 | 灵活 |
-| 测试覆盖 | 完整 | 可选 |
-| 用途 | 基础设施 | 快速试错 |
-
-### Upstreaming 流程
-
-```
-research/ideas/my_project/
-    ↓ 验证成熟
-research/papers/my_project/
-    ↓ 提取可复用组件
-src/quantlab/alphas/ 或 src/quantlab/utils/
+```bash
+python src/strategy.py
 ```
 
 ---
 
-## ✅ 检查清单
+## 常见任务
 
-### 项目设置
+### 任务 1：加载数据
 
-- [x] 规范文档完整
-- [x] 设计文档完整
-- [x] 任务列表完整
-- [x] 实验已迁移
-- [x] 项目已清理
+```python
+from quantlab.data.providers import PostgresRawProvider
 
-### 可以开始
+# 从 alphadb 直接加载（研究模式，推荐用于快速试错）
+provider = PostgresRawProvider()
+bars = provider.get_bars(
+    symbols=['000300.SH'],
+    start_date='2015-01-01',
+    end_date='2020-12-31'
+)
+print(bars)
+```
 
-- [x] 查看规范文档
-- [x] 浏览历史实验
-- [x] 创建新项目
-- [x] 分析实验结果
-- [x] 使用迁移脚本
+### 任务 2：使用 Feature Store（推荐用于生产）
 
----
+```python
+from quantlab.data.loader import FeatureLoader
 
-## 🆘 常见问题
+# 从已物化的特征数据加载（更快、更稳定）
+loader = FeatureLoader(frequency='daily')
+momentum = loader.load('momentum_20')
+value = loader.load('value_pb')
 
-### Q1: 如何开始新研究项目？
-A: 复制 `research/_template/` 到 `research/ideas/` 或 `research/papers/`，然后开始开发。
+# 合并多个特征
+X = loader.load_multiple(['momentum_20', 'value_pb'])
+```
 
-### Q2: 如何查看历史实验？
-A: 浏览 `research/ideas/` 中的各子目录，查看 `metrics.json` 和 `equity_curve.csv`。
+### 任务 3：评估因子
 
-### Q3: 如何将代码上收到稳定内核？
-A: 参考 `.kiro/specs/quantlab-research-workspace/requirements.md` 中的 Upstreaming 流程。
+```python
+from quantlab.eval import evaluate_factor
 
-### Q4: 如何使用迁移脚本？
-A: 运行 `& "scripts/migrate_experiments.ps1" -DryRun:$false`。
+report = evaluate_factor(
+    factor=factor_series,
+    returns=returns_series,
+    periods=1,
+    n_quantiles=5
+)
 
-### Q5: 如何理解数据流？
-A: 参考 `.kiro/specs/quantlab-research-workspace/design.md` 中的数据流图。
+print(f"IC: {report.ic_mean:.3f}")
+print(f"IR: {report.ir:.3f}")
+print(f"分层收益:\n{report.layered_returns}")
+```
 
----
+### 任务 4：运行回测
 
-## 📞 获取帮助
+```python
+from quantlab.engines.backtest import HikyuuBacktestEngine
+from quantlab.eval import evaluate_strategy
 
-### 文档资源
+# 初始化引擎
+engine = HikyuuBacktestEngine()
 
-- **需求规范**：`.kiro/specs/quantlab-research-workspace/requirements.md`
-- **设计文档**：`.kiro/specs/quantlab-research-workspace/design.md`
-- **任务列表**：`.kiro/specs/quantlab-research-workspace/tasks.md`
-- **项目状态**：`PROJECT_STATUS.md`
+# 运行回测（需要实现 strategy 对象）
+result = engine.run(
+    strategy=my_strategy,
+    start_date='2015-01-01',
+    end_date='2020-12-31',
+    initial_capital=1_000_000
+)
 
-### 示例资源
+# 评估策略
+report = evaluate_strategy(result)
+print(f"Sharpe: {report.sharpe_ratio:.2f}")
+print(f"Max DD: {report.max_drawdown:.1%}")
+print(f"年化收益: {report.annual_return:.1%}")
 
-- **项目模板**：`research/_template/`
-- **历史实验**：`research/ideas/`
-- **迁移脚本**：`scripts/migrate_experiments.ps1`
+# 保存结果
+result.save("outputs/research/my_first_strategy/20250114_120000/")
+```
 
----
+### 任务 5：Notebook 探索
 
-## 🎓 学习路径
+创建 `notebooks/01_exploration.ipynb`：
 
-### 初级（了解基础）
-1. 阅读本文件（QUICK_START.md）
-2. 阅读 `PROJECT_STATUS.md`
-3. 浏览 `research/ideas/` 中的实验
+```python
+# 第一个 cell：导入并初始化
+from quantlab.core.bootstrap import setup_import_path
+setup_import_path()
 
-### 中级（理解架构）
-1. 阅读 `.kiro/specs/quantlab-research-workspace/requirements.md`
-2. 阅读 `.kiro/specs/quantlab-research-workspace/design.md`
-3. 查看 `src/quantlab/` 中的模块
+from quantlab.data.providers import PostgresRawProvider
+import pandas as pd
 
-### 高级（深入开发）
-1. 阅读 `.kiro/specs/quantlab-research-workspace/tasks.md`
-2. 研究具体模块的实现
-3. 参与 Stable Core 的开发
+# 第二个 cell：加载数据
+provider = PostgresRawProvider()
+bars = provider.get_bars(['000300.SH'], '2015-01-01', '2020-12-31')
 
----
+# 第三个 cell：探索
+bars.groupby(level='date')['close'].mean().plot()
 
-## 📊 项目统计
-
-- **规范文档**：3 个
-- **项目文档**：3 个
-- **历史实验**：32 个
-- **实验类型**：5 种
-- **研究目录**：4 个
-- **工具脚本**：1 个
-
----
-
-## 🎉 总结
-
-✅ **项目已完成，可投入使用**
-
-**核心特性**：
-- ✅ 完整的架构设计
-- ✅ 详细的实现计划
-- ✅ 32 个历史实验
-- ✅ 完善的文档
-- ✅ 实用的工具
-
-**下一步**：
-1. 熟悉项目结构
-2. 查看历史实验
-3. 创建新研究项目
-4. 开始使用稳定内核
+# 第四个 cell：计算因子
+bars['momentum'] = bars.groupby(level='symbol')['close'].pct_change(20)
+print(bars[['close', 'momentum']].describe())
+```
 
 ---
 
-**最后更新**：2025-12-14  
-**版本**：1.0  
-**状态**：✅ 完成
+## 关键概念速查
+
+### PathManager（路径管理）
+
+```python
+from quantlab.core.paths import PathManager
+
+# 核心目录
+PathManager.DATA_DIR          # 数据目录
+PathManager.OUTPUTS_DIR       # 输出目录
+PathManager.RESEARCH_DIR      # 研究工作区
+
+# Feature Store
+PathManager.FEATURE_STORE_DAILY    # 日度特征
+PathManager.FEATURE_STORE_WEEKLY   # 周度特征
+PathManager.FEATURE_STORE_MONTHLY  # 月度特征
+
+# 项目路径
+project_path = PathManager.get_research_project_path("my_project")
+output_path = PathManager.get_run_output_path("my_project", "20250114_120000")
+```
+
+### RunMetadata（运行元数据）
+
+```python
+from quantlab.core.run_metadata import RunMetadata
+
+# 创建元数据（自动记录 git hash、数据版本等）
+meta = RunMetadata.create(
+    project_name="my_strategy",
+    config={"param1": 0.03},
+    price_source="alphadb",
+    random_seed=42
+)
+
+# 查看信息
+print(meta.run_id)           # 时间戳：20250114_120000
+print(meta.git_hash)         # git 版本
+print(meta.git_branch)       # git 分支
+print(meta.data_snapshot_id) # 数据快照 ID
+
+# 保存到磁盘
+meta.save("outputs/my_project/20250114_120000/")
+# 生成 run_meta.json 文件
+```
+
+### 数据提供者（Providers）
+
+```python
+# 方式 1：直接从 alphadb（研究模式，灵活但较慢）
+from quantlab.data.providers import PostgresRawProvider
+
+provider = PostgresRawProvider()
+bars = provider.get_bars(['000300.SH'], '2015-01-01', '2020-12-31')
+
+# 方式 2：从 Feature Store（推荐，快速且稳定）
+from quantlab.data.loader import FeatureLoader
+
+loader = FeatureLoader(frequency='daily')
+features = loader.load_multiple(['momentum_20', 'value_pb'])
+
+# 方式 3：使用快照确保数据一致性（生产环境推荐）
+loader = FeatureLoader(
+    frequency='daily',
+    snapshot_id='snap_20250101_v1'
+)
+```
+
+---
+
+## 排查常见问题
+
+### 问题 1：导入错误 `ModuleNotFoundError: No module named 'quantlab'`
+
+**解决**：在脚本开头添加：
+
+```python
+from quantlab.core.bootstrap import setup_import_path
+setup_import_path()
+
+# 现在可以导入 quantlab
+from quantlab.data.loader import FeatureLoader
+```
+
+### 问题 2：数据库连接失败
+
+**检查**：
+1. alphadb 是否在线
+2. 数据库凭证是否正确
+3. 网络连接是否正常
+
+**快速修复**：使用 Feature Store（本地数据）代替直接连接
+
+```python
+# 不推荐：直接连接
+provider = PostgresRawProvider()  # 可能失败
+
+# 推荐：使用本地数据
+loader = FeatureLoader(frequency='daily')
+features = loader.load('momentum_20')  # 更稳定
+```
+
+### 问题 3：数据不一致
+
+**检查**：
+1. 是否使用了相同的 `data_snapshot_id`
+2. git 版本是否相同
+
+**快速修复**：查看 `run_meta.json`：
+
+```json
+{
+    "data_snapshot_id": "snap_20250101_v1",
+    "git_hash": "abc1234"
+}
+```
+
+使用相同的快照和 git 版本重现实验。
+
+---
+
+## 下一步
+
+1. ✅ 完成上述 3 步，你已经可以运行基本的策略
+2. 📖 读 [STABLE_CORE_ARCHITECTURE.md](./docs/STABLE_CORE_ARCHITECTURE.md) 了解架构细节
+3. 📖 读 [RESEARCH_WORKSPACE_GUIDE.md](./docs/RESEARCH_WORKSPACE_GUIDE.md) 了解高级功能
+4. 🚀 开发你自己的策略和因子
+5. 📤 当代码成熟后，参考[上收指南](./docs/RESEARCH_WORKSPACE_GUIDE.md#上收到-stable-core)上收到 Stable Core
+
+---
+
+**提示**：遇到问题？查看 [README.md](./docs/README.md) 获取更多文档。

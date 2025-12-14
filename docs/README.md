@@ -1,64 +1,176 @@
 # QuantLab 文档中心
 
-本目录包含 QuantLab 项目的所有文档。
-
-## 📂 目录结构
-
-### 📊 [indicators/](./indicators/) - 指标相关文档
-- **候选指标与验证框架.md** - 指标候选列表与验证方法
-- **指标加工改进思路.md** - 指标计算优化方案
-- **指标可用性检查报告.md** - 指标质量检查结果
-- **data_infra_indicators.md** - Data Infra 指标说明
-- **data_dimension_reduction_grouping.md** - 指标降维分组方案
-
-### 🗄️ [data_infra/](./data_infra/) - 数据基础设施
-- **README.md** - Data Infra 架构说明
-- **DB_EXPLORATION_SUMMARY.md** - 数据库表结构探索总结
-- **FEATURE_SAFETY_GUIDE.md** - 特征安全规范说明
-
-### 🎯 [strategy_lab/](./strategy_lab/) - 策略框架（可选工具箱）
-> ⚠️ **注意**：strategy_lab 在新架构中为可选工具箱，不再是必经主路。这些文档描述的是旧的 7 层架构框架。
-- **README.md** - Strategy Lab 框架说明
-- **ARCHITECTURE.md** - 7 层架构设计
-- **LAYERS.md** - 各层详解
-- **API_REFERENCE.md** - API 参考
-- **SOURCE_CODE_GUIDE.md** - 源码导读
-
-### ✅ [validation/](./validation/) - 验证报告
-- **FULL_VALIDATION_REPORT.md** - 完整验证报告
-- **PROJECT_SUMMARY.md** - 项目总结
-- **extreme_signal_report.md** - 极值信号分析
-- **robustness_report.md** - 鲁棒性测试
-- 其他回测与分析报告
-
-### 🔍 [audits/](./audits/) - 代码审计
-- **fetcher_audit_report.md** - Fetcher 字段使用审计报告
-
-### 📖 根目录文档
-- **DATA_VERSION_TRACKING.md** - 数据版本追踪与复现说明
+> 本目录包含 QuantLab 项目的文档与参考资料。请从下方的快速导航开始。
 
 ---
 
-## 📌 快速导航
+## 🚀 快速导航
 
-| 任务 | 推荐文档 |
-|------|---------|
-| **了解新架构设计** | [.kiro/specs/quantlab-research-workspace/design.md](../.kiro/specs/quantlab-research-workspace/design.md) |
-| **查看需求文档** | [.kiro/specs/quantlab-research-workspace/requirements.md](../.kiro/specs/quantlab-research-workspace/requirements.md) |
-| 理解指标体系 | [indicators/候选指标与验证框架.md](./indicators/候选指标与验证框架.md) |
-| 数据库表结构 | [data_infra/DB_EXPLORATION_SUMMARY.md](./data_infra/DB_EXPLORATION_SUMMARY.md) |
-| 数据版本追踪 | [DATA_VERSION_TRACKING.md](./DATA_VERSION_TRACKING.md) |
-| 策略框架使用（可选） | [strategy_lab/README.md](./strategy_lab/README.md) |
-| 验证结果查看 | [validation/FULL_VALIDATION_REPORT.md](./validation/FULL_VALIDATION_REPORT.md) |
-| 代码质量审计 | [audits/fetcher_audit_report.md](./audits/fetcher_audit_report.md) |
+| 我想... | 推荐文档 |
+|--------|--------|
+| **快速了解新架构** | [STABLE_CORE_ARCHITECTURE.md](./STABLE_CORE_ARCHITECTURE.md) |
+| **启动研究项目** | [RESEARCH_WORKSPACE_GUIDE.md](./RESEARCH_WORKSPACE_GUIDE.md) |
+| **迁移旧代码** | [MIGRATION_GUIDE.md](./MIGRATION_GUIDE.md) |
+| **理解数据基础设施** | [data_infra/README.md](./data_infra/README.md) |
+| **使用 strategy_lab（可选）** | [strategy_lab/README.md](./strategy_lab/README.md) |
 
 ---
 
-## 📚 架构文档
+## 📂 文档结构
 
-**最新架构设计文档**位于：
-- `.kiro/specs/quantlab-research-workspace/design.md` - 完整的设计文档
+### 🏗️ 核心架构文档（新）
+
+- **[STABLE_CORE_ARCHITECTURE.md](./STABLE_CORE_ARCHITECTURE.md)** ⭐ 必读
+  - Stable Core 的完整设计说明
+  - 各模块职责与接口
+  - 常见工作流
+
+- **[RESEARCH_WORKSPACE_GUIDE.md](./RESEARCH_WORKSPACE_GUIDE.md)** ⭐ 必读
+  - 如何创建和管理研究项目
+  - 从开发到上收的完整流程
+  - 常见研究模式和示例
+
+### 🔄 迁移与参考
+
+- **[MIGRATION_GUIDE.md](./MIGRATION_GUIDE.md)**
+  - 从旧架构迁移到新架构的指南
+  - 导入路径映射表
+
+- **[DATA_VERSION_TRACKING.md](./DATA_VERSION_TRACKING.md)**
+  - 数据版本管理与复现
+  - 快照机制说明
+
+### 🗄️ 数据基础设施
+
+- **[data_infra/](./data_infra/)**
+  - `README.md` - Data Infra 整体架构
+  - `DB_EXPLORATION_SUMMARY.md` - 数据库表结构
+  - `FEATURE_SAFETY_GUIDE.md` - 特征安全规范
+
+### 🎯 可选工具箱
+
+- **[strategy_lab/](./strategy_lab/)** - 旧 7 层框架（保留为可选）
+  - 仍然可用，但不再是必经主路
+  - 详见 [strategy_lab/README.md](./strategy_lab/README.md)
+
+### 📊 参考与报告
+
+- **[validation/](./validation/)** - 历史验证报告
+  - 可作为参考和示例学习
+
+---
+
+## 🎓 学习路径
+
+### 🌱 入门（1-2 天）
+
+1. 读 [STABLE_CORE_ARCHITECTURE.md](./STABLE_CORE_ARCHITECTURE.md) 的"概述"章节
+2. 读 [RESEARCH_WORKSPACE_GUIDE.md](./RESEARCH_WORKSPACE_GUIDE.md) 的"快速开始"
+3. 复制 `research/_template/` 创建第一个项目
+4. 运行项目中的示例代码
+
+### 🌿 进阶（1-2 周）
+
+5. 详读 [STABLE_CORE_ARCHITECTURE.md](./STABLE_CORE_ARCHITECTURE.md) 的"核心组件"
+6. 尝试因子评估、策略回测等工作流
+7. 探索 `data/feature_store/` 中可用的数据
+8. 了解数据快照和运行元数据机制
+
+### 🌳 高级（进行中）
+
+9. 验证研究项目的有效性
+10. 准备上收通用组件到 Stable Core
+11. 参考 [RESEARCH_WORKSPACE_GUIDE.md](./RESEARCH_WORKSPACE_GUIDE.md) 的"上收"章节
+12. 参与项目建设
+
+---
+
+## 📋 完整文档清单
+
+### 核心架构（新）
+- ✅ `STABLE_CORE_ARCHITECTURE.md`（新建）
+- ✅ `RESEARCH_WORKSPACE_GUIDE.md`（新建）
+- ✅ `MIGRATION_GUIDE.md`（保留）
+
+### 数据相关
+- ✅ `data_infra/README.md`
+- ✅ `data_infra/DB_EXPLORATION_SUMMARY.md`
+- ✅ `data_infra/FEATURE_SAFETY_GUIDE.md`
+- ✅ `DATA_VERSION_TRACKING.md`
+
+### 可选工具
+- ✅ `strategy_lab/` - 旧框架（保留）
+
+### 参考资料
+- 📂 `validation/` - 验证报告（历史参考）
+- 📂 `audits/` - 代码审计（历史参考）
+- 📂 `indicators/` - 指标研究（历史参考）
+
+### 已归档（不再推荐）
+- ❌ `alphas_design.md` - 阶段性设计文档
+- ❌ `factor_evaluation.md` - 阶段性占位文档
+- ❌ `lookahead_bias_checklist.md` - 内容已整合到新文档
+- ❌ `experiments/` - 历史实验
+
+---
+
+## 📌 重要提示
+
+### 新的项目组织方式
+
+```
+QuantLab/
+├── src/quantlab/           # Stable Core（稳定、跨项目复用）
+│   ├── core/
+│   ├── data/
+│   ├── alphas/
+│   ├── engines/
+│   ├── eval/
+│   └── strategy_lab/       # 可选
+├── research/               # Research Workspace（一等公民、灵活）
+│   ├── papers/
+│   ├── ideas/
+│   ├── playground/
+│   └── _template/
+└── docs/                   # 你在这里
+```
+
+### 关键特性
+
+| 特性 | Stable Core | Research | 
+|------|-----------|----------|
+| 接口稳定 | ✅ | ✨ 灵活 |
+| 跨项目复用 | ✅ | ✨ 各自独立 |
+| 测试覆盖 | ✅ | ✨ 可选 |
+| 代码规范 | ✅ 严格 | ✨ 宽松 |
+| 上收支持 | N/A | ✅ 主动支持 |
+
+---
+
+## 🔗 外部参考
+
+**完整设计文档** 位于项目规划目录：
+- `.kiro/specs/quantlab-research-workspace/design.md` - 完整设计与实现细节
 - `.kiro/specs/quantlab-research-workspace/requirements.md` - 需求文档
-- `.kiro/specs/quantlab-research-workspace/tasks.md` - 任务列表
+- `.kiro/specs/quantlab-research-workspace/tasks.md` - 实施任务清单
 
-**最后更新**: 2025-12-12
+---
+
+## 📞 常见问题
+
+**Q: 我应该从哪里开始？**  
+A: 从 [STABLE_CORE_ARCHITECTURE.md](./STABLE_CORE_ARCHITECTURE.md) 开始，然后根据你的需求选择 [RESEARCH_WORKSPACE_GUIDE.md](./RESEARCH_WORKSPACE_GUIDE.md) 或 [MIGRATION_GUIDE.md](./MIGRATION_GUIDE.md)。
+
+**Q: strategy_lab 还能用吗？**  
+A: 是的，strategy_lab 仍然可用，但在新架构中标记为"可选工具箱"。建议新项目优先使用 Stable Core。
+
+**Q: 我的旧项目怎么办？**  
+A: 请参考 [MIGRATION_GUIDE.md](./MIGRATION_GUIDE.md)。大多数旧项目可以无缝迁移。
+
+**Q: 什么时候上收我的代码？**  
+A: 详见 [RESEARCH_WORKSPACE_GUIDE.md](./RESEARCH_WORKSPACE_GUIDE.md) 的"上收到 Stable Core"部分。
+
+---
+
+**最后更新**: 2025-01-14  
+**架构版本**: v2.0（8/10 阶段完成）
