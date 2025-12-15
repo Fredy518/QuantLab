@@ -131,7 +131,7 @@ class HikyuuProvider(BacktestDataProvider):
     需求: 1.2, 1.3
 
     示例:
-        >>> provider = HikyuuProvider(store_path="E:/stock")
+        >>> provider = HikyuuProvider(store_path="/path/to/hikyuu/store")
         >>> # 获取日线数据
         >>> kdata_daily = provider.get_kdata("000001.SZ", datetime(2020, 1, 1), datetime(2020, 12, 31))
         >>> # 获取 5 分钟线数据
@@ -146,8 +146,8 @@ class HikyuuProvider(BacktestDataProvider):
         初始化 HikyuuProvider
         
         参数:
-            store_path: hikyuu store 路径，默认从 HIKYUU_DATA_DIR 环境变量读取，
-                       若环境变量未设置则使用 E:/stock
+            store_path: hikyuu store 路径。若不传入，则从环境变量 `HIKYUU_DATA_DIR` 读取。
+                       为避免“静默使用默认路径”导致的误配置，不再提供硬编码默认值。
             
         异常:
             ImportError: 如果 hikyuu 未安装
@@ -156,7 +156,12 @@ class HikyuuProvider(BacktestDataProvider):
         """
         # 如果未指定 store_path，从环境变量读取
         if store_path is None:
-            store_path = os.environ.get("HIKYUU_DATA_DIR", "E:/stock")
+            store_path = os.environ.get("HIKYUU_DATA_DIR")
+            if not store_path:
+                raise ValueError(
+                    "未指定 hikyuu store_path。请显式传入 `store_path=...`，"
+                    "或设置环境变量 `HIKYUU_DATA_DIR` 指向 hikyuu store 目录。"
+                )
         
         self.store_path = Path(store_path)
         

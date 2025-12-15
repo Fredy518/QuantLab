@@ -10,7 +10,7 @@ pip install hikyuu pandas jupyter
 ### 2. 配置 hikyuu store 路径
 ```bash
 # Windows
-set HIKYUU_DATA_DIR=E:/stock
+set HIKYUU_DATA_DIR=PATH_TO_HIKYUU_STORE
 
 # Linux/Mac
 export HIKYUU_DATA_DIR=/path/to/hikyuu/store

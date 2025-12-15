@@ -27,11 +27,11 @@
   - [4. 数据对齐机制](#4-数据对齐机制v120-更新)
 - [v2.0.0 新增模块详解](#-v200-新增模块详解)
   - [1. 统一日志系统](#1-统一日志系统-coreloggingpy)
-  - [2. 贝叶斯优化器](#2-贝叶斯优化器-optimizersbayesian_optpy)
+  - [2. 贝叶斯优化器（已归档）](#2-贝叶斯优化器-optimizersbayesian_optpy)
   - [3. 风险管理模块](#3-风险管理模块-componentsriskrisk_managerpy)
-  - [4. HMM 市场状态识别](#4-hmm-市场状态识别-ensembleregimepy)
-  - [5. Web 监控仪表盘](#5-web-监控仪表盘-dashboardapppy)
-  - [6. 信号通知服务](#6-信号通知服务-signal_servicealertpy)
+  - [4. HMM 市场状态识别（已归档）](#4-hmm-市场状态识别-ensembleregimepy)
+  - [5. Web 监控仪表盘（已归档）](#5-web-监控仪表盘-dashboardapppy)
+  - [6. 信号通知服务（已归档）](#6-信号通知服务-signal_servicealertpy)
   - [7. 统计显著性检验](#7-统计显著性检验-validationsignificancepy)
 - [代码质量特性](#-代码质量特性)
 - [总结](#-总结)
@@ -1418,7 +1418,7 @@ def _calculate(self):
 
 ---
 
-### 10. 运行器模块 (`runners/`)
+### 10. 运行器模块 (`runner/`)
 
 #### 9.1 `run_single.py` - 单策略回测
 
@@ -1660,28 +1660,32 @@ def run_sample_split_test(
 
 ---
 
-### 11. 机器学习模块 (`ml_models/`, `features/`, `ml_pipeline/`)
+### 11. 机器学习模块 (`model/`, `data/`, `ml_pipeline/`)
 
 #### 11.1 整体架构
 
 ML 模块采用分层设计，将机器学习功能与传统量化策略解耦：
 
 ```
-ml_models/          # 模型包装器
+model/              # 模型包装器/训练器
 ├── base.py         # BaseMLModel 抽象基类
 ├── autogluon_tabular.py  # AutoGluon 集成
 ├── lgbm.py         # LightGBM 包装器
-└── sklearn_tree.py # sklearn 树模型
+├── sklearn_tree.py # sklearn 树模型
+├── base_trainer.py # BaseTrainer + TrainResult
+├── trainer_factory.py  # TrainerFactory
+└── model_manager.py # ModelManager + ModelMetadata
 
-features/           # 特征工程
-└── feature_builder.py  # FeatureBuilder + LabelConfig
+data/               # 特征工程
+├── feature_builder.py   # FeatureBuilder + LabelConfig
+└── feature_store.py     # FeatureTransformer + specs
 
 ml_pipeline/        # 训练管道
 ├── trainer.py      # WalkForwardTrainer
 └── strategy_wrappers.py  # ML 策略集成
 ```
 
-#### 11.2 模型抽象基类 (`ml_models/base.py`)
+#### 11.2 模型抽象基类 (`model/base.py`)
 
 ##### `BaseMLModel` 类
 
@@ -1773,7 +1777,7 @@ class BaseMLModel(ABC):
 - **状态检查**: `_require_fitted()` 防止使用未训练的模型
 - **日志集成**: 保存/加载操作记录日志
 
-#### 11.3 特征工程 (`features/feature_builder.py`)
+#### 11.3 特征工程 (`data/feature_builder.py`)
 
 ##### `FeatureBuilder` 类
 
@@ -1831,7 +1835,7 @@ class LabelConfig:
 - 自动处理缺失值
 - 时间序列预测支持（horizon 参数）
 
-#### 11.4 Sklearn 树模型 (`ml_models/sklearn_tree.py`)
+#### 11.4 Sklearn 树模型 (`model/sklearn_tree.py`)
 
 提供轻量级的 sklearn 树模型包装器，适合快速基线测试。
 
@@ -2020,7 +2024,7 @@ class WalkForwardTrainer:
 - 支持自定义验证器
 - 详细的训练过程记录
 
-#### 11.6 AutoGluon 集成 (`ml_models/autogluon_tabular.py`)
+#### 11.6 AutoGluon 集成 (`model/autogluon_tabular.py`)
 
 ##### `AutoGluonTabularModel` 类
 
@@ -2088,7 +2092,7 @@ class AutoGluonTabularModel(BaseMLModel):
 - 完整的 AutoGluon API 暴露
 - 统一的特征重要性接口
 
-#### 11.7 配置示例 (`src/quantlab/strategy_lab/configs/ml.yaml`)
+#### 11.7 配置示例 (`configs/strategy/ml.yaml`)
 
 ```yaml
 # ML 层配置示例
@@ -2161,7 +2165,7 @@ print(f"平均准确率: {results.avg_metric:.3f}")
 
 ---
 
-### 12. 模型管理器 (`ml_models/model_manager.py`)
+### 12. 模型管理器 (`model/model_manager.py`)
 
 #### 12.1 设计目标
 
@@ -2354,7 +2358,7 @@ def cleanup_old_models(self, dry_run: bool = False) -> Dict[str, int]:
 #### 12.4 使用示例
 
 ```python
-from quantlab.strategy_lab.ml_models import (
+from quantlab.strategy_lab.model import (
     ModelManager, ModelMetadata, LGBMClassifierModel
 )
 
@@ -2868,6 +2872,8 @@ def my_function():
 
 ### 2. 贝叶斯优化器 (`optimizers/bayesian_opt.py`)
 
+> 已归档：该模块已从主包中移除，代码保留在 `archive/strategy_lab_optional/optimizers/bayesian_opt.py` 供参考。
+
 #### 设计目标
 提供高效的参数优化方法，支持 Optuna TPE 算法和简化版高斯过程。
 
@@ -2973,6 +2979,8 @@ risk_mgr = CompositeRiskManager.default(
 
 ### 4. HMM 市场状态识别 (`ensemble/regime.py`)
 
+> 已归档：该模块已从主包中移除，代码保留在 `archive/strategy_lab_optional/ensemble/` 供参考。
+
 #### 设计目标
 使用隐马尔可夫模型识别市场状态（牛市/震荡/熊市）。
 
@@ -3048,6 +3056,8 @@ def _label_regimes(self, features: np.ndarray, labels: np.ndarray):
 
 ### 5. Web 监控仪表盘 (`dashboard/app.py`)
 
+> 已归档：该模块已从主包中移除，代码保留在 `archive/strategy_lab_optional/dashboard/` 供参考。
+
 #### 设计目标
 提供可视化的策略监控界面，支持实时信号、风险指标等展示。
 
@@ -3065,7 +3075,7 @@ def _label_regimes(self, features: np.ndarray, labels: np.ndarray):
 
 ```python
 class StrategyDashboard:
-    def __init__(self, config_path: str = 'src/quantlab/strategy_lab/configs/dashboard.yaml'):
+    def __init__(self, config_path: str = 'path/to/dashboard.yaml'):
         self.config = self._load_config(config_path)
         self.strategies = {}
         self.signals_history = []
@@ -3089,17 +3099,14 @@ class StrategyDashboard:
 
 ```bash
 # 命令行启动
-streamlit run dashboard/app.py --server.port 8501
-
-# 或通过 Python
-from quantlab.strategy_lab.dashboard import StrategyDashboard
-dashboard = StrategyDashboard()
-dashboard.run()
+streamlit run archive/strategy_lab_optional/dashboard/app.py --server.port 8501
 ```
 
 ---
 
 ### 6. 信号通知服务 (`signal_service/alert.py`)
+
+> 已归档：该模块已从主包中移除，代码保留在 `archive/strategy_lab_optional/signal_service/` 供参考。
 
 #### 设计目标
 提供多渠道的信号通知能力，支持微信、邮件、钉钉等平台。
@@ -3307,12 +3314,12 @@ def multiple_testing_correction(
 
 ## 🔧 基础设施工具 (v2.1.0 新增)
 
-### 1. 全局种子与配置 (`src/quantlab/strategy_lab/configs/global.yaml`)
+### 1. 全局种子与配置 (`configs/strategy/global.yaml`)
 
 集中管理随机种子与路径，确保实验可复现：
 
 ```yaml
-# src/quantlab/strategy_lab/configs/global.yaml
+# configs/strategy/global.yaml
 random_seed:
   global: 2025
   numpy: 2025
@@ -3357,12 +3364,12 @@ datasets:
       limit_up_down_ratio: [0, 500]
 ```
 
-### 3. 特征构建与重放 (`features/feature_store.py`)
+### 3. 特征构建与重放 (`data/feature_store.py`)
 
 `FeatureTransformer` 提供 `fit/transform/save/load` 接口，训练时保存参数，推理时复用：
 
 ```python
-from quantlab.strategy_lab.features import FeatureTransformer
+from quantlab.strategy_lab.data import FeatureTransformer
 import pandas as pd
 
 df = pd.read_csv("data/feature_store/weekly/market_breadth.csv", index_col=0, parse_dates=True)
@@ -3399,4 +3406,3 @@ pytest -m "not slow"
 
 *文档更新时间: 2025-12-02*  
 *项目版本: v2.1.0*
-

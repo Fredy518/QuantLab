@@ -380,15 +380,23 @@ bars = provider.get_bars(
 #### 3. 运行回测
 
 ```python
-# 使用 hikyuu 回测引擎（默认）
+# 使用 hikyuu 回测引擎（推荐：显式传入 price_data，便于在无外部数据源时稳定运行）
 from quantlab.engines.backtest import HikyuuBacktestEngine
+from datetime import datetime
+import pandas as pd
+import numpy as np
 
-engine = HikyuuBacktestEngine(store_path="E:/stock")
+engine = HikyuuBacktestEngine()
+
+dates = pd.date_range("2023-01-01", "2023-12-31", freq="B")
+price_data = pd.DataFrame({"close": np.linspace(100, 120, len(dates))}, index=dates)
+
 result = engine.run(
     strategy=my_strategy,
-    start_date="2023-01-01",
-    end_date="2023-12-31",
-    initial_capital=1000000
+    start_date=datetime(2023, 1, 1),
+    end_date=datetime(2023, 12, 31),
+    initial_capital=1000000,
+    price_data=price_data,
 )
 
 # 保存结果
@@ -687,13 +695,16 @@ rating_downgrades = analyst_data["评级_下调_家数"]
 # ✅ 推荐：使用新的导入路径
 from quantlab.strategy_lab.strategies.timing_strategy import TimingStrategy
 from quantlab.strategy_lab.components.signals.sg_indicator import SG_ERP
-from quantlab.strategy_lab.runners.run_single import run_single_backtest
+import pandas as pd
+import numpy as np
 
 # 创建策略
 strategy = TimingStrategy(signal=SG_ERP(buy_threshold=0.03, sell_threshold=0.01))
 
-# 运行回测
-result = run_single_backtest(strategy, ts_code='000300.SH', start_date='2010-01-01')
+# 运行回测（示例：显式传入 price_data）
+dates = pd.date_range("2010-01-01", "2012-12-31", freq="B")
+price_data = pd.DataFrame({"close": np.linspace(100, 120, len(dates))}, index=dates)
+result = strategy.run_backtest(price_data=price_data, start_date="2010-01-01")
 ```
 
 ### 旧包名兼容性
@@ -709,7 +720,7 @@ result = run_single_backtest(strategy, ts_code='000300.SH', start_date='2010-01-
 `src/data_infra/` 包提供统一的数据访问层，支持 **58个模块化数据获取器**：
 
 ```python
-from src.data_infra import DataRegistry, run_pipeline
+from data_infra import DataRegistry, run_pipeline
 
 # 获取单个数据集
 registry = DataRegistry()

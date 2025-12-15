@@ -13,7 +13,7 @@
 - evaluate_factor(): 主评估函数
 
 设计说明:
-- 复用 strategy_lab/analysis/ 现有实现
+- 使用 Stable Core 实现（quantlab.eval.ic_analyzer 等），避免核心依赖 strategy_lab
 - 提供统一的高阶接口，隐藏底层复杂性
 - 支持多周期、多目标的因子评估
 """
@@ -26,8 +26,8 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
-# 导入现有的 IC 分析实现
-from quantlab.strategy_lab.analysis.ic_analyzer import (
+# 导入稳定内核中的 IC 分析实现（strategy_lab 为可选工具箱，不应被核心依赖）
+from quantlab.eval.ic_analyzer import (
     CrossSectionalICAnalyzer,
     ICStats,
     calculate_ic,

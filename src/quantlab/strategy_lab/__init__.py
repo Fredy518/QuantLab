@@ -200,23 +200,11 @@ __all__ = [
     "MultiIndexTimingRunner",
     "FactorCombinationRunner",
     "ComparisonRunner",
-
-    # Optional
-    "run_dashboard",
 ]
 
 
 def __getattr__(name: str) -> Any:
     """惰性导入常用接口，避免 import strategy_lab 时触发重依赖/副作用。"""
-    if name == "run_dashboard":
-        try:
-            module = importlib.import_module("quantlab.strategy_lab.dashboard")
-            value = getattr(module, "run_dashboard")
-        except ImportError:
-            value = None
-        globals()[name] = value
-        return value
-
     if name not in _EXPORTS:
         raise AttributeError(name)
 

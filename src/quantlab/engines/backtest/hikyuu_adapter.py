@@ -2,7 +2,7 @@
 hikyuu 回测引擎适配器
 
 将 hikyuu 回测框架适配到统一的 BacktestEngine 接口。
-此适配器优先复用 QuantLab 现有的策略回测逻辑（strategy_lab），并将结果转换为统一的 BacktestResult 对象。
+此适配器将策略的 `run_backtest(...)` 输出转换为统一的 BacktestResult 对象。
 
 需求: 4.2, 4.4
 
@@ -10,7 +10,7 @@ hikyuu 回测引擎适配器
 - 复用现有回测能力，不重写撮合逻辑
 - 支持通过传入 price_data 直接回测（最适合研究/单元测试）
 - 支持在未提供 price_data 时尝试从 DB/CSV 加载（自用工作区便利功能）
-- 将 strategy_lab 的 BacktestResult / 类似结构转换为统一的 BacktestResult 格式
+- 将回测结果（equity_curve/trades 等）转换为统一的 BacktestResult 格式
 """
 
 from __future__ import annotations
@@ -65,7 +65,7 @@ class HikyuuBacktestEngine(BacktestEngine):
         ----------
         strategy : Any
             策略对象。需要提供 `run_backtest(price_data=..., start_date=..., end_date=..., ...)` 方法，
-            例如 `quantlab.strategy_lab.strategies.timing_strategy.TimingStrategy`。
+            例如任意自定义策略对象（本适配器不强依赖特定框架）。
         start_date : datetime
             回测开始日期。
         end_date : datetime
@@ -93,7 +93,7 @@ class HikyuuBacktestEngine(BacktestEngine):
             price_data = self._load_price_data(ts_code=ts_code, start_date=start_date, end_date=end_date, data_dir=data_dir)
 
         if not hasattr(strategy, "run_backtest"):
-            raise TypeError("strategy must provide a `run_backtest(...)` method compatible with strategy_lab TimingStrategy")
+            raise TypeError("strategy must provide a `run_backtest(...)` method")
 
         commission = kwargs.get("commission", 0.001)
         rebalance_freq = kwargs.get("rebalance_freq", "daily")
@@ -125,12 +125,21 @@ class HikyuuBacktestEngine(BacktestEngine):
         end_str = end_date.strftime("%Y-%m-%d")
 
         try:
-            from quantlab.strategy_lab.data.db_kdata_loader import DbKDataLoader
+            from quantlab.data.providers.postgres import PostgresRawProvider
 
-            with DbKDataLoader() as loader:
-                df = loader.load_index_daily(ts_code, start_str, end_str)
-                if df is not None and not df.empty:
-                    return df
+            provider = PostgresRawProvider()
+            bars = provider.get_bars(
+                symbols=[ts_code],
+                start_date=start_date,
+                end_date=end_date,
+                frequency="1d",
+            )
+
+            if bars is not None and not bars.empty:
+                df = bars
+                if isinstance(df.index, pd.MultiIndex) and "ts_code" in df.index.names:
+                    df = df.xs(ts_code, level="ts_code")
+                return df.sort_index()
         except Exception as e:
             logger.debug("DB price load failed (%s), falling back to CSV", e)
 

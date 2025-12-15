@@ -14,7 +14,7 @@
 - evaluate_strategy(): 主评估函数
 
 设计说明:
-- 复用 strategy_lab/analysis/ 现有实现
+- 使用 Stable Core 实现（quantlab.eval.economic_metrics 等），避免核心依赖 strategy_lab
 - 提供统一的高阶接口，隐藏底层复杂性
 - 支持多种绩效指标和风险指标
 """
@@ -27,9 +27,8 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
-# 导入现有的经济指标计算实现
-from quantlab.strategy_lab.analysis.economic_metrics import (
-    EconomicMetricsCalculator,
+# 导入稳定内核中的经济指标计算实现（strategy_lab 为可选工具箱，不应被核心依赖）
+from quantlab.eval.economic_metrics import (
     calculate_annualized_return,
     calculate_sharpe_ratio,
     calculate_max_drawdown,
@@ -38,12 +37,7 @@ from quantlab.strategy_lab.analysis.economic_metrics import (
     calculate_information_ratio,
 )
 
-# 导入现有的归因分析实现
-from quantlab.strategy_lab.analysis.attribution import (
-    TriggerAttribution,
-    analyze_triggers,
-    analyze_trade_timing,
-)
+# 归因分析在本模块内实现（避免依赖 strategy_lab）。
 
 
 @dataclass

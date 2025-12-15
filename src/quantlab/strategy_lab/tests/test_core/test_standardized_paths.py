@@ -7,14 +7,12 @@ Requirements: 2.1, 2.3, 2.4
 """
 
 from quantlab.strategy_lab.core.standardized_paths import StandardizedPathResolver
-from quantlab.strategy_lab.core.project_root import PROJECT_ROOT
+from quantlab.core.paths import PathManager
 
 
 class TestStandardizedPathResolver:
     def test_new_path_is_canonical(self):
-        assert StandardizedPathResolver.NEW_PATH == (
-            PROJECT_ROOT / "data" / "feature_store" / "standardized"
-        )
+        assert StandardizedPathResolver.NEW_PATH == PathManager.STANDARDIZED_DATA
 
     def test_get_path_returns_canonical(self):
         assert StandardizedPathResolver.get_path() == StandardizedPathResolver.NEW_PATH
@@ -32,4 +30,3 @@ class TestStandardizedPathResolver:
             StandardizedPathResolver.is_migration_complete()
             == StandardizedPathResolver.NEW_PATH.exists()
         )
-

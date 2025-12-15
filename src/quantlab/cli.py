@@ -149,9 +149,6 @@ def _run_class_task(task_class, output_dir: Optional[str]) -> int:
     # Check result status
     if hasattr(result, 'status'):
         # Pipeline/Runner result with status
-        from quantlab.strategy_lab.experiment.base_pipeline import PipelineStatus
-        from quantlab.strategy_lab.runner.base_runner import RunStatus
-        
         if hasattr(result.status, 'value'):
             # Enum status
             success = result.status.value in ['success', 'SUCCESS']

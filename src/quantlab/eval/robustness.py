@@ -22,21 +22,215 @@ from itertools import product
 
 logger = logging.getLogger(__name__)
 
-from quantlab.strategy_lab.validation.validators import (
-    ValidatorBase,
-    ValidationResult,
-    create_validator,
-)
-from quantlab.strategy_lab.validation.walk_forward import (
-    WalkForwardValidator,
-    WalkForwardResult,
-)
-from quantlab.strategy_lab.validation.time_series_cv import (
-    TimeSeriesCV,
-    ExpandingWindowCV,
-    SlidingWindowCV,
-    create_cv,
-)
+@dataclass
+class WalkForwardFold:
+    """单个 Walk-Forward 折的结果"""
+
+    fold_id: int
+    train_start: str
+    train_end: str
+    test_start: str
+    test_end: str
+    best_params: Dict[str, Any]
+    train_score: float
+    test_score: float
+
+
+@dataclass
+class WalkForwardResult:
+    """Walk-Forward 验证结果（稳定内核实现）"""
+
+    folds: List[WalkForwardFold]
+
+    avg_train_score: float = 0.0
+    avg_test_score: float = 0.0
+    std_test_score: float = 0.0
+    overfitting_score: float = 0.0
+    is_overfitting: bool = False
+    is_consistent: bool = True
+
+    total_time: float = 0.0
+
+    def __post_init__(self):
+        if not self.folds:
+            return
+
+        train_scores = [f.train_score for f in self.folds]
+        test_scores = [f.test_score for f in self.folds]
+
+        self.avg_train_score = float(np.mean(train_scores))
+        self.avg_test_score = float(np.mean(test_scores))
+        self.std_test_score = float(np.std(test_scores))
+
+        if self.avg_train_score != 0:
+            self.overfitting_score = float((self.avg_train_score - self.avg_test_score) / abs(self.avg_train_score))
+        self.is_overfitting = bool(abs(self.overfitting_score) > 0.3)
+
+        if len(self.folds) >= 2:
+            param_names = list(self.folds[0].best_params.keys())
+            for name in param_names:
+                values = [f.best_params.get(name) for f in self.folds]
+                if len(set(values)) > len(values) * 0.5:
+                    self.is_consistent = False
+                    break
+
+    def summary(self) -> str:
+        lines = [
+            "=" * 60,
+            "Walk-Forward 验证结果",
+            "=" * 60,
+            f"验证折数: {len(self.folds)}",
+            f"训练集平均得分: {self.avg_train_score:.4f}",
+            f"测试集平均得分: {self.avg_test_score:.4f} ± {self.std_test_score:.4f}",
+            f"过拟合分数: {self.overfitting_score:.2%}",
+            f"是否过拟合: {'是' if self.is_overfitting else '否'}",
+            f"参数一致性: {'一致' if self.is_consistent else '不一致'}",
+            "",
+            "各折详情:",
+        ]
+
+        for fold in self.folds:
+            lines.append(
+                f"  折 {fold.fold_id}: 训练 {fold.train_score:.4f}, 测试 {fold.test_score:.4f}"
+            )
+
+        lines.extend(["", f"总耗时: {self.total_time:.2f} 秒", "=" * 60])
+        return "\n".join(lines)
+
+    def to_dataframe(self) -> pd.DataFrame:
+        records = []
+        for fold in self.folds:
+            record = {
+                "fold_id": fold.fold_id,
+                "train_start": fold.train_start,
+                "train_end": fold.train_end,
+                "test_start": fold.test_start,
+                "test_end": fold.test_end,
+                "train_score": fold.train_score,
+                "test_score": fold.test_score,
+            }
+            record.update({f"param_{k}": v for k, v in fold.best_params.items()})
+            records.append(record)
+        return pd.DataFrame(records)
+
+
+class WalkForwardValidator:
+    """Walk-Forward 验证器（稳定内核实现）。
+
+    Anchored walk-forward：
+    - 训练窗口从起点开始逐步扩展
+    - 测试窗口紧随训练窗口滚动
+    """
+
+    def __init__(
+        self,
+        strategy_factory: Callable[[Dict[str, Any]], Any],
+        param_grid: Dict[str, List[Any]],
+        objective: str = "sharpe_ratio",
+        n_splits: int = 5,
+        verbose: int = 1,
+    ):
+        self.strategy_factory = strategy_factory
+        self.param_grid = param_grid
+        self.objective = objective
+        self.n_splits = n_splits
+        self.verbose = verbose
+
+    def _generate_param_combinations(self) -> List[Dict[str, Any]]:
+        if not self.param_grid:
+            return [{}]
+        param_names = list(self.param_grid.keys())
+        values_product = list(product(*[self.param_grid[name] for name in param_names]))
+        return [dict(zip(param_names, values)) for values in values_product]
+
+    def _create_splits(self, data: pd.DataFrame) -> List[Tuple[Tuple[int, int], Tuple[int, int]]]:
+        n = len(data)
+        min_train_size = n // (self.n_splits + 2)
+        test_size = n // (self.n_splits + 1)
+
+        splits = []
+        for i in range(self.n_splits):
+            train_start = 0
+            train_end = min_train_size + i * test_size - 1
+            test_start = train_end + 1
+            test_end = min(test_start + test_size - 1, n - 1)
+
+            if test_start >= n or train_end < 0:
+                break
+            splits.append(((train_start, train_end), (test_start, test_end)))
+        return splits
+
+    def _get_score(self, result: Any) -> float:
+        value = getattr(result, self.objective, None)
+        if value is None:
+            return 0.0
+        try:
+            return float(value)
+        except Exception:
+            return 0.0
+
+    def validate(self, price_data: pd.DataFrame, **backtest_kwargs) -> WalkForwardResult:
+        start_time = datetime.now().timestamp()
+
+        data = price_data.copy()
+        combinations = self._generate_param_combinations()
+        splits = self._create_splits(data)
+
+        folds: List[WalkForwardFold] = []
+        for fold_idx, (train_indices, test_indices) in enumerate(splits):
+            train_data = data.iloc[train_indices[0] : train_indices[1] + 1]
+            test_data = data.iloc[test_indices[0] : test_indices[1] + 1]
+
+            best_params: Dict[str, Any] | None = None
+            best_train_score = -np.inf
+
+            for params in combinations:
+                try:
+                    strategy = self.strategy_factory(params)
+                    result = strategy.run_backtest(
+                        price_data=train_data,
+                        start_date=str(train_data.index[0].date()),
+                        end_date=str(train_data.index[-1].date()),
+                        **backtest_kwargs,
+                    )
+                    score = self._get_score(result)
+                    if score > best_train_score:
+                        best_train_score = score
+                        best_params = params.copy()
+                except Exception:
+                    continue
+
+            if best_params is None:
+                best_params = combinations[0] if combinations else {}
+                best_train_score = 0.0
+
+            try:
+                strategy = self.strategy_factory(best_params)
+                test_result = strategy.run_backtest(
+                    price_data=test_data,
+                    start_date=str(test_data.index[0].date()),
+                    end_date=str(test_data.index[-1].date()),
+                    **backtest_kwargs,
+                )
+                test_score = self._get_score(test_result)
+            except Exception:
+                test_score = 0.0
+
+            folds.append(
+                WalkForwardFold(
+                    fold_id=fold_idx + 1,
+                    train_start=str(train_data.index[0].date()),
+                    train_end=str(train_data.index[-1].date()),
+                    test_start=str(test_data.index[0].date()),
+                    test_end=str(test_data.index[-1].date()),
+                    best_params=best_params,
+                    train_score=float(best_train_score),
+                    test_score=float(test_score),
+                )
+            )
+
+        total_time = datetime.now().timestamp() - start_time
+        return WalkForwardResult(folds=folds, total_time=float(total_time))
 
 
 @dataclass

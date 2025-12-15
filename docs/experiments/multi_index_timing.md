@@ -77,21 +77,16 @@ class MultiIndexTimingPipeline(BasePipeline):
 
 ## 使用方式
 
-### 方式一：命令行
+### 方式一：命令行（统一 CLI）
 
 ```bash
-# 回测模式，5日预测窗口
-python -m quantlab.strategy_lab.runner.run_multi_index_timing --mode backtest --window 5
+python -m quantlab.cli --task multi-index
 
-# Live 模式，10日预测窗口
-python -m quantlab.strategy_lab.runner.run_multi_index_timing --mode live --window 10
-
-# 指定日期范围
-python -m quantlab.strategy_lab.runner.run_multi_index_timing --start 2020-01-01 --end 2023-12-31
-
-# 详细输出
-python -m quantlab.strategy_lab.runner.run_multi_index_timing -v
+# 可选：覆盖输出目录（不影响算法参数）
+python -m quantlab.cli --task multi-index --output-dir outputs/experiments
 ```
+
+如需指定 `mode` / `prediction_window` / 日期范围等，请使用下方的 “Pipeline 类 / 配置文件” 方式，通过 `config` 传参。
 
 ### 方式二：Pipeline 类
 
@@ -133,7 +128,7 @@ else:
 from quantlab.strategy_lab.experiment import MultiIndexTimingPipeline
 
 # 使用 YAML 配置文件
-pipeline = MultiIndexTimingPipeline('src/quantlab/strategy_lab/configs/multi_index_timing/config.yaml')
+pipeline = MultiIndexTimingPipeline('configs/strategy/multi_index_timing/config.yaml')
 result = pipeline.run()
 ```
 
@@ -148,7 +143,7 @@ result = runner.run()
 
 ## 配置说明
 
-配置文件位于 `src/quantlab/strategy_lab/configs/multi_index_timing/config.yaml`：
+配置文件位于 `configs/strategy/multi_index_timing/config.yaml`：
 
 ```yaml
 # 预测配置

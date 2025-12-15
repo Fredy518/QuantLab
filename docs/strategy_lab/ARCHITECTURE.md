@@ -39,7 +39,7 @@
                                 │
 ┌─────────────────────────────────────────────────────────────────┐
 │                    Layer 2: Data Layer                           │
-│  data/ (feature_loader, feature_builder, data_adapter)          │
+│  data/ (feature_builder, feature_store, data_adapter)           │
 │  (特征加载、特征构建、数据对齐)                                  │
 └─────────────────────────────────────────────────────────────────┘
                                 │
@@ -103,7 +103,6 @@
 **职责**: 特征加载、特征构建、数据对齐。
 
 **核心组件**:
-- `feature_loader.py`: 特征加载器
 - `feature_builder.py`: 特征构建器
 - `feature_store.py`: 特征存储
 - `data_adapter.py`: 数据适配器
@@ -112,7 +111,7 @@
 
 **依赖关系**: 依赖 Core Layer
 
-**向后兼容**: `features/` 目录作为 facade，重定向到 `data/`
+**备注**: Stable Core 的特征读取入口为 `quantlab.data.FeatureLoader`；strategy_lab 的 data 层主要面向内部对齐/适配。
 
 ### Layer 3: Model Layer（模型层）
 
@@ -131,7 +130,7 @@
 
 **依赖关系**: 依赖 Core Layer, Data Layer
 
-**向后兼容**: `ml_models/` 目录作为 facade，重定向到 `model/`
+**备注**: 旧目录名（如 `ml_models/`）已不再作为包内路径兼容入口，请以当前目录结构为准。
 
 ### Layer 4: Validation Layer（验证层）
 
@@ -164,7 +163,7 @@
 
 **依赖关系**: 依赖 Core Layer, Data Layer, Model Layer, Validation Layer
 
-**向后兼容**: `analyzers/` 目录作为 facade，重定向到 `analysis/`
+**备注**: strategy_lab 的部分分析能力已在 Stable Core 中提供等价实现（`quantlab.eval.*`）。
 
 ### Layer 6: Experiment Layer（实验层）
 
@@ -209,7 +208,7 @@
 
 **依赖关系**: 依赖所有下层
 
-**向后兼容**: `runners/` 目录作为 facade，重定向到 `runner/`
+**备注**: 请以 `runner/` 目录与 `quantlab.strategy_lab.runner` 包为准。
 
 ## 依赖关系图
 
@@ -305,7 +304,7 @@ result = pipeline.run()  # 内部协调多个组件
 ### 配置文件组织
 
 ```
-src/quantlab/strategy_lab/configs/
+configs/strategy/
 ├── global.yaml              # 全局配置
 ├── multi_index_timing/      # 多指数择时配置
 │   ├── config.yaml
@@ -322,7 +321,7 @@ src/quantlab/strategy_lab/configs/
 from quantlab.strategy_lab.core import ConfigManager
 
 # 加载配置
-config = ConfigManager.load_config('src/quantlab/strategy_lab/configs/multi_index_timing/config.yaml')
+config = ConfigManager.load_config('configs/strategy/multi_index_timing/config.yaml')
 
 # 验证配置
 validated = ConfigManager.validate_config(config, schema)
@@ -351,36 +350,29 @@ tests/
 
 ## 向后兼容
 
-为保持向后兼容，旧的目录名通过 facade 模式重定向到新位置：
+strategy_lab 已完成目录结构迁移（`features/`→`data/`、`ml_models/`→`model/`、`analyzers/`→`analysis/`、`runners/`→`runner/`）。
 
-| 旧路径 | 新路径 | 说明 |
-|--------|--------|------|
-| `features/` | `data/` | 数据层 |
-| `ml_models/` | `model/` | 模型层 |
-| `analyzers/` | `analysis/` | 分析层 |
-| `runners/` | `runner/` | 运行器层 |
-
-旧的导入方式仍然有效，但建议使用新路径：
+当前仓库不再保留旧路径 facade；请按新包路径更新导入（参考 [`docs/MIGRATION_GUIDE.md`](../MIGRATION_GUIDE.md)）。
 
 ```python
-# 旧方式（仍有效，但已废弃）
-from quantlab.strategy_lab.features import FeatureLoader
-
-# 新方式（推荐）
-from quantlab.strategy_lab.data import FeatureLoader
+from quantlab.strategy_lab.data import FeatureBuilder, LabelConfig, FeatureTransformer, DataAligner
+from quantlab.strategy_lab.model import TrainerFactory, ModelManager
+from quantlab.strategy_lab.runner import SingleRunner
 ```
 
 ## CLI 调用
 
-支持两种调用方式：
+runner/pipeline 模块本身不提供 `python -m ...` 入口；统一通过 QuantLab CLI 调用：
 
 ```bash
-# 新方式（推荐）
-python -m quantlab.strategy_lab.runner.run_single --config config.yaml
+# 包内入口
+python -m quantlab.cli --task single
 
-# 旧方式（兼容）
-python -m quantlab.strategy_lab.runners.run_single --config config.yaml
+# 根目录兼容入口
+python quantlab_cli.py --task single
 ```
+
+如需传入更多参数（例如策略类型/日期范围/自定义配置），请通过编程方式构造 `config` 字典或直接传入配置文件路径来实例化 Runner/Pipeline。
 
 ## 扩展指南
 

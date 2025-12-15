@@ -3,6 +3,7 @@
 """
 
 import pytest
+import os
 import json
 import tempfile
 from pathlib import Path
@@ -241,20 +242,25 @@ class TestRunMetadata:
     
     def test_get_hikyuu_store_version_path_not_exists(self):
         """测试 hikyuu store 路径不存在"""
-        with patch('pathlib.Path.exists', return_value=False):
-            version = RunMetadata._get_hikyuu_store_version()
-            assert version is None
+        with patch.dict(os.environ, {"HIKYUU_DATA_DIR": "dummy_store"}), patch(
+            "pathlib.Path.exists", return_value=False
+        ):
+            assert RunMetadata._get_hikyuu_store_version() is None
+
+    def test_get_hikyuu_store_version_env_not_set(self):
+        """测试未设置 HIKYUU_DATA_DIR 时返回 None"""
+        with patch.dict(os.environ, {}, clear=True):
+            assert RunMetadata._get_hikyuu_store_version() is None
     
     def test_get_hikyuu_store_version_success(self):
         """测试成功获取 hikyuu store 版本"""
         mock_stat = MagicMock()
         mock_stat.st_mtime = 1640995200  # 固定时间戳
         
-        with patch('pathlib.Path.exists', return_value=True), \
-             patch('pathlib.Path.stat', return_value=mock_stat):
-            
-            version = RunMetadata._get_hikyuu_store_version()
-            assert version == "mtime_1640995200"
+        with patch.dict(os.environ, {"HIKYUU_DATA_DIR": "dummy_store"}), patch(
+            "pathlib.Path.exists", return_value=True
+        ), patch("pathlib.Path.stat", return_value=mock_stat):
+            assert RunMetadata._get_hikyuu_store_version() == "mtime_1640995200"
     
     def test_find_qlib_store_meta_not_exists(self):
         """测试 qlib store 目录不存在"""

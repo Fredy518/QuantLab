@@ -29,7 +29,7 @@
 import os
 import hikyuu as hku
 
-os.environ["HIKYUU_DATA_DIR"] = r"E:/stock"
+os.environ["HIKYUU_DATA_DIR"] = r"/path/to/hikyuu/store"
 hku.load_hikyuu()  # 或 hku.init_hikyuu(...)
 
 # 两种写法都常见（取决于版本/入口）
@@ -45,4 +45,3 @@ sm = getattr(hku, "sm", None) or hku.StockManager.instance()
 ## 备注
 
 - 测试过程中出现 `Initialize/quit` 日志通常意味着某些测试或模块确实导入并初始化了 hikyuu；如果不希望在单元测试里看到该输出，需要进一步做“可选依赖的惰性导入”或将相关测试标记为 `integration` 并在默认 test run 中跳过。
-

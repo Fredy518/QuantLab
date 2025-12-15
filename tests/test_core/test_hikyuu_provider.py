@@ -1,7 +1,9 @@
 """
-Hikyuu 数据提供者集成测试
+Hikyuu 数据提供者测试
 
-测试 HikyuuProvider 的只读模式、数据访问和 DataFrame 转换功能。
+包含：
+- 单元测试：初始化参数/只读保护（不依赖真实 store）
+- 集成测试：数据访问（依赖本地 hikyuu store 配置）
 
 需求: 1.2, 1.3
 """
@@ -30,8 +32,17 @@ if HAS_HIKYUU:
     from quantlab.data.providers.hikyuu import HikyuuProvider
 
 
+def _get_configured_hikyuu_store_dir() -> Path:
+    store_dir = os.environ.get("HIKYUU_DATA_DIR")
+    if not store_dir:
+        pytest.skip("未设置环境变量 HIKYUU_DATA_DIR，跳过 hikyuu 集成测试")
+    store_path = Path(store_dir)
+    if not store_path.exists():
+        pytest.skip(f"HIKYUU_DATA_DIR 路径不存在: {store_path}")
+    return store_path
+
+
 @pytest.mark.skipif(not HAS_HIKYUU, reason="hikyuu not installed")
-@pytest.mark.integration
 class TestHikyuuProviderInitialization:
     """HikyuuProvider 初始化测试"""
     
@@ -44,23 +55,20 @@ class TestHikyuuProviderInitialization:
         # 这个测试验证导入成功
         assert HAS_HIKYUU
     
-    def test_hikyuu_provider_init_with_default_path(self):
-        """测试 HikyuuProvider 使用默认路径初始化"""
-        # 注意：此测试需要 E:/stock 存在
-        # 如果不存在，会抛出 FileNotFoundError
-        try:
-            provider = HikyuuProvider()
-            assert provider.store_path == Path("E:/stock")
-        except FileNotFoundError:
-            pytest.skip("E:/stock path does not exist")
+    def test_hikyuu_provider_init_requires_store_path_or_env(self):
+        """未提供 store_path 且未设置 HIKYUU_DATA_DIR 时应显式报错（避免隐式默认路径）。"""
+        with patch.dict(os.environ, {}, clear=True):
+            with pytest.raises(ValueError):
+                HikyuuProvider()
     
     def test_hikyuu_provider_init_with_custom_path(self):
         """测试 HikyuuProvider 使用自定义路径初始化"""
         # 创建临时目录用于测试
         import tempfile
         with tempfile.TemporaryDirectory() as tmpdir:
-            provider = HikyuuProvider(store_path=tmpdir)
-            assert provider.store_path == Path(tmpdir)
+            with patch("quantlab.data.providers.hikyuu._ensure_hikyuu_initialized"):
+                provider = HikyuuProvider(store_path=tmpdir)
+                assert provider.store_path == Path(tmpdir)
     
     def test_hikyuu_provider_init_nonexistent_path_raises_error(self):
         """测试 HikyuuProvider 初始化不存在的路径抛出错误"""
@@ -71,7 +79,9 @@ class TestHikyuuProviderInitialization:
         """测试 HikyuuProvider 初始化时调用 _ensure_readonly"""
         import tempfile
         with tempfile.TemporaryDirectory() as tmpdir:
-            with patch.object(HikyuuProvider, '_ensure_readonly') as mock_readonly:
+            with patch("quantlab.data.providers.hikyuu._ensure_hikyuu_initialized"), patch.object(
+                HikyuuProvider, "_ensure_readonly"
+            ) as mock_readonly:
                 provider = HikyuuProvider(store_path=tmpdir)
                 mock_readonly.assert_called_once()
 
@@ -84,14 +94,9 @@ class TestHikyuuProviderReadonly:
     @pytest.fixture
     def provider(self):
         """创建 HikyuuProvider 实例"""
-        import tempfile
-        tmpdir = tempfile.mkdtemp()
-        try:
-            provider = HikyuuProvider(store_path=tmpdir)
-            yield provider
-        finally:
-            import shutil
-            shutil.rmtree(tmpdir, ignore_errors=True)
+        store_path = _get_configured_hikyuu_store_dir()
+        provider = HikyuuProvider(store_path=str(store_path))
+        yield provider
     
     def test_ensure_readonly_checks_writable(self, provider):
         """测试 _ensure_readonly 检查目录是否可写"""
@@ -115,11 +120,9 @@ class TestHikyuuProviderGetCalendar:
     @pytest.fixture
     def provider(self):
         """创建 HikyuuProvider 实例"""
-        try:
-            provider = HikyuuProvider()
-            yield provider
-        except FileNotFoundError:
-            pytest.skip("E:/stock path does not exist")
+        store_path = _get_configured_hikyuu_store_dir()
+        provider = HikyuuProvider(store_path=str(store_path))
+        yield provider
     
     def test_get_calendar_invalid_date_range_raises_error(self, provider):
         """测试 get_calendar 无效的日期范围抛出错误"""
@@ -138,11 +141,9 @@ class TestHikyuuProviderGetKData:
     @pytest.fixture
     def provider(self):
         """创建 HikyuuProvider 实例"""
-        try:
-            provider = HikyuuProvider()
-            yield provider
-        except FileNotFoundError:
-            pytest.skip("E:/stock path does not exist")
+        store_path = _get_configured_hikyuu_store_dir()
+        provider = HikyuuProvider(store_path=str(store_path))
+        yield provider
     
     def test_get_kdata_empty_symbol_raises_error(self, provider):
         """测试 get_kdata 空 symbol 抛出错误"""
@@ -179,11 +180,9 @@ class TestHikyuuProviderGetIndicator:
     @pytest.fixture
     def provider(self):
         """创建 HikyuuProvider 实例"""
-        try:
-            provider = HikyuuProvider()
-            yield provider
-        except FileNotFoundError:
-            pytest.skip("E:/stock path does not exist")
+        store_path = _get_configured_hikyuu_store_dir()
+        provider = HikyuuProvider(store_path=str(store_path))
+        yield provider
     
     def test_get_indicator_empty_symbol_raises_error(self, provider):
         """测试 get_indicator 空 symbol 抛出错误"""
@@ -204,11 +203,9 @@ class TestHikyuuProviderGetBarsAsDataFrame:
     @pytest.fixture
     def provider(self):
         """创建 HikyuuProvider 实例"""
-        try:
-            provider = HikyuuProvider()
-            yield provider
-        except FileNotFoundError:
-            pytest.skip("E:/stock path does not exist")
+        store_path = _get_configured_hikyuu_store_dir()
+        provider = HikyuuProvider(store_path=str(store_path))
+        yield provider
     
     def test_get_bars_as_dataframe_returns_dataframe(self, provider):
         """测试 get_bars_as_dataframe 返回 DataFrame"""
@@ -286,11 +283,9 @@ class TestHikyuuProviderEdgeCases:
     @pytest.fixture
     def provider(self):
         """创建 HikyuuProvider 实例"""
-        try:
-            provider = HikyuuProvider()
-            yield provider
-        except FileNotFoundError:
-            pytest.skip("E:/stock path does not exist")
+        store_path = _get_configured_hikyuu_store_dir()
+        provider = HikyuuProvider(store_path=str(store_path))
+        yield provider
     
     def test_get_bars_as_dataframe_empty_symbols_raises_error(self, provider):
         """测试 get_bars_as_dataframe 空 symbols 列表抛出错误"""

@@ -205,7 +205,7 @@ meta = RunMetadata.create(
     project_name="my_project",
     config=config,
     price_source="mixed",
-    price_source_note="研究特征来自 alphadb（2023-12-01 快照），回测行情来自 hikyuu store（E:/stock）"
+    price_source_note="研究特征来自 alphadb（2023-12-01 快照），回测行情来自 hikyuu store（由 HIKYUU_DATA_DIR 指定）"
 )
 ```
 

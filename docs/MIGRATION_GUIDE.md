@@ -347,7 +347,7 @@ echo "✅ 迁移完成"
 **旧代码**：
 
 ```python
-from src.data_infra.connection import get_connection
+from data_infra.connection import get_connection  # 旧版本接口（已移除）
 
 # 硬编码配置
 config = {
@@ -363,11 +363,12 @@ conn = get_connection(config)
 **新代码**：
 
 ```python
-from src.data_infra.connection import get_connection
+from data_infra.connection import get_connection_manager
 
 # 从环境变量读取
-# 无需传递 config，自动从 ALPHADB_URL 读取
-conn = get_connection()
+manager = get_connection_manager()  # 自动从 ALPHADB_URL / 分离环境变量读取
+with manager.get_connection() as conn:
+    ...
 ```
 
 ### 步骤 7：测试迁移

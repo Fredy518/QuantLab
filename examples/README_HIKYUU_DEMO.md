@@ -57,7 +57,7 @@ pip install pandas jupyter
 **方式 1：环境变量（推荐）**
 ```bash
 # Windows
-set HIKYUU_DATA_DIR=E:/stock
+set HIKYUU_DATA_DIR=PATH_TO_HIKYUU_STORE
 
 # Linux/Mac
 export HIKYUU_DATA_DIR=/path/to/hikyuu/store
@@ -67,14 +67,12 @@ export HIKYUU_DATA_DIR=/path/to/hikyuu/store
 ```python
 from quantlab.data.providers import HikyuuProvider
 
-provider = HikyuuProvider(store_path="E:/stock")
+provider = HikyuuProvider(store_path="/path/to/hikyuu/store")
 ```
 
-**方式 3：使用默认路径**
-```python
-# 默认使用 E:/stock
-provider = HikyuuProvider()
-```
+**注意：不提供默认路径**
+
+为避免误配置，若未传入 `store_path` 且未设置 `HIKYUU_DATA_DIR`，`HikyuuProvider()` 会抛出 `ValueError`。
 
 ### 3. 确保 hikyuu store 中有数据
 

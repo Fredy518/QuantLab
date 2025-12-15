@@ -349,13 +349,12 @@ class RunMetadata:
             hikyuu store 版本字符串，获取失败时返回 None
         """
         try:
-            # 优先级：环境变量 > 默认路径
-            hikyuu_store_path = os.environ.get(
-                "HIKYUU_DATA_DIR",
-                "E:/stock"
-            )
-            
-            hikyuu_store_path = Path(hikyuu_store_path)
+            hikyuu_store_path_str = os.environ.get("HIKYUU_DATA_DIR")
+            if not hikyuu_store_path_str:
+                logger.debug("HIKYUU_DATA_DIR 未设置，跳过 hikyuu store 版本信息采集")
+                return None
+
+            hikyuu_store_path = Path(hikyuu_store_path_str)
             
             if not hikyuu_store_path.exists():
                 logger.warning(f"hikyuu store 路径不存在: {hikyuu_store_path}")

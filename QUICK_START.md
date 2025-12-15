@@ -9,12 +9,15 @@
 ### 1.1 复制项目模板
 
 ```bash
-# 进入研究工作区
-cd research/papers
+# PowerShell（Windows）
+Set-Location research/papers
+Copy-Item -Recurse -Force ../_template my_first_strategy
+Set-Location my_first_strategy
 
-# 复制模板
-cp -r ../_template my_first_strategy
-cd my_first_strategy
+# Bash（Linux/macOS/Git Bash）
+# cd research/papers
+# cp -r ../_template my_first_strategy
+# cd my_first_strategy
 ```
 
 ### 1.2 查看项目结构
@@ -45,13 +48,17 @@ python src/strategy.py
 
 **预期输出**：
 ```
-✅ 运行完成，结果保存到：outputs/research/my_first_strategy/20250114_120000/
+会在 `outputs/research/my_first_strategy/<run_id>/` 下生成 `run_meta.json`（以及可选的结果文件）。
 ```
 
 ### 2.2 查看元数据
 
 ```bash
-cat outputs/research/my_first_strategy/20250114_120000/run_meta.json
+# Bash
+cat outputs/research/my_first_strategy/<run_id>/run_meta.json
+
+# PowerShell
+Get-Content outputs/research/my_first_strategy/<run_id>/run_meta.json
 ```
 
 **输出内容**：
@@ -76,6 +83,7 @@ cat outputs/research/my_first_strategy/20250114_120000/run_meta.json
 
 ```python
 import pandas as pd
+from datetime import datetime
 from quantlab.core.run_metadata import RunMetadata
 from quantlab.core.paths import PathManager
 from quantlab.data.providers import PostgresRawProvider
@@ -86,17 +94,21 @@ def my_strategy():
     
     # 1. 加载数据
     provider = PostgresRawProvider()
-    bars = provider.get_bars(['000300.SH'], '2015-01-01', '2020-12-31')
+    bars = provider.get_bars(
+        symbols=['000300.SH'],
+        start_date=datetime(2015, 1, 1),
+        end_date=datetime(2020, 12, 31),
+    )
     
     # 2. 计算因子
-    bars['momentum'] = bars.groupby(level='symbol')['close'].pct_change(20)
+    bars['momentum'] = bars.groupby(level='ts_code')['close'].pct_change(20)
     
     # 3. 评估因子
     factor = bars['momentum']
-    returns = bars.groupby(level='symbol')['close'].pct_change(5)
+    returns = bars.groupby(level='ts_code')['close'].pct_change(5)
     
     report = evaluate_factor(factor, returns)
-    print(f"IC: {report.ic_mean:.3f}, IR: {report.ir:.3f}")
+    print(f"IC: {report.ic_mean:.3f}, ICIR: {report.icir:.3f}")
     
     # 4. 保存元数据
     meta = RunMetadata.create(
@@ -127,19 +139,20 @@ python src/strategy.py
 ### 任务 1：加载数据
 
 ```python
+from datetime import datetime
 from quantlab.data.providers import PostgresRawProvider
 
 # 从 alphadb 直接加载（研究模式，推荐用于快速试错）
 provider = PostgresRawProvider()
 bars = provider.get_bars(
     symbols=['000300.SH'],
-    start_date='2015-01-01',
-    end_date='2020-12-31'
+    start_date=datetime(2015, 1, 1),
+    end_date=datetime(2020, 12, 31),
 )
 print(bars)
 ```
 
-### 任务 2：使用 Feature Store（推荐用于生产）
+### 任务 2：使用 Feature Store（推荐用于稳定复现）
 
 ```python
 from quantlab.data.loader import FeatureLoader
@@ -166,25 +179,32 @@ report = evaluate_factor(
 )
 
 print(f"IC: {report.ic_mean:.3f}")
-print(f"IR: {report.ir:.3f}")
+print(f"ICIR: {report.icir:.3f}")
 print(f"分层收益:\n{report.layered_returns}")
 ```
 
 ### 任务 4：运行回测
 
 ```python
+from datetime import datetime
 from quantlab.engines.backtest import HikyuuBacktestEngine
 from quantlab.eval import evaluate_strategy
+import pandas as pd
+import numpy as np
 
 # 初始化引擎
 engine = HikyuuBacktestEngine()
 
-# 运行回测（需要实现 strategy 对象）
+# 运行回测（推荐：注入 price_data 以避免依赖外部数据源）
+dates = pd.date_range("2015-01-01", "2020-12-31", freq="B")
+price_data = pd.DataFrame({"close": np.linspace(100, 200, len(dates))}, index=dates)
+
 result = engine.run(
     strategy=my_strategy,
-    start_date='2015-01-01',
-    end_date='2020-12-31',
-    initial_capital=1_000_000
+    start_date=datetime(2015, 1, 1),
+    end_date=datetime(2020, 12, 31),
+    initial_capital=1_000_000,
+    price_data=price_data,
 )
 
 # 评估策略
@@ -194,7 +214,7 @@ print(f"Max DD: {report.max_drawdown:.1%}")
 print(f"年化收益: {report.annual_return:.1%}")
 
 # 保存结果
-result.save("outputs/research/my_first_strategy/20250114_120000/")
+result.save("outputs/research/my_first_strategy/<run_id>/")
 ```
 
 ### 任务 5：Notebook 探索
@@ -208,16 +228,21 @@ setup_import_path()
 
 from quantlab.data.providers import PostgresRawProvider
 import pandas as pd
+from datetime import datetime
 
 # 第二个 cell：加载数据
 provider = PostgresRawProvider()
-bars = provider.get_bars(['000300.SH'], '2015-01-01', '2020-12-31')
+bars = provider.get_bars(
+    symbols=['000300.SH'],
+    start_date=datetime(2015, 1, 1),
+    end_date=datetime(2020, 12, 31),
+)
 
 # 第三个 cell：探索
-bars.groupby(level='date')['close'].mean().plot()
+bars.groupby(level='trade_date')['close'].mean().plot()
 
 # 第四个 cell：计算因子
-bars['momentum'] = bars.groupby(level='symbol')['close'].pct_change(20)
+bars['momentum'] = bars.groupby(level='ts_code')['close'].pct_change(20)
 print(bars[['close', 'momentum']].describe())
 ```
 
@@ -276,7 +301,12 @@ meta.save("outputs/my_project/20250114_120000/")
 from quantlab.data.providers import PostgresRawProvider
 
 provider = PostgresRawProvider()
-bars = provider.get_bars(['000300.SH'], '2015-01-01', '2020-12-31')
+from datetime import datetime
+bars = provider.get_bars(
+    symbols=['000300.SH'],
+    start_date=datetime(2015, 1, 1),
+    end_date=datetime(2020, 12, 31),
+)
 
 # 方式 2：从 Feature Store（推荐，快速且稳定）
 from quantlab.data.loader import FeatureLoader

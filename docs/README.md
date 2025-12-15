@@ -13,6 +13,7 @@
 | **迁移旧代码** | [MIGRATION_GUIDE.md](./MIGRATION_GUIDE.md) |
 | **理解数据基础设施** | [data_infra/README.md](./data_infra/README.md) |
 | **使用 strategy_lab（可选）** | [strategy_lab/README.md](./strategy_lab/README.md) |
+| **查看实验模块文档（可选）** | [experiments/README.md](./experiments/README.md) |
 
 ---
 
@@ -52,6 +53,7 @@
 - **[strategy_lab/](./strategy_lab/)** - 旧 7 层框架（保留为可选）
   - 仍然可用，但不再是必经主路
   - 详见 [strategy_lab/README.md](./strategy_lab/README.md)
+  - 实验模块文档见 [experiments/README.md](./experiments/README.md)
 
 ### 📊 参考与报告
 
@@ -104,6 +106,7 @@
 ### 参考资料
 - 📂 `audits/` - 代码审计（历史参考）
 - 📂 `indicators/` - 指标研究（历史参考）
+- 📂 `experiments/` - 实验模块说明（可选）
 
 ### 已归档（不再推荐）
 - ❌ `alphas_design.md` - 阶段性设计文档

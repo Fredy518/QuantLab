@@ -59,7 +59,7 @@ class TestHikyuuBacktestEngineInitialization:
     
     def test_engine_initialization_with_store_path(self):
         """测试使用 store_path 初始化引擎"""
-        store_path = "E:/stock"
+        store_path = "dummy_hikyuu_store"
         engine = HikyuuBacktestEngine(store_path=store_path)
         
         assert engine is not None
@@ -77,11 +77,11 @@ class TestHikyuuBacktestEngineInitialization:
         
         验证: R2-AC1 - 在 __init__() 中添加警告日志
         """
-        engine = HikyuuBacktestEngine(store_path="E:/stock")
+        engine = HikyuuBacktestEngine(store_path="dummy_hikyuu_store")
         
         # 验证引擎初始化成功
         assert engine is not None
-        assert engine.store_path == "E:/stock"
+        assert engine.store_path == "dummy_hikyuu_store"
 
 
 class TestHikyuuBacktestEngineRun:
@@ -90,7 +90,7 @@ class TestHikyuuBacktestEngineRun:
     @pytest.fixture
     def engine(self):
         """创建 HikyuuBacktestEngine 实例"""
-        return HikyuuBacktestEngine(store_path="E:/stock")
+        return HikyuuBacktestEngine(store_path="dummy_hikyuu_store")
 
     def test_run_requires_price_data_or_ts_code(self, engine):
         strategy = _Strategy(

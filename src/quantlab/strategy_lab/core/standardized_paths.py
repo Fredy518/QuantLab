@@ -13,7 +13,7 @@ Requirements: 2.1, 2.3, 2.4
 
 from pathlib import Path
 
-from .project_root import PROJECT_ROOT
+from quantlab.core.paths import PathManager
 
 
 class StandardizedPathResolver:
@@ -23,7 +23,7 @@ class StandardizedPathResolver:
     QuantLab 以 `data/feature_store/` 为准，不再支持旧路径兼容。
     """
     
-    NEW_PATH: Path = PROJECT_ROOT / "data" / "feature_store" / "standardized"
+    NEW_PATH: Path = PathManager.STANDARDIZED_DATA
     
     @classmethod
     def get_path(cls) -> Path:

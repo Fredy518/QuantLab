@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from typing import Union, Optional, Dict, Any
 
 
-from .project_root import PROJECT_ROOT
+from quantlab.core.paths import PathManager
 
 
 class OutputType(Enum):
@@ -51,12 +51,12 @@ class OutputPathResolver:
         'models'
     """
     
-    OUTPUTS_BASE = PROJECT_ROOT / "outputs"
+    OUTPUTS_BASE = PathManager.OUTPUTS_DIR
     
     _TYPE_PATHS: Dict[OutputType, Path] = {
-        OutputType.EXPERIMENTS: OUTPUTS_BASE / "experiments",
-        OutputType.MODELS: OUTPUTS_BASE / "models",
-        OutputType.TESTS: OUTPUTS_BASE / "tests",
+        OutputType.EXPERIMENTS: PathManager.EXPERIMENTS_OUTPUTS,
+        OutputType.MODELS: PathManager.MODELS_OUTPUTS,
+        OutputType.TESTS: PathManager.OUTPUTS_DIR / "tests",
     }
     
     @classmethod

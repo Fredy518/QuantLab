@@ -79,21 +79,16 @@ class FactorCombinationPipeline(BasePipeline):
 
 ## 使用方式
 
-### 方式一：命令行
+### 方式一：命令行（统一 CLI）
 
 ```bash
-# 使用默认配置
-python -m quantlab.strategy_lab.runner.run_factor_combination
+python -m quantlab.cli --task factor-combo
 
-# 指定配置文件
-python -m quantlab.strategy_lab.runner.run_factor_combination --config src/quantlab/strategy_lab/configs/factor_combination/config.yaml
-
-# 指定日期范围
-python -m quantlab.strategy_lab.runner.run_factor_combination --start 2020-01-01 --end 2023-12-31
-
-# 详细输出
-python -m quantlab.strategy_lab.runner.run_factor_combination -v
+# 可选：覆盖输出目录（不影响算法参数）
+python -m quantlab.cli --task factor-combo --output-dir outputs/experiments
 ```
+
+如需指定日期范围/训练参数等，请使用下方的 “Pipeline 类 / 配置文件” 方式，通过 `config` 传参。
 
 ### 方式二：Pipeline 类
 
@@ -148,7 +143,7 @@ else:
 from quantlab.strategy_lab.experiment import FactorCombinationPipeline
 
 # 使用 YAML 配置文件
-pipeline = FactorCombinationPipeline('src/quantlab/strategy_lab/configs/factor_combination/config.yaml')
+pipeline = FactorCombinationPipeline('configs/strategy/factor_combination/config.yaml')
 result = pipeline.run()
 ```
 
@@ -163,7 +158,7 @@ result = runner.run()
 
 ## 配置说明
 
-配置文件位于 `src/quantlab/strategy_lab/configs/factor_combination/config.yaml`：
+配置文件位于 `configs/strategy/factor_combination/config.yaml`：
 
 ```yaml
 # 因子组合配置
@@ -243,7 +238,7 @@ output_dir: outputs/experiments/factor_combination
 ```python
 from quantlab.strategy_lab.experiment.factor_combination import ConfigLoader
 
-loader = ConfigLoader('src/quantlab/strategy_lab/configs/factor_combination/config.yaml')
+loader = ConfigLoader('configs/strategy/factor_combination/config.yaml')
 config = loader.load()
 
 # 验证因子列存在性
