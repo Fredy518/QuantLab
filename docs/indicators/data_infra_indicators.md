@@ -17,9 +17,9 @@
   - 典型表：`index_dailybasic`、`stock_factor_pro`、`index_factor_pro`、`stock_moneyflow`、`stock_margin`、`option_daily`、`index_swmember` 等
 - **数据频率设计**  
   - 绝大部分 Fetcher 以 **日频** 为原始输出（`output_subdir = "daily"`），统一写入：
-    - `outputs/data/daily/<name>.csv`
+    - `data/feature_store/daily/<name>.csv`
   - 少数慢变量 / 截面快照保持 **月度层**：
-    - `outputs/data/monthly/valuation.csv`, `margin.csv`, `index_roe.csv`, `index_peg.csv` 等
+    - `data/feature_store/monthly/valuation.csv`, `margin.csv`, `index_roe.csv`, `index_peg.csv` 等
   - 周度 / 月度视图在研究层中通过重采样或 standardized 脚本派生，不再由 Fetcher 直接输出。
 - **命名与分类**  
   - Fetcher 名称 = 文件名/类名 = 输出文件名（例如 `ValuationFetcher → valuation.csv`）  
@@ -31,7 +31,7 @@
 
 > 下文每个 Fetcher 都会详细展开。这里只给一个导航表，方便整体把握。
 
-| 类别 | Fetcher 名称 | 输出文件（outputs/data） | 主要数据表 |
+| 类别 | Fetcher 名称 | 输出文件（data/feature_store） | 主要数据表 |
 |------|--------------|--------------------------|------------|
 | 估值 / 基本面 | `ValuationFetcher` | `monthly/valuation.csv` | `tushare.index_dailybasic`, `akshare.macro_bond_rate` |
 |  | `IndexFundamentalFetcher` | `daily/index_fundamental.csv` | `tushare.index_weight`, `tushare.stock_dailybasic` |

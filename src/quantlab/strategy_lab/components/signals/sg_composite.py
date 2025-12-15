@@ -4,13 +4,10 @@
 支持多个信号的 AND/OR 组合，实现多指标联合择时
 """
 
-import sys
 from pathlib import Path
 from typing import Optional, List, Dict, Any
 import pandas as pd
 import numpy as np
-
-sys.path.insert(0, str(Path(__file__).parent.parent.parent.parent))
 
 try:
     from hikyuu import SignalBase, Datetime

@@ -64,6 +64,8 @@ ipython_config.py
 
 # Environment
 .env
+.env.local
+.env.*.local
 .venv
 env/
 venv/
@@ -85,19 +87,15 @@ Thumbs.db
 # ========================================
 # Project-specific: Data files
 # ========================================
-# 数据文件不应进入版本控制
-data/daily/*.csv
-data/weekly/*.csv
-data/monthly/*.csv
-data/standardized/weekly/*.csv
-data/standardized/monthly/*.csv
+# 数据产品不应进入版本控制（以 data/feature_store/ 为准）
+data/**
 
-# 保留目录结构但忽略内容
-!data/daily/.gitkeep
-!data/weekly/.gitkeep
-!data/monthly/.gitkeep
-!data/standardized/weekly/.gitkeep
-!data/standardized/monthly/.gitkeep
+# 保留少量结构/文档文件
+!data/README.md
+!data/schema.yaml
+!data/_meta/
+data/_meta/**
+!data/_meta/README.md
 
 # AutoGluon models (very large)
 # Root level AutogluonModels (legacy)

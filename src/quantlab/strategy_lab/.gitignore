@@ -143,6 +143,7 @@ dmypy.json
 
 # ML Model files (can be very large)
 AutogluonModels/
+**/AutogluonModels/
 *.pkl
 *.joblib
 *.model
@@ -169,16 +170,11 @@ tmp/
 ehthumbs.db
 Thumbs.db
 
-# Jupyter notebooks (optional - comment out if you want to track them)
-*.ipynb
-
-# Data files (uncomment if you want to ignore data files)
-# *.csv
+# Data artifacts (avoid committing generated tabular dumps under this subtree)
+*.csv
 # *.parquet
 # *.feather
 # *.pkl
-# data/
-# datasets/
 
 # Cache files
 .cache/

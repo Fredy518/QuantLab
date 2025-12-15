@@ -59,7 +59,7 @@ def check_dependencies():
 
 # ============ 数据加载 ============
 
-def load_signal_data(signal_dir: str = 'strategy_lab_hky/signal_service/signals') -> pd.DataFrame:
+def load_signal_data(signal_dir: str = 'outputs/signal_service/signals') -> pd.DataFrame:
     """加载信号数据"""
     signal_path = Path(signal_dir)
     
@@ -493,7 +493,7 @@ def render_settings_page():
     
     data_dir = st.text_input('指标数据目录', 'standardized')
     results_dir = st.text_input('回测结果目录', 'outputs/validation')
-    signal_dir = st.text_input('信号输出目录', 'strategy_lab_hky/signal_service/signals')
+    signal_dir = st.text_input('信号输出目录', 'outputs/signal_service/signals')
     
     st.markdown('---')
     

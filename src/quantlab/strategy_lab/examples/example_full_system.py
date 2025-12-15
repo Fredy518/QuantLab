@@ -126,7 +126,7 @@ def example_4_strategy_portfolio():
     # 创建多个策略
     def create_erp_strategy():
         signal = SG_Indicator(
-            indicator_file='data/monthly/valuation.csv',
+            indicator_file='data/feature_store/monthly/valuation.csv',
             column='HS300_ERP_ZScore',
             buy_threshold=0.5,
             sell_threshold=-0.5,
@@ -136,7 +136,7 @@ def example_4_strategy_portfolio():
     
     def create_ma50_strategy():
         signal = SG_Indicator(
-            indicator_file='data/daily/market_breadth.csv',
+            indicator_file='data/feature_store/daily/market_breadth.csv',
             column='above_ma50_ratio',
             buy_threshold=0.3,
             sell_threshold=0.7,
@@ -265,4 +265,3 @@ def main():
 
 if __name__ == '__main__':
     main()
-

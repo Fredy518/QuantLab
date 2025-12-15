@@ -12,14 +12,11 @@ the existing TimingStrategy backtest framework.
 (trade_date: Timestamp, index_id: str)，否则回测时会踩索引 bug
 """
 
-import sys
 from pathlib import Path
 from typing import Optional, Union
 import pandas as pd
 import numpy as np
 import logging
-
-sys.path.insert(0, str(Path(__file__).parent.parent.parent.parent))
 
 try:
     from hikyuu import SignalBase, Datetime

@@ -8,13 +8,10 @@ hikyuu MoneyManager 组件：
 - 控制仓位比例
 """
 
-import sys
 from pathlib import Path
 from typing import Optional
 import pandas as pd
 import numpy as np
-
-sys.path.insert(0, str(Path(__file__).parent.parent.parent.parent))
 
 try:
     from hikyuu import MoneyManagerBase, Datetime, KData
@@ -588,7 +585,7 @@ def MM_MultiThreshold(
     -------
     >>> # PCR 策略：标准配置示例
     >>> mm = MM_MultiThreshold(
-    ...     indicator_file='data/weekly/pcr_weekly.csv',
+    ...     indicator_file='data/feature_store/weekly/pcr_weekly.csv',
     ...     column='PCR_OI_ZScore',
     ...     thresholds=[1.5, 0.5, -0.5],
     ...     positions=[0.8, 0.6, 0.4, 0.3],
@@ -609,7 +606,7 @@ def MM_MultiThreshold(
 
 
 def MM_ERP(
-    indicator_file: str = 'data/monthly/valuation.csv',
+    indicator_file: str = 'data/feature_store/monthly/valuation.csv',
     column: str = 'HS300_ERP',
     min_position: float = 0.0,
     max_position: float = 1.0,
@@ -650,4 +647,3 @@ def MM_ERP(
         signal_type='momentum',
         name='MM_ERP'
     )
-

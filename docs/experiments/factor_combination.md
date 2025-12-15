@@ -26,7 +26,7 @@ Factor Combination（因子组合）是一个灵活的因子组合实验框架�
 ### 模块位置
 
 ```
-strategy_lab_hky/
+src/quantlab/strategy_lab/
 └── experiment/
     └── factor_combination/
         ├── __init__.py
@@ -66,7 +66,7 @@ strategy_lab_hky/
 `FactorCombinationPipeline` 继承自 `BasePipeline`，遵循统一的实验管道接口：
 
 ```python
-from strategy_lab_hky.experiment import BasePipeline, PipelineResult
+from quantlab.strategy_lab.experiment import BasePipeline, PipelineResult
 
 class FactorCombinationPipeline(BasePipeline):
     PIPELINE_TYPE = "factor_combination"
@@ -83,22 +83,22 @@ class FactorCombinationPipeline(BasePipeline):
 
 ```bash
 # 使用默认配置
-python -m strategy_lab_hky.runner.run_factor_combination
+python -m quantlab.strategy_lab.runner.run_factor_combination
 
 # 指定配置文件
-python -m strategy_lab_hky.runner.run_factor_combination --config configs/factor_combination/config.yaml
+python -m quantlab.strategy_lab.runner.run_factor_combination --config src/quantlab/strategy_lab/configs/factor_combination/config.yaml
 
 # 指定日期范围
-python -m strategy_lab_hky.runner.run_factor_combination --start 2020-01-01 --end 2023-12-31
+python -m quantlab.strategy_lab.runner.run_factor_combination --start 2020-01-01 --end 2023-12-31
 
 # 详细输出
-python -m strategy_lab_hky.runner.run_factor_combination -v
+python -m quantlab.strategy_lab.runner.run_factor_combination -v
 ```
 
 ### 方式二：Pipeline 类
 
 ```python
-from strategy_lab_hky.experiment import FactorCombinationPipeline
+from quantlab.strategy_lab.experiment import FactorCombinationPipeline
 
 # 使用配置字典
 config = {
@@ -145,17 +145,17 @@ else:
 ### 方式三：使用配置文件
 
 ```python
-from strategy_lab_hky.experiment import FactorCombinationPipeline
+from quantlab.strategy_lab.experiment import FactorCombinationPipeline
 
 # 使用 YAML 配置文件
-pipeline = FactorCombinationPipeline('configs/factor_combination/config.yaml')
+pipeline = FactorCombinationPipeline('src/quantlab/strategy_lab/configs/factor_combination/config.yaml')
 result = pipeline.run()
 ```
 
 ### 方式四：Runner 工厂
 
 ```python
-from strategy_lab_hky.runner import RunnerFactory
+from quantlab.strategy_lab.runner import RunnerFactory
 
 runner = RunnerFactory.create_runner('factor_combination', config)
 result = runner.run()
@@ -163,7 +163,7 @@ result = runner.run()
 
 ## 配置说明
 
-配置文件位于 `configs/factor_combination/config.yaml`：
+配置文件位于 `src/quantlab/strategy_lab/configs/factor_combination/config.yaml`：
 
 ```yaml
 # 因子组合配置
@@ -241,9 +241,9 @@ output_dir: outputs/experiments/factor_combination
 配置加载和验证：
 
 ```python
-from strategy_lab_hky.experiment.factor_combination import ConfigLoader
+from quantlab.strategy_lab.experiment.factor_combination import ConfigLoader
 
-loader = ConfigLoader('configs/factor_combination/config.yaml')
+loader = ConfigLoader('src/quantlab/strategy_lab/configs/factor_combination/config.yaml')
 config = loader.load()
 
 # 验证因子列存在性
@@ -255,7 +255,7 @@ validated_config = loader.validate_columns(config, available_columns)
 扩展模型训练器，支持多种模型类型：
 
 ```python
-from strategy_lab_hky.experiment.factor_combination import ExtendedModelTrainer
+from quantlab.strategy_lab.experiment.factor_combination import ExtendedModelTrainer
 
 trainer = ExtendedModelTrainer(
     config={
@@ -281,7 +281,7 @@ feature_importance = trainer.get_feature_importance(model)
 IC/IR 评估器：
 
 ```python
-from strategy_lab_hky.experiment.factor_combination import ICEvaluator
+from quantlab.strategy_lab.experiment.factor_combination import ICEvaluator
 
 evaluator = ICEvaluator(
     rolling_window=20,
@@ -312,7 +312,7 @@ effective_factors = evaluator.filter_effective_factors(ic_stats_dict)
 分层回测器：
 
 ```python
-from strategy_lab_hky.experiment.factor_combination import LayeredBacktester
+from quantlab.strategy_lab.experiment.factor_combination import LayeredBacktester
 
 backtester = LayeredBacktester(
     n_groups=5,
@@ -331,7 +331,7 @@ print(f"Long-Short Return: {result.long_short_return.sum():.4f}")
 R² 加权集成构建器：
 
 ```python
-from strategy_lab_hky.experiment.factor_combination import EnsembleBuilder
+from quantlab.strategy_lab.experiment.factor_combination import EnsembleBuilder
 
 builder = EnsembleBuilder()
 
@@ -409,7 +409,7 @@ class ExtendedModelTrainer(ModelTrainer):
     
     def _create_model(self, task_type='regression'):
         if self.model_type == 'xgboost':
-            from strategy_lab_hky.model import XGBRegressorModel
+            from quantlab.strategy_lab.model import XGBRegressorModel
             return XGBRegressorModel(**self._filter_hyperparams())
         ...
 ```
@@ -535,10 +535,10 @@ class EnsembleResult:
 
 ```bash
 # 运行所有 factor_combination 测试
-pytest strategy_lab_hky/tests/test_experiment/test_factor_combination/ -v
+pytest src/quantlab/strategy_lab/tests/test_experiment/test_factor_combination/ -v
 
 # 运行特定测试
-pytest strategy_lab_hky/tests/test_experiment/test_factor_combination/test_pipeline.py -v
+pytest src/quantlab/strategy_lab/tests/test_experiment/test_factor_combination/test_pipeline.py -v
 ```
 
 ## 注意事项

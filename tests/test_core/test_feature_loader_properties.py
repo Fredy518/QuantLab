@@ -26,7 +26,7 @@ class TestFeatureLoaderPropertyBased:
         
         验证：FeatureLoader 的加载操作是幂等的
         """
-        loader = FeatureLoader(frequency="daily", use_legacy_layout=True)
+        loader = FeatureLoader(frequency="daily")
         features = loader.list_available_features()
         
         if features:
@@ -49,7 +49,7 @@ class TestFeatureLoaderPropertyBased:
         
         验证：load_multiple 正确合并了所有特征的列
         """
-        loader = FeatureLoader(frequency="daily", use_legacy_layout=True)
+        loader = FeatureLoader(frequency="daily")
         features = loader.list_available_features()
         
         if len(features) >= 2:
@@ -72,7 +72,7 @@ class TestFeatureLoaderPropertyBased:
         
         验证：load_multiple 的 inner join 正确处理了日期对齐
         """
-        loader = FeatureLoader(frequency="daily", use_legacy_layout=True)
+        loader = FeatureLoader(frequency="daily")
         features = loader.list_available_features()
         
         if len(features) >= 2:
@@ -94,7 +94,7 @@ class TestFeatureLoaderPropertyBased:
         
         验证：load_multiple 的 outer join 正确处理了日期对齐
         """
-        loader = FeatureLoader(frequency="daily", use_legacy_layout=True)
+        loader = FeatureLoader(frequency="daily")
         features = loader.list_available_features()
         
         if len(features) >= 2:
@@ -116,7 +116,7 @@ class TestFeatureLoaderPropertyBased:
         
         验证：特征数据的数值类型在加载过程中被正确保留
         """
-        loader = FeatureLoader(frequency="daily", use_legacy_layout=True)
+        loader = FeatureLoader(frequency="daily")
         features = loader.list_available_features()
         
         if features:
@@ -133,7 +133,7 @@ class TestFeatureLoaderPropertyBased:
         
         验证：特征的日期索引是按时间顺序排列的
         """
-        loader = FeatureLoader(frequency="daily", use_legacy_layout=True)
+        loader = FeatureLoader(frequency="daily")
         features = loader.list_available_features()
         
         if features:
@@ -149,7 +149,7 @@ class TestFeatureLoaderPropertyBased:
         
         验证：forward fill 不会增加 NaN 值（只会保留或减少）
         """
-        loader = FeatureLoader(frequency="daily", use_legacy_layout=True)
+        loader = FeatureLoader(frequency="daily")
         features = loader.list_available_features()
         
         if features:
@@ -174,7 +174,7 @@ class TestFeatureLoaderPropertyBased:
         
         验证：对齐过程中没有丢失列
         """
-        loader = FeatureLoader(frequency="daily", use_legacy_layout=True)
+        loader = FeatureLoader(frequency="daily")
         features = loader.list_available_features()
         
         if features:
@@ -197,7 +197,7 @@ class TestFeatureLoaderPropertyBased:
         
         验证：对齐后的数据索引与目标频率一致
         """
-        loader = FeatureLoader(frequency="daily", use_legacy_layout=True)
+        loader = FeatureLoader(frequency="daily")
         features = loader.list_available_features()
         
         if features:
@@ -208,7 +208,7 @@ class TestFeatureLoaderPropertyBased:
             )
             
             # 加载目标频率的参考数据
-            target_loader = FeatureLoader(frequency="daily", use_legacy_layout=True)
+            target_loader = FeatureLoader(frequency="daily")
             target_features = target_loader.list_available_features()
             
             if target_features:
@@ -233,7 +233,7 @@ class TestFeatureLoaderLookaheadPrevention:
         **Feature: feature-loader, Property 1: 多频率对齐无 lookahead**
         **Validates: Requirements R3-AC3**
         """
-        loader = FeatureLoader(frequency="daily", use_legacy_layout=True)
+        loader = FeatureLoader(frequency="daily")
         features = loader.list_available_features()
         
         if features:

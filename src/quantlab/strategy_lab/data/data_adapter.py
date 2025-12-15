@@ -8,17 +8,20 @@
 """
 
 import os
+import logging
 import pandas as pd
 import numpy as np
 from typing import Optional, List, Dict, Union
 from pathlib import Path
+
+logger = logging.getLogger(__name__)
 
 try:
     from hikyuu import Datetime, DatetimeList, PRICELIST, Indicator
     HAS_HIKYUU = True
 except ImportError:
     HAS_HIKYUU = False
-    print("Warning: hikyuu not installed. Some features will be unavailable.")
+    logger.warning("hikyuu not installed. Some features will be unavailable.")
 
 
 __all__ = [
@@ -171,8 +174,8 @@ def load_indicator_from_file(
                 # 尝试将现有索引转换为 DatetimeIndex
                 try:
                     df.index = pd.to_datetime(df.index)
-                except (ValueError, TypeError):
-                    pass  # 保持原索引，由 _parse_datetime 处理
+                except (ValueError, TypeError) as e:
+                    logger.debug(f"Failed to parse index as datetime, keeping original: {e}")
     else:
         raise ValueError(f"Unsupported file format: {ext}")
     
@@ -257,8 +260,8 @@ class IndicatorLoader:
                     else:
                         try:
                             df.index = pd.to_datetime(df.index)
-                        except (ValueError, TypeError):
-                            pass
+                        except (ValueError, TypeError) as e:
+                            logger.debug(f"Failed to parse index as datetime in load_df: {e}")
             else:
                 raise ValueError(f"Unsupported file format: {ext}")
             
@@ -309,8 +312,8 @@ class IndicatorLoader:
                 else:
                     try:
                         df.index = pd.to_datetime(df.index)
-                    except (ValueError, TypeError):
-                        pass
+                    except (ValueError, TypeError) as e:
+                        logger.debug(f"Failed to parse index as datetime in get_df: {e}")
         else:
             raise ValueError(f"Unsupported file format: {ext}")
         

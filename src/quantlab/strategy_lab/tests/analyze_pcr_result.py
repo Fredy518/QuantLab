@@ -7,7 +7,7 @@ import numpy as np
 from pathlib import Path
 
 # 读取数据
-data_file = Path('data/weekly/pcr_weekly.csv')
+data_file = Path('data/feature_store/weekly/pcr_weekly.csv')
 df = pd.read_csv(data_file, index_col=0, parse_dates=True)
 pcr = df['PCR_OI'].dropna()
 
@@ -54,4 +54,3 @@ print(f"     - 卖出阈值: {pcr.quantile(0.1):.2f} (10%分位数)")
 print(f"  3. 或者使用分位数阈值:")
 print(f"     - 买入阈值: {pcr.quantile(0.75):.2f} (75%分位数)")
 print(f"     - 卖出阈值: {pcr.quantile(0.25):.2f} (25%分位数)")
-

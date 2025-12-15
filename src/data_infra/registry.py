@@ -29,12 +29,12 @@ class DataRegistry:
     
     Examples
     --------
-    >>> registry = DataRegistry(data_dir="data")
-    >>> df = registry.get("valuation")  # 从 data/monthly/valuation.csv 加载
+    >>> registry = DataRegistry(data_dir="data/feature_store")
+    >>> df = registry.get("valuation")  # 从 data/feature_store/monthly/valuation.csv 加载
     >>> indicator = registry.get_indicator("HS300_PE_Percentile_10Y")
     
     >>> # 使用缓存
-    >>> registry = DataRegistry(data_dir="data", cache_enabled=True)
+    >>> registry = DataRegistry(data_dir="data/feature_store", cache_enabled=True)
     >>> df1 = registry.get("valuation")  # 第一次加载
     >>> df2 = registry.get("valuation")  # 从缓存返回
     """
@@ -133,7 +133,7 @@ class DataRegistry:
     
     def __init__(
         self,
-        data_dir: Union[str, Path] = "data",
+        data_dir: Union[str, Path] = "data/feature_store",
         cache_enabled: bool = True,
         cache_ttl_seconds: int = 3600,
     ):
@@ -158,7 +158,7 @@ class DataRegistry:
     
     @classmethod
     def get_instance(
-        cls, data_dir: Union[str, Path] = "data", **kwargs
+        cls, data_dir: Union[str, Path] = "data/feature_store", **kwargs
     ) -> "DataRegistry":
         """获取单例实例"""
         if cls._instance is None:
@@ -319,8 +319,8 @@ class DataRegistry:
             try:
                 df = self.get(ds)
                 indicators.extend(df.columns.tolist())
-            except Exception:
-                pass
+            except Exception as e:
+                self.logger.debug(f"Failed to load indicators from dataset '{ds}': {e}")
         
         return sorted(set(indicators))
     
@@ -411,8 +411,8 @@ class DataRegistry:
                 df = self.get(dataset)
                 for col in df.columns:
                     self._indicator_to_dataset[col] = dataset
-            except Exception:
-                pass
+            except Exception as e:
+                self.logger.debug(f"Failed to build indicator map for dataset '{dataset}': {e}")
     
     def _find_indicator_dataset(self, indicator_name: str) -> Optional[str]:
         """在所有数据集中搜索指标"""
@@ -424,13 +424,13 @@ class DataRegistry:
                     if self._indicator_to_dataset is not None:
                         self._indicator_to_dataset[indicator_name] = dataset
                     return dataset
-            except Exception:
-                pass
+            except Exception as e:
+                self.logger.debug(f"Failed to search for indicator '{indicator_name}' in dataset '{dataset}': {e}")
         
         return None
 
 
 # 便捷函数
-def get_registry(data_dir: Union[str, Path] = "data", **kwargs) -> DataRegistry:
+def get_registry(data_dir: Union[str, Path] = "data/feature_store", **kwargs) -> DataRegistry:
     """获取 DataRegistry 单例"""
     return DataRegistry.get_instance(data_dir, **kwargs)

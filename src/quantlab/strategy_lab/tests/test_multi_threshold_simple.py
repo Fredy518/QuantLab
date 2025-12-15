@@ -15,7 +15,7 @@ except Exception as e:
 
 try:
     import pandas as pd
-    df = pd.read_csv('data/weekly/pcr_weekly.csv', index_col=0, nrows=1)
+    df = pd.read_csv('data/feature_store/weekly/pcr_weekly.csv', index_col=0, nrows=1)
     print(f"✓ 数据文件读取成功，列: {list(df.columns)}")
 except Exception as e:
     print(f"✗ 数据文件读取失败: {e}")
@@ -23,7 +23,7 @@ except Exception as e:
 
 try:
     mm = MM_MultiThreshold(
-        indicator_file='data/weekly/pcr_weekly.csv',
+        indicator_file='data/feature_store/weekly/pcr_weekly.csv',
         column='PCR_OI',
         thresholds=[1.5, 1.0, 0.8],
         positions=[0.8, 0.6, 0.4, 0.3],
@@ -48,4 +48,3 @@ except Exception as e:
     sys.exit(1)
 
 print("\n所有测试通过！")
-

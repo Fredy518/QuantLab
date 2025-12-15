@@ -8,13 +8,10 @@ hikyuu Condition 组件：
 - 返回 False 时系统无效，忽略信号
 """
 
-import sys
 from pathlib import Path
 from typing import Optional, Dict, Any, Tuple
 import pandas as pd
 import numpy as np
-
-sys.path.insert(0, str(Path(__file__).parent.parent.parent.parent))
 
 try:
     from hikyuu import (
@@ -366,7 +363,7 @@ def CN_Range(
 
 
 def CN_MA50(
-    indicator_file: str = 'data/weekly/market_breadth.csv',
+    indicator_file: str = 'data/feature_store/weekly/market_breadth.csv',
     column: str = 'Above_MA50_Ratio',
     low_threshold: float = 0.15,
     high_threshold: float = 0.85
@@ -404,7 +401,7 @@ def CN_MA50(
 
 
 def CN_PCR(
-    indicator_file: str = 'data/weekly/pcr_weekly.csv',
+    indicator_file: str = 'data/feature_store/weekly/pcr_weekly.csv',
     column: str = 'PCR_OI',
     threshold: float = 1.0,
     direction: str = 'below'
@@ -439,7 +436,7 @@ def CN_PCR(
 
 
 def CN_Basis(
-    indicator_file: str = 'data/weekly/futures_basis.csv',
+    indicator_file: str = 'data/feature_store/weekly/futures_basis.csv',
     column: str = 'IC_Basis',
     threshold: float = 50.0,
     direction: str = 'above'
@@ -553,4 +550,3 @@ def CN_And(*conditions) -> CompositeCondition:
 def CN_Or(*conditions) -> CompositeCondition:
     """创建 OR 组合条件"""
     return CompositeCondition(list(conditions), logic='OR', name='CN_Or')
-

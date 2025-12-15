@@ -265,5 +265,5 @@ config = {
 
 - [运行元数据管理](../src/quantlab/core/run_metadata.py)
 - [路径管理](../src/quantlab/core/paths.py)
-- [需求文档 - R1 数据现实与分工](../requirements.md#requirement-1-数据现实与分工---三层数据观)
-- [需求文档 - R7 工作流与复现](../requirements.md#requirement-7-工作流与复现---批跑主路notebook-探索)
+- [需求文档 - R1 数据现实与分工](../.kiro/specs/quantlab-research-workspace/requirements.md#requirement-1-数据现实与分工---三层数据观)
+- [需求文档 - R7 工作流与复现](../.kiro/specs/quantlab-research-workspace/requirements.md#requirement-7-工作流与复现---批跑主路notebook-探索)

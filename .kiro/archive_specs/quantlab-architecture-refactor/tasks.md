@@ -69,7 +69,7 @@
     - Emit `DeprecationWarning` when using legacy path
     - _Requirements: 2.1, 2.3, 2.4_
 
-  - [x] 3.2 Migrate content from `standardized/` to `data/standardized/`
+  - [x] 3.2 Migrate content from `standardized/` to `data/feature_store/standardized/`
 
     - Copy all files preserving directory structure
     - Verify data integrity after migration

@@ -231,7 +231,7 @@ class OutputPathResolver:
 
 ### 2. StandardizedPathResolver (Phase 1)
 
-处理 `standardized/` → `data/standardized/` 迁移的兼容层。
+处理 `standardized/` → `data/feature_store/standardized/` 迁移的兼容层。
 
 ```python
 # strategy_lab_hky/core/standardized_paths.py

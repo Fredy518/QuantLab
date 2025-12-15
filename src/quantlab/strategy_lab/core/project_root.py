@@ -20,8 +20,8 @@ def get_project_root() -> Path:
     Get the project root directory.
     
     Detection strategy:
-    1. Current layout: From core/ go up 2 levels (strategy_lab_hky/core/ -> QuantLab/)
-    2. Phase 3 src layout: From core/ go up 4 levels (src/quantlab/strategy_lab/core/ -> QuantLab/)
+    1. Prefer markers: find pyproject.toml or .git by walking upward
+    2. Fallback: assume src layout (src/quantlab/strategy_lab/core/ -> QuantLab/)
     
     The root is identified by the presence of pyproject.toml or .git directory.
     
@@ -43,9 +43,8 @@ def get_project_root() -> Path:
             break
         current = current.parent
     
-    # Fallback: Use relative path assumption (current layout)
-    # strategy_lab_hky/core/project_root.py -> go up 2 levels
-    return Path(__file__).resolve().parent.parent.parent
+    # Fallback: assume src-layout (core -> strategy_lab -> quantlab -> src -> repo root)
+    return Path(__file__).resolve().parent.parent.parent.parent
 
 
 # Export cached project root constant

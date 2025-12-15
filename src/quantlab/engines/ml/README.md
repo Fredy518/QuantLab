@@ -97,10 +97,10 @@ class MyMLStrategy:
 
 ## 相关文档
 
-- [设计文档](../../docs/design.md) - 整体架构设计
-- [需求文档](../../docs/requirements.md) - 功能需求
+- [设计文档](../../../../.kiro/specs/quantlab-research-workspace/design.md) - 整体架构设计
+- [需求文档](../../../../.kiro/specs/quantlab-research-workspace/requirements.md) - 功能需求
 - [qlib 适配器](../backtest/qlib_adapter/README.md) - qlib 集成指南
-- [特征加载器](../../data/README.md) - 数据访问指南
+- [特征加载器](../../../../data/README.md) - 数据访问指南
 
 ## 贡献指南
 

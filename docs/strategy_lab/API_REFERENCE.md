@@ -1,6 +1,6 @@
 # Strategy Lab HKY API 参考
 
-本文档列出 `strategy_lab_hky` 各层的公共 API 和使用示例。
+本文档列出 `quantlab.strategy_lab` 各层的公共 API 和使用示例。
 
 ## 目录
 
@@ -21,7 +21,7 @@
 统一配置管理器。
 
 ```python
-from strategy_lab_hky.core import ConfigManager
+from quantlab.strategy_lab.core import ConfigManager
 ```
 
 #### `load_config(config_path, config_type='yaml') -> dict`
@@ -37,10 +37,10 @@ from strategy_lab_hky.core import ConfigManager
 **示例**:
 ```python
 # 加载 YAML 配置
-config = ConfigManager.load_config('configs/global.yaml')
+config = ConfigManager.load_config('src/quantlab/strategy_lab/configs/global.yaml')
 
 # 加载 Python 配置
-config = ConfigManager.load_config('configs/config.py', config_type='python')
+config = ConfigManager.load_config('src/quantlab/strategy_lab/configs/config.py', config_type='python')
 ```
 
 
@@ -86,7 +86,7 @@ merged = ConfigManager.merge_configs(base, override)
 ### 异常类
 
 ```python
-from strategy_lab_hky.core import (
+from quantlab.strategy_lab.core import (
     ConfigValidationError,
     ConfigNotFoundError,
 )
@@ -106,7 +106,7 @@ from strategy_lab_hky.core import (
 特征加载器。
 
 ```python
-from strategy_lab_hky.data import FeatureLoader
+from quantlab.strategy_lab.data import FeatureLoader
 ```
 
 #### `__init__(base_dir='data/')`
@@ -154,7 +154,7 @@ features = loader.load_multiple([
 特征构建器。
 
 ```python
-from strategy_lab_hky.data import FeatureBuilder
+from quantlab.strategy_lab.data import FeatureBuilder
 ```
 
 #### `__init__(config)`
@@ -187,7 +187,7 @@ X, y = builder.build(raw_data)
 数据适配器。
 
 ```python
-from strategy_lab_hky.data import DataAdapter
+from quantlab.strategy_lab.data import DataAdapter
 ```
 
 #### `align_data(features, prices) -> pd.DataFrame`
@@ -215,7 +215,7 @@ aligned = adapter.align_data(features, prices)
 训练器工厂。
 
 ```python
-from strategy_lab_hky.model import TrainerFactory
+from quantlab.strategy_lab.model import TrainerFactory
 ```
 
 #### `create_trainer(model_type, config) -> BaseTrainer`
@@ -242,7 +242,7 @@ trainer = TrainerFactory.create_trainer('lightgbm', {
 训练器基类。
 
 ```python
-from strategy_lab_hky.model import BaseTrainer
+from quantlab.strategy_lab.model import BaseTrainer
 ```
 
 #### `train(X, y) -> TrainResult`
@@ -292,7 +292,7 @@ y_pred = trainer.predict(result.model, X_test)
 训练结果数据类。
 
 ```python
-from strategy_lab_hky.model import TrainResult
+from quantlab.strategy_lab.model import TrainResult
 ```
 
 | 字段 | 类型 | 说明 |
@@ -307,7 +307,7 @@ from strategy_lab_hky.model import TrainResult
 模型管理器。
 
 ```python
-from strategy_lab_hky.model import ModelManager
+from quantlab.strategy_lab.model import ModelManager
 ```
 
 #### `save_model(model, name, metadata=None)`
@@ -337,7 +337,7 @@ from strategy_lab_hky.model import ModelManager
 指标计算器。
 
 ```python
-from strategy_lab_hky.validation import MetricsCalculator
+from quantlab.strategy_lab.validation import MetricsCalculator
 ```
 
 #### `compute_regression_metrics(y_true, y_pred) -> RegressionMetrics`
@@ -405,7 +405,7 @@ print(f"AUC: {metrics.auc:.4f}")
 时间序列交叉验证。
 
 ```python
-from strategy_lab_hky.validation import TimeSeriesCV
+from quantlab.strategy_lab.validation import TimeSeriesCV
 ```
 
 #### `__init__(n_splits=5, gap=0)`
@@ -442,7 +442,7 @@ for train_idx, test_idx in cv.split(X):
 性能分析器。
 
 ```python
-from strategy_lab_hky.analysis import PerformanceAnalyzer
+from quantlab.strategy_lab.analysis import PerformanceAnalyzer
 ```
 
 #### `analyze(equity_curve, benchmark=None) -> PerformanceReport`
@@ -468,7 +468,7 @@ print(f"夏普比率: {report.sharpe_ratio:.2f}")
 经济指标计算。
 
 ```python
-from strategy_lab_hky.analysis import EconomicMetrics
+from quantlab.strategy_lab.analysis import EconomicMetrics
 ```
 
 #### `annualized_return(returns) -> float`
@@ -511,7 +511,7 @@ max_dd = EconomicMetrics.max_drawdown(equity_curve)
 IC/IR 分析。
 
 ```python
-from strategy_lab_hky.analysis import ICAnalyzer
+from quantlab.strategy_lab.analysis import ICAnalyzer
 ```
 
 #### `compute_ic(factor_values, returns) -> float`
@@ -551,7 +551,7 @@ print(f"IC IR: {stats['ir']:.4f}")
 管道基类。
 
 ```python
-from strategy_lab_hky.experiment import BasePipeline
+from quantlab.strategy_lab.experiment import BasePipeline
 ```
 
 #### `run() -> PipelineResult`
@@ -565,7 +565,7 @@ from strategy_lab_hky.experiment import BasePipeline
 多指数择时管道。
 
 ```python
-from strategy_lab_hky.experiment import MultiIndexTimingPipeline
+from quantlab.strategy_lab.experiment import MultiIndexTimingPipeline
 ```
 
 #### `__init__(config)`
@@ -598,7 +598,7 @@ print(f"训练 R²: {result.train_metrics['r2']:.4f}")
 因子组合管道。
 
 ```python
-from strategy_lab_hky.experiment import FactorCombinationPipeline
+from quantlab.strategy_lab.experiment import FactorCombinationPipeline
 ```
 
 #### `__init__(config)`
@@ -634,7 +634,7 @@ print(f"IC 均值: {result.ic_mean:.4f}")
 运行器工厂。
 
 ```python
-from strategy_lab_hky.runner import RunnerFactory
+from quantlab.strategy_lab.runner import RunnerFactory
 ```
 
 #### `create_runner(runner_type, config) -> BaseRunner`
@@ -666,7 +666,7 @@ result = runner.run()
 运行器基类。
 
 ```python
-from strategy_lab_hky.runner import BaseRunner
+from quantlab.strategy_lab.runner import BaseRunner
 ```
 
 #### `__init__(config)`
@@ -687,7 +687,7 @@ from strategy_lab_hky.runner import BaseRunner
 运行结果数据类。
 
 ```python
-from strategy_lab_hky.runner import RunResult, RunStatus
+from quantlab.strategy_lab.runner import RunResult, RunStatus
 ```
 
 | 字段 | 类型 | 说明 |
@@ -702,7 +702,7 @@ from strategy_lab_hky.runner import RunResult, RunStatus
 运行状态枚举。
 
 ```python
-from strategy_lab_hky.runner import RunStatus
+from quantlab.strategy_lab.runner import RunStatus
 ```
 
 | 值 | 说明 |
@@ -717,22 +717,22 @@ from strategy_lab_hky.runner import RunStatus
 
 ```bash
 # 单策略运行
-python -m strategy_lab_hky.runner.run_single --config config.yaml
+python -m quantlab.strategy_lab.runner.run_single --config config.yaml
 
 # 批量运行
-python -m strategy_lab_hky.runner.run_batch --config batch_config.yaml
+python -m quantlab.strategy_lab.runner.run_batch --config batch_config.yaml
 
 # 稳健性测试
-python -m strategy_lab_hky.runner.run_robustness --config robustness_config.yaml
+python -m quantlab.strategy_lab.runner.run_robustness --config robustness_config.yaml
 
 # 多指数择时
-python -m strategy_lab_hky.runner.run_multi_index_timing --config mit_config.yaml
+python -m quantlab.strategy_lab.runner.run_multi_index_timing --config mit_config.yaml
 
 # 因子组合
-python -m strategy_lab_hky.runner.run_factor_combination --config fc_config.yaml
+python -m quantlab.strategy_lab.runner.run_factor_combination --config fc_config.yaml
 
 # 对比运行
-python -m strategy_lab_hky.runner.run_comparison --config comparison_config.yaml
+python -m quantlab.strategy_lab.runner.run_comparison --config comparison_config.yaml
 ```
 
 ---
@@ -742,14 +742,14 @@ python -m strategy_lab_hky.runner.run_comparison --config comparison_config.yaml
 ### 示例 1: 单策略回测
 
 ```python
-from strategy_lab_hky.core import ConfigManager
-from strategy_lab_hky.data import FeatureLoader, FeatureBuilder
-from strategy_lab_hky.model import TrainerFactory
-from strategy_lab_hky.validation import MetricsCalculator
-from strategy_lab_hky.analysis import PerformanceAnalyzer
+from quantlab.strategy_lab.core import ConfigManager
+from quantlab.strategy_lab.data import FeatureLoader, FeatureBuilder
+from quantlab.strategy_lab.model import TrainerFactory
+from quantlab.strategy_lab.validation import MetricsCalculator
+from quantlab.strategy_lab.analysis import PerformanceAnalyzer
 
 # 1. 加载配置
-config = ConfigManager.load_config('configs/single_strategy.yaml')
+config = ConfigManager.load_config('src/quantlab/strategy_lab/configs/single_strategy.yaml')
 
 # 2. 加载数据
 loader = FeatureLoader(config['data_dir'])
@@ -776,10 +776,10 @@ print(f"夏普比率: {report.sharpe_ratio:.2f}")
 ### 示例 2: 使用 Runner 简化流程
 
 ```python
-from strategy_lab_hky.runner import RunnerFactory
+from quantlab.strategy_lab.runner import RunnerFactory
 
 # 一行代码完成整个流程
-runner = RunnerFactory.create_runner('single', 'configs/single_strategy.yaml')
+runner = RunnerFactory.create_runner('single', 'src/quantlab/strategy_lab/configs/single_strategy.yaml')
 result = runner.run()
 
 print(f"状态: {result.status.value}")
@@ -790,7 +790,7 @@ print(f"输出: {result.output_path}")
 ### 示例 3: 多指数择时实验
 
 ```python
-from strategy_lab_hky.experiment import MultiIndexTimingPipeline
+from quantlab.strategy_lab.experiment import MultiIndexTimingPipeline
 
 pipeline = MultiIndexTimingPipeline({
     'indices': ['000300.SH', '000905.SH', '000852.SH'],

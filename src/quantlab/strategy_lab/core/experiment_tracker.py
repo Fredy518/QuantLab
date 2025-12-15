@@ -148,16 +148,13 @@ class ExperimentTracker:
 
     def _infer_base_dir(self) -> Path:
         """自动推断实验目录位置"""
-        # 尝试查找项目根目录下的 experiments 目录
+        # 优先使用项目根目录（pyproject/.git）下的统一输出目录
         try:
-            # 查找项目根目录（包含 data_infra 和 strategy_lab_hky 的目录）
-            script_dir = Path(__file__).resolve()
-            for parent in script_dir.parents:
-                if (parent / "data_infra").is_dir() and (parent / "strategy_lab_hky").is_dir():
-                    experiments_dir = parent / "outputs" / "experiments"
-                    return experiments_dir
-        except Exception:
-            pass
+            from quantlab.core.project_root import get_project_root
+
+            return get_project_root() / "outputs" / "experiments"
+        except Exception as e:
+            logger.debug(f"Failed to infer experiments directory from project root: {e}")
 
         # 回退到当前目录下的 experiments
         return Path("experiments")
@@ -181,13 +178,11 @@ class ExperimentTracker:
         # 如果不存在，尝试在项目根目录下创建
         if not experiments_dir.exists():
             try:
-                script_dir = Path(__file__).resolve()
-                for parent in script_dir.parents:
-                    if (parent / "data_infra").is_dir() and (parent / "strategy_lab_hky").is_dir():
-                        experiments_dir = parent / "outputs" / "experiments"
-                        break
-            except Exception:
-                pass
+                from quantlab.core.project_root import get_project_root
+
+                experiments_dir = get_project_root() / "outputs" / "experiments"
+            except Exception as e:
+                logger.debug(f"Failed to infer experiments directory from reference: {e}")
 
         return experiments_dir
 

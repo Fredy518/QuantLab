@@ -71,12 +71,10 @@ print(f"标准差: {df_5min['returns'].std():.4f}")
 
 | 类型 | 描述 | 频率 |
 |------|------|------|
-| MIN | 1 分钟线 | 分钟级 |
 | MIN5 | 5 分钟线 | 分钟级 |
 | MIN15 | 15 分钟线 | 分钟级 |
 | MIN30 | 30 分钟线 | 分钟级 |
-| MIN60 | 60 分钟线 | 分钟级 |
-| HOUR | 小时线 | 分钟级 |
+| MIN60 | 60 分钟线（`60m` / `1h`） | 分钟级 |
 | DAY | 日线 | 日线级 |
 | WEEK | 周线 | 日线级 |
 | MONTH | 月线 | 日线级 |
@@ -111,7 +109,7 @@ A: 确保已安装 hikyuu：`pip install hikyuu`
 ## 相关资源
 
 - [HikyuuProvider 源代码](../src/quantlab/data/providers/hikyuu.py)
-- [QuantLab 数据访问文档](../docs/data_access.md)
+- [QuantLab 数据访问文档](../docs/data_infra/README.md)
 - [hikyuu 官方文档](https://github.com/fasiondog/hikyuu)
 - [pandas 教程](https://pandas.pydata.org/docs/)
 
@@ -121,4 +119,4 @@ A: 确保已安装 hikyuu：`pip install hikyuu`
 1. ✓ hikyuu 是否已安装
 2. ✓ hikyuu store 路径是否正确
 3. ✓ store 中是否有演示中使用的股票数据
-4. ✓ Python 版本是否为 3.8+
+4. ✓ Python 版本是否为 3.10+

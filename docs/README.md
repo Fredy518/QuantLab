@@ -55,8 +55,8 @@
 
 ### 📊 参考与报告
 
-- **[validation/](./validation/)** - 历史验证报告
-  - 可作为参考和示例学习
+- **audits/** - 代码审计与检查记录（参考）
+- **indicators/** - 指标研究与分析材料（参考）
 
 ---
 
@@ -102,7 +102,6 @@
 - ✅ `strategy_lab/` - 旧框架（保留）
 
 ### 参考资料
-- 📂 `validation/` - 验证报告（历史参考）
 - 📂 `audits/` - 代码审计（历史参考）
 - 📂 `indicators/` - 指标研究（历史参考）
 
@@ -110,7 +109,7 @@
 - ❌ `alphas_design.md` - 阶段性设计文档
 - ❌ `factor_evaluation.md` - 阶段性占位文档
 - ❌ `lookahead_bias_checklist.md` - 内容已整合到新文档
-- ❌ `experiments/` - 历史实验
+（如需归档历史实验/报告，建议移动到仓库根目录 `archive/`。）
 
 ---
 
@@ -172,5 +171,5 @@ A: 详见 [RESEARCH_WORKSPACE_GUIDE.md](./RESEARCH_WORKSPACE_GUIDE.md) 的"上�
 
 ---
 
-**最后更新**: 2025-01-14  
-**架构版本**: v2.0（8/10 阶段完成）
+**最后更新**: 2025-12-15  
+**架构版本**: v2.x（自用研究工作区）

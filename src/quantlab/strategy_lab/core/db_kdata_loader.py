@@ -7,16 +7,12 @@
 - 与 CSV 指标数据对齐
 """
 
-import sys
 import os
 from pathlib import Path
 from typing import Optional, List, Dict, Tuple
 from datetime import datetime
 import pandas as pd
 import numpy as np
-
-# 添加项目根目录
-sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
 try:
     from data_infra.database_reader import DatabaseReader

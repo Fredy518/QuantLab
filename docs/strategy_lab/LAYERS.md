@@ -1,6 +1,6 @@
 # Strategy Lab HKY 各层详解
 
-本文档详细说明 `strategy_lab_hky` 7 层架构中每一层的设计和接口。
+本文档详细说明 `quantlab.strategy_lab` 7 层架构中每一层的设计和接口。
 
 ## Layer 1: Core Layer（核心层）
 
@@ -30,7 +30,7 @@ core/
 统一配置管理器，负责配置的加载、验证和合并。
 
 ```python
-from strategy_lab_hky.core import ConfigManager
+from quantlab.strategy_lab.core import ConfigManager
 
 # 加载配置文件
 config = ConfigManager.load_config('config.yaml')
@@ -46,7 +46,7 @@ merged = ConfigManager.merge_configs(base_config, override_config)
 #### 异常类
 
 ```python
-from strategy_lab_hky.core import (
+from quantlab.strategy_lab.core import (
     ConfigValidationError,  # 配置验证失败
     ConfigNotFoundError,    # 配置文件不存在
 )
@@ -87,7 +87,7 @@ data/
 从文件或数据库加载特征数据。
 
 ```python
-from strategy_lab_hky.data import FeatureLoader
+from quantlab.strategy_lab.data import FeatureLoader
 
 loader = FeatureLoader(base_dir='data/')
 
@@ -106,7 +106,7 @@ features = loader.load_multiple([
 构建和转换特征。
 
 ```python
-from strategy_lab_hky.data import FeatureBuilder
+from quantlab.strategy_lab.data import FeatureBuilder
 
 builder = FeatureBuilder(config)
 
@@ -125,7 +125,7 @@ X = builder.add_rolling_features(X, windows=[5, 20, 60])
 数据对齐和适配。
 
 ```python
-from strategy_lab_hky.data import DataAdapter
+from quantlab.strategy_lab.data import DataAdapter
 
 adapter = DataAdapter()
 
@@ -171,7 +171,7 @@ model/
 统一训练器基类，定义训练接口。
 
 ```python
-from strategy_lab_hky.model import BaseTrainer, TrainResult
+from quantlab.strategy_lab.model import BaseTrainer, TrainResult
 from abc import abstractmethod
 
 class BaseTrainer(ABC):
@@ -213,7 +213,7 @@ class TrainResult:
 训练器工厂，创建不同类型的训练器。
 
 ```python
-from strategy_lab_hky.model import TrainerFactory
+from quantlab.strategy_lab.model import TrainerFactory
 
 # 创建 LightGBM 训练器
 trainer = TrainerFactory.create_trainer('lightgbm', config)
@@ -234,7 +234,7 @@ print(f"R²: {result.metrics['r2']:.4f}")
 模型的保存、加载和版本管理。
 
 ```python
-from strategy_lab_hky.model import ModelManager
+from quantlab.strategy_lab.model import ModelManager
 
 manager = ModelManager(model_dir='models/')
 
@@ -282,7 +282,7 @@ validation/
 统一指标计算器。
 
 ```python
-from strategy_lab_hky.validation import MetricsCalculator
+from quantlab.strategy_lab.validation import MetricsCalculator
 
 # 计算回归指标
 metrics = MetricsCalculator.compute_regression_metrics(y_true, y_pred)
@@ -327,7 +327,7 @@ class ClassificationMetrics:
 时间序列交叉验证。
 
 ```python
-from strategy_lab_hky.validation import TimeSeriesCV
+from quantlab.strategy_lab.validation import TimeSeriesCV
 
 cv = TimeSeriesCV(n_splits=5, gap=1)
 
@@ -342,7 +342,7 @@ for train_idx, test_idx in cv.split(X):
 统计显著性检验。
 
 ```python
-from strategy_lab_hky.validation import SignificanceTest
+from quantlab.strategy_lab.validation import SignificanceTest
 
 sig = SignificanceTest(random_seed=42)
 
@@ -389,7 +389,7 @@ analysis/
 性能分析器。
 
 ```python
-from strategy_lab_hky.analysis import PerformanceAnalyzer
+from quantlab.strategy_lab.analysis import PerformanceAnalyzer
 
 analyzer = PerformanceAnalyzer()
 
@@ -405,7 +405,7 @@ print(f"最大回撤: {report.max_drawdown:.2%}")
 归因分析器。
 
 ```python
-from strategy_lab_hky.analysis import AttributionAnalyzer
+from quantlab.strategy_lab.analysis import AttributionAnalyzer
 
 analyzer = AttributionAnalyzer()
 
@@ -420,7 +420,7 @@ print(f"止损触发: {attribution['ST']} 次")
 特征评估器。
 
 ```python
-from strategy_lab_hky.analysis import FeatureEvaluator
+from quantlab.strategy_lab.analysis import FeatureEvaluator
 
 evaluator = FeatureEvaluator()
 
@@ -436,7 +436,7 @@ correlation = evaluator.compute_correlation(X)
 经济指标计算。
 
 ```python
-from strategy_lab_hky.analysis import EconomicMetrics
+from quantlab.strategy_lab.analysis import EconomicMetrics
 
 # 计算年化收益
 annual_return = EconomicMetrics.annualized_return(returns)
@@ -456,7 +456,7 @@ calmar = EconomicMetrics.calmar_ratio(returns, equity_curve)
 IC/IR 分析。
 
 ```python
-from strategy_lab_hky.analysis import ICAnalyzer
+from quantlab.strategy_lab.analysis import ICAnalyzer
 
 analyzer = ICAnalyzer()
 
@@ -517,7 +517,7 @@ experiment/
 管道基类，定义实验流程框架。
 
 ```python
-from strategy_lab_hky.experiment import BasePipeline
+from quantlab.strategy_lab.experiment import BasePipeline
 from abc import abstractmethod
 
 class BasePipeline(ABC):
@@ -550,7 +550,7 @@ class BasePipeline(ABC):
 多指数择时管道。
 
 ```python
-from strategy_lab_hky.experiment import MultiIndexTimingPipeline
+from quantlab.strategy_lab.experiment import MultiIndexTimingPipeline
 
 # 创建管道
 pipeline = MultiIndexTimingPipeline(config)
@@ -568,7 +568,7 @@ print(f"测试 R²: {result.test_metrics['r2']:.4f}")
 因子组合管道。
 
 ```python
-from strategy_lab_hky.experiment import FactorCombinationPipeline
+from quantlab.strategy_lab.experiment import FactorCombinationPipeline
 
 # 创建管道
 pipeline = FactorCombinationPipeline(config)
@@ -617,7 +617,7 @@ runner/
 运行器基类。
 
 ```python
-from strategy_lab_hky.runner import BaseRunner, RunResult, RunStatus
+from quantlab.strategy_lab.runner import BaseRunner, RunResult, RunStatus
 from abc import abstractmethod
 
 class BaseRunner(ABC):
@@ -666,7 +666,7 @@ class RunResult:
 运行器工厂。
 
 ```python
-from strategy_lab_hky.runner import RunnerFactory
+from quantlab.strategy_lab.runner import RunnerFactory
 
 # 创建单策略运行器
 runner = RunnerFactory.create_runner('single', config)
@@ -687,19 +687,19 @@ print(f"输出: {result.output_path}")
 
 ```bash
 # 单策略运行
-python -m strategy_lab_hky.runner.run_single --config config.yaml
+python -m quantlab.strategy_lab.runner.run_single --config config.yaml
 
 # 批量运行
-python -m strategy_lab_hky.runner.run_batch --config batch_config.yaml
+python -m quantlab.strategy_lab.runner.run_batch --config batch_config.yaml
 
 # 稳健性测试
-python -m strategy_lab_hky.runner.run_robustness --config robustness_config.yaml
+python -m quantlab.strategy_lab.runner.run_robustness --config robustness_config.yaml
 
 # 多指数择时
-python -m strategy_lab_hky.runner.run_multi_index_timing --config mit_config.yaml
+python -m quantlab.strategy_lab.runner.run_multi_index_timing --config mit_config.yaml
 
 # 因子组合
-python -m strategy_lab_hky.runner.run_factor_combination --config fc_config.yaml
+python -m quantlab.strategy_lab.runner.run_factor_combination --config fc_config.yaml
 ```
 
 ### 设计要点
@@ -716,12 +716,12 @@ python -m strategy_lab_hky.runner.run_factor_combination --config fc_config.yaml
 ### 完整的实验流程
 
 ```python
-from strategy_lab_hky.core import ConfigManager
-from strategy_lab_hky.data import FeatureLoader, FeatureBuilder
-from strategy_lab_hky.model import TrainerFactory
-from strategy_lab_hky.validation import MetricsCalculator, TimeSeriesCV
-from strategy_lab_hky.analysis import PerformanceAnalyzer, ICAnalyzer
-from strategy_lab_hky.runner import RunnerFactory
+from quantlab.strategy_lab.core import ConfigManager
+from quantlab.strategy_lab.data import FeatureLoader, FeatureBuilder
+from quantlab.strategy_lab.model import TrainerFactory
+from quantlab.strategy_lab.validation import MetricsCalculator, TimeSeriesCV
+from quantlab.strategy_lab.analysis import PerformanceAnalyzer, ICAnalyzer
+from quantlab.strategy_lab.runner import RunnerFactory
 
 # 1. 加载配置（Core Layer）
 config = ConfigManager.load_config('config.yaml')

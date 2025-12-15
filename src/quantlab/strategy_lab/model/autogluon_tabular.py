@@ -176,8 +176,8 @@ class AutoGluonTabularModel(BaseMLModel):
             # Try to load from predictor's internal storage
             try:
                 eval_data = self.predictor.load_data_internal("train")
-            except Exception:
-                pass
+            except Exception as e:
+                logger.debug(f"Failed to load training data from predictor: {e}")
         
         if eval_data is None:
             return None
@@ -186,8 +186,8 @@ class AutoGluonTabularModel(BaseMLModel):
             imp_df = self.predictor.feature_importance(eval_data, silent=True)
             if imp_df is not None and "importance" in imp_df.columns:
                 return imp_df["importance"].to_numpy()
-        except Exception:
-            pass
+        except Exception as e:
+            logger.debug(f"Failed to compute feature importance: {e}")
         
         return None
 

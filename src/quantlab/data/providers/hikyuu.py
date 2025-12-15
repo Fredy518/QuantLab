@@ -2,7 +2,7 @@
 Hikyuu 数据提供者 - 回测侧数据访问
 
 从 hikyuu store 只读访问行情数据和交易日历。
-支持分钟级和日线级K线数据。
+支持分钟级（>= 5 分钟）和日线级 K 线数据。
 """
 
 from __future__ import annotations
@@ -27,6 +27,40 @@ from hikyuu import Stock, KData, Query, Datetime, DatetimeList
 
 _HKYUU_INITIALIZED: bool = False
 _HKYUU_INITIALIZED_STORE_PATH: Optional[Path] = None
+
+
+# hikyuu 的 K 线周期类型以 KQuery 常量表示。这里允许字符串入参，并映射到官方常量。
+# 参考：hikyuu 文档 KQuery 静态成员（MIN/MIN5/MIN15/MIN30/MIN60/HOUR2/DAY/WEEK/...）
+_KTYPE_NAME_TO_HKU = {
+    # minute-level (1m MIN intentionally not supported)
+    "MIN5": Query.MIN5,
+    "MIN15": Query.MIN15,
+    "MIN30": Query.MIN30,
+    "MIN60": Query.MIN60,
+    # common alias: historically some code used "HOUR" to indicate 1h bars
+    "HOUR": Query.MIN60,
+    # day-level
+    "DAY": Query.DAY,
+    "WEEK": Query.WEEK,
+    "MONTH": Query.MONTH,
+    "QUARTER": Query.QUARTER,
+    "YEAR": Query.YEAR,
+}
+
+
+def _normalize_ktype(ktype: object) -> int:
+    """Normalize user-provided ktype into hikyuu KQuery constant."""
+    if isinstance(ktype, int):
+        # assume caller provided a hikyuu KQuery constant
+        return ktype
+    if isinstance(ktype, str):
+        key = ktype.strip().upper()
+        if key in _KTYPE_NAME_TO_HKU:
+            return _KTYPE_NAME_TO_HKU[key]
+        raise ValueError(
+            f"不支持的 K 线类型: {ktype}。支持的类型: {sorted(_KTYPE_NAME_TO_HKU.keys())}"
+        )
+    raise ValueError(f"不支持的 K 线类型: {ktype!r}（类型: {type(ktype).__name__}）")
 
 
 def _ensure_hikyuu_initialized(store_path: Path) -> None:
@@ -86,7 +120,7 @@ class HikyuuProvider(BacktestDataProvider):
     """
     hikyuu store 数据提供者（回测侧，只读）
 
-    从 hikyuu store 只读访问行情数据和交易日历，支持分钟级和日线级数据。
+    从 hikyuu store 只读访问行情数据和交易日历，支持分钟级（>= 5 分钟）和日线级数据。
 
     设计说明：
     - 优先提供 hikyuu 原生对象（KData/Indicator）以保持最佳性能
@@ -100,10 +134,10 @@ class HikyuuProvider(BacktestDataProvider):
         >>> provider = HikyuuProvider(store_path="E:/stock")
         >>> # 获取日线数据
         >>> kdata_daily = provider.get_kdata("000001.SZ", datetime(2020, 1, 1), datetime(2020, 12, 31))
-        >>> # 获取5分钟线数据
+        >>> # 获取 5 分钟线数据
         >>> kdata_5min = provider.get_kdata("000001.SZ", datetime(2020, 1, 1), datetime(2020, 12, 31), ktype="MIN5")
-        >>> # 获取分钟级DataFrame
-        >>> df_1min = provider.get_bars_as_dataframe(["000001.SZ"], start, end, frequency="1m")
+        >>> # 获取分钟级 DataFrame（>= 5 分钟）
+        >>> df_5min = provider.get_bars_as_dataframe(["000001.SZ"], start, end, frequency="5m")
         >>> calendar = provider.get_calendar(datetime(2020, 1, 1), datetime(2020, 12, 31))
     """
     
@@ -187,7 +221,7 @@ class HikyuuProvider(BacktestDataProvider):
             end_date: 结束日期
             ktype: K 线类型，默认为 'DAY'（日线）
                    支持的类型：
-                   - 分钟级别: 'MIN', 'MIN1', 'MIN5', 'MIN15', 'MIN30', 'MIN60', 'HOUR'
+                   - 分钟级别: 'MIN5', 'MIN15', 'MIN30', 'MIN60'（'HOUR' 作为 60 分钟别名）
                    - 日线级别: 'DAY', 'WEEK', 'MONTH', 'QUARTER', 'YEAR'
             
         返回:
@@ -212,17 +246,8 @@ class HikyuuProvider(BacktestDataProvider):
         if start_date >= end_date:
             raise ValueError("start_date 必须小于 end_date")
         
-        # 验证 ktype 是否有效（先验证，避免被 catch 块捕获）
-        valid_ktypes = [
-            "MIN", "MIN1", "MIN5", "MIN15", "MIN30", "MIN60", "HOUR",
-            "DAY", "WEEK", "MONTH", "QUARTER", "YEAR"
-        ]
-
-        if ktype not in valid_ktypes:
-            raise ValueError(
-                f"不支持的 K 线类型: {ktype}。"
-                f"支持的类型: {valid_ktypes}"
-            )
+        # 规范化/校验 ktype（同时支持字符串与 hikyuu KQuery 常量）
+        ktype_hku = _normalize_ktype(ktype)
         
         try:
             # 获取 StockManager（优先使用全局 sm，行为与交互式入口一致）
@@ -248,7 +273,7 @@ class HikyuuProvider(BacktestDataProvider):
             end_hku = Datetime(end_date.year, end_date.month, end_date.day)
             
             # 构建查询条件
-            query = Query(start_hku, end_hku, ktype=ktype)
+            query = Query(start_hku, end_hku, ktype=ktype_hku)
             
             # 获取 K 线数据
             kdata = stock.get_kdata(query)
@@ -474,7 +499,7 @@ class HikyuuProvider(BacktestDataProvider):
             start_date: 开始日期
             end_date: 结束日期
             frequency: 频率，默认为 '1d'（日线）
-                     支持的频率: '1m', '5m', '15m', '30m', '60m', '1h', '1d'
+                     支持的频率: '5m', '15m', '30m', '60m', '1h', '1d'
             
         返回:
             MultiIndex DataFrame，索引为 (date, symbol)，包含 OHLCV 列
@@ -501,8 +526,8 @@ class HikyuuProvider(BacktestDataProvider):
         
         # 支持的频率映射到K线类型
         freq_to_ktype = {
-            '1m': 'MIN', '5m': 'MIN5', '15m': 'MIN15',
-            '30m': 'MIN30', '60m': 'MIN60', '1h': 'HOUR',
+            '5m': 'MIN5', '15m': 'MIN15',
+            '30m': 'MIN30', '60m': 'MIN60', '1h': 'MIN60',
             '1d': 'DAY'
         }
 
@@ -531,7 +556,7 @@ class HikyuuProvider(BacktestDataProvider):
                         record = kdata[i]
                         dt = record.datetime
                         # 对于分钟级数据，包含时分秒；对于日线级别，只用日期
-                        if frequency in ['1m', '5m', '15m', '30m', '60m', '1h']:
+                        if frequency in ['5m', '15m', '30m', '60m', '1h']:
                             py_datetime = datetime(dt.year, dt.month, dt.day, dt.hour, dt.minute, dt.second)
                         else:
                             py_datetime = datetime(dt.year, dt.month, dt.day)

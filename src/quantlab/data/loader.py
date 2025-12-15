@@ -6,7 +6,6 @@
 - 多个特征合并加载
 - 多频率对齐（日度/周度/月度）
 - 快照支持（用于多项目复现）
-- 向后兼容旧布局（data/daily|weekly|monthly）
 """
 
 from pathlib import Path
@@ -27,7 +26,6 @@ class FeatureLoader:
     - 默认从 data/feature_store/<freq>/ 读取
     - 支持按 snapshot_id 从 data/snapshots/<snapshot_id>/feature_store/<freq>/ 读取
     - 多频率对齐时使用 forward fill，确保无 lookahead 泄漏
-    - 向后兼容旧布局 data/daily|weekly|monthly
     
     属性:
         frequency: 频率类型 ("daily", "weekly", "monthly")
@@ -39,7 +37,6 @@ class FeatureLoader:
         self,
         frequency: str = "daily",
         snapshot_id: Optional[str] = None,
-        use_legacy_layout: bool = False
     ):
         """
         初始化特征加载器
@@ -47,8 +44,6 @@ class FeatureLoader:
         参数:
             frequency: 频率类型，支持 "daily", "weekly", "monthly"
             snapshot_id: 快照ID，如果指定则从快照目录读取；否则从默认目录读取
-            use_legacy_layout: 是否使用旧布局（data/daily|weekly|monthly）
-                              默认为 False，使用新布局（data/feature_store/<freq>/）
         
         异常:
             ValueError: 如果频率类型不支持
@@ -60,9 +55,6 @@ class FeatureLoader:
             >>> 
             >>> # 从快照加载特征（用于复现）
             >>> loader = FeatureLoader(frequency="daily", snapshot_id="20231201_120000")
-            >>> 
-            >>> # 使用旧布局
-            >>> loader = FeatureLoader(frequency="daily", use_legacy_layout=True)
         """
         # 验证频率类型
         valid_frequencies = ["daily", "weekly", "monthly"]
@@ -74,7 +66,6 @@ class FeatureLoader:
         
         self.frequency = frequency
         self.snapshot_id = snapshot_id
-        self.use_legacy_layout = use_legacy_layout
         
         # 确定基础路径
         self.base_path = self._get_base_path()
@@ -83,8 +74,7 @@ class FeatureLoader:
         if not self.base_path.exists():
             raise FileNotFoundError(
                 f"特征存储路径不存在: {self.base_path}\n"
-                f"频率: {frequency}, 快照ID: {snapshot_id}, "
-                f"使用旧布局: {use_legacy_layout}"
+                f"频率: {frequency}, 快照ID: {snapshot_id}"
             )
     
     def _get_base_path(self) -> Path:
@@ -93,8 +83,7 @@ class FeatureLoader:
         
         优先级：
         1. 如果指定了 snapshot_id，使用快照路径
-        2. 如果 use_legacy_layout=True，使用旧布局路径
-        3. 否则使用新布局路径
+        2. 否则使用新布局路径
         
         返回:
             Path: 特征存储的基础路径
@@ -108,15 +97,6 @@ class FeatureLoader:
                 self.frequency
             )
             return snapshot_path
-        
-        if self.use_legacy_layout:
-            # 旧布局路径：data/daily|weekly|monthly/
-            legacy_mapping = {
-                "daily": PathManager.DATA_DIR / "daily",
-                "weekly": PathManager.DATA_DIR / "weekly",
-                "monthly": PathManager.DATA_DIR / "monthly",
-            }
-            return legacy_mapping[self.frequency]
         
         # 新布局路径：data/feature_store/daily|weekly|monthly/
         return PathManager.get_feature_store_path(self.frequency)
@@ -293,7 +273,6 @@ class FeatureLoader:
             daily_loader = FeatureLoader(
                 frequency="daily",
                 snapshot_id=self.snapshot_id,
-                use_legacy_layout=self.use_legacy_layout
             )
             daily_df = daily_loader.load_multiple(daily_features)
             dfs_to_align.append(daily_df)
@@ -302,7 +281,6 @@ class FeatureLoader:
             weekly_loader = FeatureLoader(
                 frequency="weekly",
                 snapshot_id=self.snapshot_id,
-                use_legacy_layout=self.use_legacy_layout
             )
             weekly_df = weekly_loader.load_multiple(weekly_features)
             dfs_to_align.append(weekly_df)
@@ -311,7 +289,6 @@ class FeatureLoader:
             monthly_loader = FeatureLoader(
                 frequency="monthly",
                 snapshot_id=self.snapshot_id,
-                use_legacy_layout=self.use_legacy_layout
             )
             monthly_df = monthly_loader.load_multiple(monthly_features)
             dfs_to_align.append(monthly_df)
@@ -328,7 +305,6 @@ class FeatureLoader:
         target_loader = FeatureLoader(
             frequency=target_freq,
             snapshot_id=self.snapshot_id,
-            use_legacy_layout=self.use_legacy_layout
         )
         
         # 创建目标频率的日期索引

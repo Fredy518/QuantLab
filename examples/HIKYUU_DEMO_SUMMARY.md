@@ -35,13 +35,11 @@
 
 ### 支持的 K 线类型
 
-**分钟级**（新增）：
-- MIN（1 分钟）
+**分钟级**（新增，>= 5 分钟）：
 - MIN5（5 分钟）
 - MIN15（15 分钟）
 - MIN30（30 分钟）
-- MIN60（60 分钟）
-- HOUR（小时）
+- MIN60（60 分钟，`60m` / `1h`）
 
 **日线级**（已有）：
 - DAY（日线）
@@ -59,9 +57,6 @@ kdata_daily = provider.get_kdata(symbol, start, end, ktype="DAY")
 
 # 5 分钟线数据（新功能）
 kdata_5min = provider.get_kdata(symbol, start, end, ktype="MIN5")
-
-# 1 分钟线数据（新功能）
-kdata_1min = provider.get_kdata(symbol, start, end, ktype="MIN")
 ```
 
 ### 2. 灵活的数据格式
@@ -107,19 +102,19 @@ df_5min = provider.get_bars_as_dataframe(
 daily_volume = df_5min.groupby(df_5min.index.get_level_values('date'))['volume'].sum()
 ```
 
-### 场景 2：高频回测
+### 场景 2：分钟级回测（>= 5 分钟）
 ```python
-# 获取 1 分钟线数据进行高频回测
-kdata_1min = provider.get_kdata(
+# 获取 5 分钟线数据进行回测
+kdata_5min = provider.get_kdata(
     "000001.SZ",
     datetime(2023, 1, 1),
     datetime(2023, 12, 31),
-    ktype="MIN"
+    ktype="MIN5"
 )
 
 # 遍历 K 线进行回测
-for i in range(len(kdata_1min)):
-    record = kdata_1min[i]
+for i in range(len(kdata_5min)):
+    record = kdata_5min[i]
     # 高频策略逻辑
     ...
 ```

@@ -8,13 +8,13 @@ hikyuu Stoploss/TakeProfit 组件：
 - 或返回是否应该出场的信号
 """
 
-import sys
 from pathlib import Path
 from typing import Optional, Dict, Any
+import logging
 import pandas as pd
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).parent.parent.parent.parent))
+logger = logging.getLogger(__name__)
 
 try:
     from hikyuu import (
@@ -172,8 +172,8 @@ class IndicatorStoploss(StoplossBase):
             try:
                 from hikyuu import constant
                 return constant.null_price
-            except ImportError:
-                pass
+            except ImportError as e:
+                logger.debug(f"Failed to import hikyuu constant for stoploss: {e}")
         
         # 降级处理：返回一个很大的负数表示无止损
         return -1e10
@@ -334,8 +334,8 @@ class IndicatorTakeProfit(ProfitGoalBase):
             try:
                 from hikyuu import constant
                 return constant.null_price
-            except ImportError:
-                pass
+            except ImportError as e:
+                logger.debug(f"Failed to import hikyuu constant for takeprofit: {e}")
         
         # 降级处理：返回一个很大的数表示无止盈目标
         return 1e10
@@ -394,7 +394,7 @@ def ST_Indicator(
 
 
 def ST_MA50(
-    indicator_file: str = 'data/weekly/market_breadth.csv',
+    indicator_file: str = 'data/feature_store/weekly/market_breadth.csv',
     column: str = 'Above_MA50_Ratio',
     threshold: float = 0.90
 ) -> IndicatorStoploss:
@@ -426,7 +426,7 @@ def ST_MA50(
 
 
 def ST_Basis(
-    indicator_file: str = 'data/weekly/futures_basis.csv',
+    indicator_file: str = 'data/feature_store/weekly/futures_basis.csv',
     column: str = 'IC_Basis',
     threshold: float = -30.0
 ) -> IndicatorStoploss:
@@ -529,7 +529,7 @@ def TP_Indicator(
 
 
 def TP_ERP(
-    indicator_file: str = 'data/monthly/valuation.csv',
+    indicator_file: str = 'data/feature_store/monthly/valuation.csv',
     column: str = 'HS300_ERP',
     threshold: float = 0.01
 ) -> IndicatorTakeProfit:
@@ -633,4 +633,3 @@ class CompositeStoploss(StoplossBase):
 def ST_Or(*stoplosses) -> CompositeStoploss:
     """创建 OR 组合止损"""
     return CompositeStoploss(list(stoplosses), name='ST_Or')
-

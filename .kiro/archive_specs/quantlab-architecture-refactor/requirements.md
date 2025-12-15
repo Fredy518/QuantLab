@@ -36,9 +36,9 @@
 
 #### Acceptance Criteria
 
-1. WHEN the Feature_Store is accessed THEN the system SHALL provide feature data from `data/standardized/` directory
-2. WHEN the migration is complete THEN the system SHALL have moved all content from root `standardized/` to `data/standardized/`
-3. WHEN code references standardized features THEN the system SHALL resolve paths to `data/standardized/` location
+1. WHEN the Feature_Store is accessed THEN the system SHALL provide feature data from `data/feature_store/standardized/` directory
+2. WHEN the migration is complete THEN the system SHALL have moved all content from root `standardized/` to `data/feature_store/standardized/`
+3. WHEN code references standardized features THEN the system SHALL resolve paths to `data/feature_store/standardized/` location
 4. WHILE the migration is in progress THEN the system SHALL provide a compatibility layer (path resolver or symlink) ensuring old path `standardized/` remains readable
 5. WHEN Phase 2 is complete THEN the system SHALL remove the old `standardized/` path and compatibility layer
 

@@ -1,10 +1,10 @@
 # Strategy Lab HKY 架构文档
 
-本文档描述 `strategy_lab_hky` 的 7 层分层架构设计，说明各层职责和依赖关系。
+本文档描述 `quantlab.strategy_lab` 的 7 层分层架构设计，说明各层职责和依赖关系。
 
 ## 架构概述
 
-`strategy_lab_hky` 采用清晰的 7 层分层架构，从底层基础设施到顶层运行器，每层职责明确、边界清晰。
+`quantlab.strategy_lab` 采用清晰的 7 层分层架构，从底层基础设施到顶层运行器，每层职责明确、边界清晰。
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
@@ -80,7 +80,7 @@
 
 ### Layer 1: Core Layer（核心层）
 
-**目录**: `strategy_lab_hky/core/`
+**目录**: `src/quantlab/strategy_lab/core/`
 
 **职责**: 提供基础设施和工具函数，被所有其他层依赖。
 
@@ -98,7 +98,7 @@
 
 ### Layer 2: Data Layer（数据层）
 
-**目录**: `strategy_lab_hky/data/`
+**目录**: `src/quantlab/strategy_lab/data/`
 
 **职责**: 特征加载、特征构建、数据对齐。
 
@@ -116,7 +116,7 @@
 
 ### Layer 3: Model Layer（模型层）
 
-**目录**: `strategy_lab_hky/model/`
+**目录**: `src/quantlab/strategy_lab/model/`
 
 **职责**: ML 模型定义、模型训练、模型管理。
 
@@ -135,7 +135,7 @@
 
 ### Layer 4: Validation Layer（验证层）
 
-**目录**: `strategy_lab_hky/validation/`
+**目录**: `src/quantlab/strategy_lab/validation/`
 
 **职责**: 指标计算、统计检验、回测验证。
 
@@ -151,7 +151,7 @@
 
 ### Layer 5: Analysis Layer（分析层）
 
-**目录**: `strategy_lab_hky/analysis/`
+**目录**: `src/quantlab/strategy_lab/analysis/`
 
 **职责**: 性能分析、归因分析、特征评估。
 
@@ -168,7 +168,7 @@
 
 ### Layer 6: Experiment Layer（实验层）
 
-**目录**: `strategy_lab_hky/experiment/`
+**目录**: `src/quantlab/strategy_lab/experiment/`
 
 **职责**: 专项实验模块，复用下层组件。
 
@@ -193,7 +193,7 @@
 
 ### Layer 7: Runner Layer（运行器层）
 
-**目录**: `strategy_lab_hky/runner/`
+**目录**: `src/quantlab/strategy_lab/runner/`
 
 **职责**: 编排各层组件，提供命令行和编程接口。
 
@@ -245,13 +245,13 @@ Data Layer (2)                        Data Layer (2)
 
 ```python
 # 训练器工厂
-from strategy_lab_hky.model import TrainerFactory
+from quantlab.strategy_lab.model import TrainerFactory
 
 trainer = TrainerFactory.create_trainer('lightgbm', config)
 result = trainer.train(X, y)
 
 # 运行器工厂
-from strategy_lab_hky.runner import RunnerFactory
+from quantlab.strategy_lab.runner import RunnerFactory
 
 runner = RunnerFactory.create_runner('single', config)
 result = runner.run()
@@ -282,7 +282,7 @@ class BaseRunner(ABC):
 
 ```python
 # 数据适配器
-from strategy_lab_hky.data import DataAdapter
+from quantlab.strategy_lab.data import DataAdapter
 
 adapter = DataAdapter()
 aligned_data = adapter.align_data(features, prices)
@@ -294,7 +294,7 @@ aligned_data = adapter.align_data(features, prices)
 
 ```python
 # Pipeline 作为实验模块的外观
-from strategy_lab_hky.experiment import MultiIndexTimingPipeline
+from quantlab.strategy_lab.experiment import MultiIndexTimingPipeline
 
 pipeline = MultiIndexTimingPipeline(config)
 result = pipeline.run()  # 内部协调多个组件
@@ -305,7 +305,7 @@ result = pipeline.run()  # 内部协调多个组件
 ### 配置文件组织
 
 ```
-configs/
+src/quantlab/strategy_lab/configs/
 ├── global.yaml              # 全局配置
 ├── multi_index_timing/      # 多指数择时配置
 │   ├── config.yaml
@@ -319,10 +319,10 @@ configs/
 ### 配置加载
 
 ```python
-from strategy_lab_hky.core import ConfigManager
+from quantlab.strategy_lab.core import ConfigManager
 
 # 加载配置
-config = ConfigManager.load_config('configs/multi_index_timing/config.yaml')
+config = ConfigManager.load_config('src/quantlab/strategy_lab/configs/multi_index_timing/config.yaml')
 
 # 验证配置
 validated = ConfigManager.validate_config(config, schema)
@@ -364,10 +364,10 @@ tests/
 
 ```python
 # 旧方式（仍有效，但已废弃）
-from strategy_lab_hky.features import FeatureLoader
+from quantlab.strategy_lab.features import FeatureLoader
 
 # 新方式（推荐）
-from strategy_lab_hky.data import FeatureLoader
+from quantlab.strategy_lab.data import FeatureLoader
 ```
 
 ## CLI 调用
@@ -376,10 +376,10 @@ from strategy_lab_hky.data import FeatureLoader
 
 ```bash
 # 新方式（推荐）
-python -m strategy_lab_hky.runner.run_single --config config.yaml
+python -m quantlab.strategy_lab.runner.run_single --config config.yaml
 
 # 旧方式（兼容）
-python -m strategy_lab_hky.runners.run_single --config config.yaml
+python -m quantlab.strategy_lab.runners.run_single --config config.yaml
 ```
 
 ## 扩展指南

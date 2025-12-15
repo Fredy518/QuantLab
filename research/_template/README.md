@@ -118,10 +118,10 @@ pip install -r requirements.txt
 
 ## 参考资源
 
-- [QuantLab 文档](../../../docs/README.md)
-- [稳定内核 API](../../../src/quantlab/README.md)
-- [数据访问指南](../../../docs/data_infra/README.md)
-- [回测引擎指南](../../../docs/engines/README.md)
+- [QuantLab 文档](../../docs/README.md)
+- [稳定内核架构](../../docs/STABLE_CORE_ARCHITECTURE.md)
+- [数据访问指南](../../docs/data_infra/README.md)
+- [回测引擎指南](../../src/quantlab/engines/backtest/)
 
 ## 联系方式
 

@@ -152,6 +152,6 @@ A: 在单元测试中验证：
 
 ## 参考资源
 
-- [Alpha 因子库设计文档](../../docs/alphas_design.md)
-- [因子评估指南](../../docs/factor_evaluation.md)
-- [Lookahead Bias 检查清单](../../docs/lookahead_bias_checklist.md)
+- [稳定内核架构](../../../docs/STABLE_CORE_ARCHITECTURE.md)
+- [研究工作区指南](../../../docs/RESEARCH_WORKSPACE_GUIDE.md)
+- [需求文档（研究工作区）](../../../.kiro/specs/quantlab-research-workspace/requirements.md)

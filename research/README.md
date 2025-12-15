@@ -264,5 +264,5 @@ pip install -r research/papers/my_paper/requirements.txt
 
 - [稳定内核文档](../docs/README.md)
 - [数据基础设施](../docs/data_infra/README.md)
-- [回测引擎](../src/quantlab/engines/backtest/README.md)
-- [评估工具](../src/quantlab/eval/README.md)
+- [回测引擎](../src/quantlab/engines/backtest/)
+- [评估工具](../src/quantlab/eval/)

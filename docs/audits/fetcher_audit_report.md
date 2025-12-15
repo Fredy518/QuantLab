@@ -71,12 +71,12 @@
 #### 日频版本（保留）
 - 适用场景：高频研究、日内信号
 - 处理方式：滚动窗口平滑 + 覆盖率加权
-- 文件：`data/daily/analyst_revision.csv` 等
+- 文件：`data/feature_store/daily/analyst_revision.csv` 等
 
 #### 周频版本（新增）
 - 适用场景：周度调仓的择时策略
 - 处理方式：周内原始数据直接聚合
-- 文件：`data/weekly/analyst_revision_weekly.csv` 等
+- 文件：`data/feature_store/weekly/analyst_revision_weekly.csv` 等
 
 | 日频 Fetcher | 周频 Fetcher |
 |-------------|-------------|

@@ -17,9 +17,12 @@ from datetime import datetime, date
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Union
 import json
+import logging
 import pandas as pd
 
 from ..strategies.timing_strategy import TimingStrategy
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -185,8 +188,8 @@ class DailySignalService:
                 if len(valid_dates) > 0:
                     last_date = valid_dates[-1]
                     indicator_values['indicator_value'] = float(signal_component._data.loc[last_date])
-            except Exception:
-                pass
+            except (KeyError, ValueError, TypeError) as e:
+                logger.debug(f"Failed to extract indicator value for {target_date_str}: {e}")
         
         # 获取仓位管理器的目标仓位
         mm = self.strategy.money_manager
@@ -196,8 +199,8 @@ class DailySignalService:
             try:
                 position_ratio = mm.get_position_ratio(target_date_str)
                 triggers.append(f'仓位管理器目标: {position_ratio:.0%}')
-            except Exception:
-                pass
+            except Exception as e:
+                logger.debug(f"Failed to get position ratio from money manager: {e}")
         elif hasattr(mm, 'position_ratio'):
             position_ratio = mm.position_ratio if should_buy else (0.0 if should_sell else mm.position_ratio * 0.5)
         

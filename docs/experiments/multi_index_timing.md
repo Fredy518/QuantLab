@@ -27,7 +27,7 @@ Multi-Index Timing（多指数择时）是一个用于预测 A 股市场主要�
 ### 模块位置
 
 ```
-strategy_lab_hky/
+src/quantlab/strategy_lab/
 └── experiment/
     └── multi_index_timing/
         ├── __init__.py
@@ -64,7 +64,7 @@ strategy_lab_hky/
 `MultiIndexTimingPipeline` 继承自 `BasePipeline`，遵循统一的实验管道接口：
 
 ```python
-from strategy_lab_hky.experiment import BasePipeline, PipelineResult
+from quantlab.strategy_lab.experiment import BasePipeline, PipelineResult
 
 class MultiIndexTimingPipeline(BasePipeline):
     PIPELINE_TYPE = "multi_index_timing"
@@ -81,22 +81,22 @@ class MultiIndexTimingPipeline(BasePipeline):
 
 ```bash
 # 回测模式，5日预测窗口
-python -m strategy_lab_hky.runner.run_multi_index_timing --mode backtest --window 5
+python -m quantlab.strategy_lab.runner.run_multi_index_timing --mode backtest --window 5
 
 # Live 模式，10日预测窗口
-python -m strategy_lab_hky.runner.run_multi_index_timing --mode live --window 10
+python -m quantlab.strategy_lab.runner.run_multi_index_timing --mode live --window 10
 
 # 指定日期范围
-python -m strategy_lab_hky.runner.run_multi_index_timing --start 2020-01-01 --end 2023-12-31
+python -m quantlab.strategy_lab.runner.run_multi_index_timing --start 2020-01-01 --end 2023-12-31
 
 # 详细输出
-python -m strategy_lab_hky.runner.run_multi_index_timing -v
+python -m quantlab.strategy_lab.runner.run_multi_index_timing -v
 ```
 
 ### 方式二：Pipeline 类
 
 ```python
-from strategy_lab_hky.experiment import MultiIndexTimingPipeline
+from quantlab.strategy_lab.experiment import MultiIndexTimingPipeline
 
 # 使用配置字典
 config = {
@@ -130,17 +130,17 @@ else:
 ### 方式三：使用配置文件
 
 ```python
-from strategy_lab_hky.experiment import MultiIndexTimingPipeline
+from quantlab.strategy_lab.experiment import MultiIndexTimingPipeline
 
 # 使用 YAML 配置文件
-pipeline = MultiIndexTimingPipeline('configs/multi_index_timing/config.yaml')
+pipeline = MultiIndexTimingPipeline('src/quantlab/strategy_lab/configs/multi_index_timing/config.yaml')
 result = pipeline.run()
 ```
 
 ### 方式四：Runner 工厂
 
 ```python
-from strategy_lab_hky.runner import RunnerFactory
+from quantlab.strategy_lab.runner import RunnerFactory
 
 runner = RunnerFactory.create_runner('multi_index_timing', config)
 result = runner.run()
@@ -148,7 +148,7 @@ result = runner.run()
 
 ## 配置说明
 
-配置文件位于 `configs/multi_index_timing/config.yaml`：
+配置文件位于 `src/quantlab/strategy_lab/configs/multi_index_timing/config.yaml`：
 
 ```yaml
 # 预测配置
@@ -211,7 +211,7 @@ output_dir: outputs/experiments/multi_index_timing
 从 DataRegistry 自动加载所有已注册数据集：
 
 ```python
-from strategy_lab_hky.experiment.multi_index_timing import FeatureLoader
+from quantlab.strategy_lab.experiment.multi_index_timing import FeatureLoader
 
 loader = FeatureLoader({
     'exclude_datasets': ['some_dataset'],
@@ -229,7 +229,7 @@ features = loader.load_all_features(
 构建 (trade_date, index_id) 面板数据结构：
 
 ```python
-from strategy_lab_hky.experiment.multi_index_timing import PanelBuilder
+from quantlab.strategy_lab.experiment.multi_index_timing import PanelBuilder
 
 builder = PanelBuilder()
 panel = builder.build_panel(features)
@@ -241,7 +241,7 @@ panel = builder.build_panel(features)
 生成回归和分类标签：
 
 ```python
-from strategy_lab_hky.experiment.multi_index_timing import LabelGenerator
+from quantlab.strategy_lab.experiment.multi_index_timing import LabelGenerator
 
 generator = LabelGenerator({
     'windows': [1, 5, 10],
@@ -264,7 +264,7 @@ labels, valid_mask = generator.generate_classification_labels(
 统一模型训练器：
 
 ```python
-from strategy_lab_hky.experiment.multi_index_timing import ModelTrainer
+from quantlab.strategy_lab.experiment.multi_index_timing import ModelTrainer
 
 trainer = ModelTrainer({
     'hyperparams': {...},
@@ -281,7 +281,7 @@ feature_importance = trainer.get_feature_importance(model)
 模型评估器：
 
 ```python
-from strategy_lab_hky.experiment.multi_index_timing import Evaluator
+from quantlab.strategy_lab.experiment.multi_index_timing import Evaluator
 
 evaluator = Evaluator({
     'timing_threshold': 0.55,
@@ -332,7 +332,7 @@ economic_metrics = evaluator.evaluate_economic(predictions, index_returns)
 
 ```python
 # model_trainer.py
-from strategy_lab_hky.model import TrainerFactory
+from quantlab.strategy_lab.model import TrainerFactory
 
 class ModelTrainer:
     def train(self, X, y, task_type='regression'):
@@ -345,11 +345,11 @@ class ModelTrainer:
 
 ### 自定义评估指标
 
-1. 在 `validation/metrics_calculator.py` 中添加新指标
+1. 在 `src/quantlab/strategy_lab/validation/metrics_calculator.py` 中添加新指标
 2. 在 `evaluator.py` 中调用新指标
 
 ```python
-from strategy_lab_hky.validation import MetricsCalculator
+from quantlab.strategy_lab.validation import MetricsCalculator
 
 class Evaluator:
     def evaluate_custom(self, y_true, y_pred):
@@ -385,7 +385,7 @@ class CustomMultiIndexTimingPipeline(MultiIndexTimingPipeline):
 将预测结果接入回测框架：
 
 ```python
-from strategy_lab_hky.components.signals.sg_multi_index_model import MultiIndexModelSignal
+from quantlab.strategy_lab.components.signals.sg_multi_index_model import MultiIndexModelSignal
 
 # 加载预测结果
 signal = MultiIndexModelSignal(
@@ -411,10 +411,10 @@ signals = signal.get_signals(
 
 ```bash
 # 运行所有 multi_index_timing 测试
-pytest strategy_lab_hky/tests/test_experiment/test_multi_index_timing/ -v
+pytest src/quantlab/strategy_lab/tests/test_experiment/test_multi_index_timing/ -v
 
 # 运行特定测试
-pytest strategy_lab_hky/tests/test_experiment/test_multi_index_timing/test_pipeline.py -v
+pytest src/quantlab/strategy_lab/tests/test_experiment/test_multi_index_timing/test_pipeline.py -v
 ```
 
 ## 注意事项

@@ -46,7 +46,7 @@ class PipelineConfig:
     end_date: str = datetime.now().strftime("%Y-%m-%d")
     
     # 输出目录
-    output_dir: Path = field(default_factory=lambda: Path("data"))
+    output_dir: Path = field(default_factory=lambda: Path("data") / "feature_store")
     
     # 保存格式
     save_format: str = "csv"  # "csv" or "parquet"
@@ -439,7 +439,7 @@ def run_pipeline(
     names: Optional[Sequence[str]] = None,
     start_date: str = "2007-01-01",
     end_date: Optional[str] = None,
-    output_dir: str = "data",
+    output_dir: str = "data/feature_store",
     parallel: bool = False,
     validate: bool = True,
     exclude_fetchers: Optional[List[str]] = None,

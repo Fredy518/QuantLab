@@ -280,8 +280,8 @@ class ModelSerializer:
             )
             if result.returncode == 0:
                 return result.stdout.strip()[:8]
-        except Exception:
-            pass
+        except Exception as e:
+            logger.debug(f"Failed to get git commit hash: {e}")
         return 'unknown'
 
 

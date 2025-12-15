@@ -16,18 +16,18 @@ QuantLab 数据基础设施
 1. 运行完整数据流水线：
 
    >>> from data_infra import run_pipeline
-   >>> results = run_pipeline(
-   ...     start_date="2020-01-01",
-   ...     end_date="2024-01-01",
-   ...     output_dir="data",
-   ...     parallel=True,
-   ... )
+	   >>> results = run_pipeline(
+	   ...     start_date="2020-01-01",
+	   ...     end_date="2024-01-01",
+	   ...     output_dir="data/feature_store",
+	   ...     parallel=True,
+	   ... )
 
 2. 获取单个数据集：
 
    >>> from data_infra import DataRegistry
-   >>> registry = DataRegistry(data_dir="data")
-   >>> df = registry.get("valuation", start_date="2023-01-01")
+	   >>> registry = DataRegistry(data_dir="data/feature_store")
+	   >>> df = registry.get("valuation", start_date="2023-01-01")
 
 3. 获取单个指标：
 

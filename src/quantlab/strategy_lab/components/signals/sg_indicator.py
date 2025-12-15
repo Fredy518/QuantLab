@@ -8,13 +8,10 @@ hikyuu Signal 组件：
 - 产生卖出信号
 """
 
-import sys
 from pathlib import Path
 from typing import Optional, Dict, Any, List, Tuple
 import pandas as pd
 import numpy as np
-
-sys.path.insert(0, str(Path(__file__).parent.parent.parent.parent))
 
 try:
     from hikyuu import (
@@ -442,7 +439,7 @@ def SG_Indicator(
 
 
 def SG_ERP(
-    indicator_file: str = 'data/monthly/valuation.csv',
+    indicator_file: str = 'data/feature_store/monthly/valuation.csv',
     column: str = 'HS300_ERP',
     buy_threshold: float = 0.03,
     sell_threshold: float = 0.01
@@ -466,7 +463,7 @@ def SG_ERP(
 
 
 def SG_MA50(
-    indicator_file: str = 'data/weekly/market_breadth.csv',
+    indicator_file: str = 'data/feature_store/weekly/market_breadth.csv',
     column: str = 'Above_MA50_Ratio',
     buy_threshold: float = 0.15,
     sell_threshold: float = 0.85
@@ -490,7 +487,7 @@ def SG_MA50(
 
 
 def SG_Basis(
-    indicator_file: str = 'data/weekly/futures_basis.csv',
+    indicator_file: str = 'data/feature_store/weekly/futures_basis.csv',
     column: str = 'IC_Basis',
     buy_threshold: float = 50.0,
     sell_threshold: float = -20.0
@@ -551,4 +548,3 @@ def SG_Extreme(
         threshold_percentile=threshold_percentile,
         name=name
     )
-

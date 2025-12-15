@@ -32,6 +32,7 @@
 """
 
 import warnings
+import logging
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple, Any, Union
 from dataclasses import dataclass, field
@@ -42,6 +43,8 @@ from scipy import stats
 import yaml
 
 from data_infra.connection import get_connection_manager
+
+logger = logging.getLogger(__name__)
 
 
 # ============================================================================
@@ -603,14 +606,14 @@ class ICAnalyzer:
         ]
         removed_targets = set(original_targets) - set(self.target_cols)
         if removed_targets:
-            print(
+            logger.info(
                 f"[ICAnalyzer] 预处理移除无效目标列: "
                 f"{', '.join(str(c) for c in removed_targets)}"
             )
         
         # 如果所有目标列都被移除，则直接返回（后续 run 会返回空结果）
         if not self.target_cols:
-            print("[ICAnalyzer] 警告: 无有效目标列，IC 分析将跳过")
+            logger.warning("[ICAnalyzer] 警告: 无有效目标列，IC 分析将跳过")
             self._valid_features = []
             self.feature_cols = []
             return self
@@ -642,7 +645,7 @@ class ICAnalyzer:
         
         n_removed = len(self.feature_cols) - len(valid_features)
         if n_removed > 0:
-            print(f"[ICAnalyzer] 预处理移除 {n_removed} 个无效特征，剩余 {len(valid_features)} 个")
+            logger.info(f"[ICAnalyzer] 预处理移除 {n_removed} 个无效特征，剩余 {len(valid_features)} 个")
         
         self._valid_features = valid_features
         self.feature_cols = valid_features
@@ -749,7 +752,7 @@ class ICAnalyzer:
                 if result is not None:
                     self.results.append(result)
         
-        print(f"[ICAnalyzer] 完成 {len(self.results)} 对特征-目标 IC 分析")
+        logger.info(f"[ICAnalyzer] 完成 {len(self.results)} 对特征-目标 IC 分析")
         return self.results
     
     def get_summary(self) -> pd.DataFrame:
@@ -847,7 +850,7 @@ class FeatureReducer:
             ic_threshold=0.0, p_threshold=p_threshold
         )
         
-        print(f"[FeatureReducer] 稳定性筛选: {len(self.feature_cols)} → {len(self._stable_features)}")
+        logger.info(f"[FeatureReducer] 稳定性筛选: {len(self.feature_cols)} → {len(self._stable_features)}")
         return self._stable_features
     
     def redundancy_filter(self, features: Optional[List[str]] = None,
@@ -895,7 +898,7 @@ class FeatureReducer:
             remaining -= to_remove
         
         self._unique_features = selected
-        print(f"[FeatureReducer] 冗余剔除: {len(features)} → {len(selected)}")
+        logger.info(f"[FeatureReducer] 冗余剔除: {len(features)} → {len(selected)}")
         return selected
     
     def run_full_reduction(self, use_pca: bool = False,
@@ -938,7 +941,7 @@ class FeatureReducer:
                 self.df.loc[sub_df.index, col] = X_pca[:, i]
             
             self._final_features = pca_cols
-            print(f"[FeatureReducer] PCA 降维: {len(unique)} → {n_components}")
+            logger.info(f"[FeatureReducer] PCA 降维: {len(unique)} → {n_components}")
         else:
             self._final_features = unique
         
@@ -1145,7 +1148,7 @@ class FeatureSelector:
                 score.selected = True
                 selected.append(score.feature)
         
-        print(f"[FeatureSelector] 组内 PK 选择: {len(self.scores)} → {len(selected)}")
+        logger.info(f"[FeatureSelector] 组内 PK 选择: {len(self.scores)} → {len(selected)}")
         return selected
     
     def get_report(self) -> pd.DataFrame:
@@ -1224,7 +1227,7 @@ class OOSValidator:
         ]
         removed_features = set(original_features) - set(self.feature_cols)
         if removed_features:
-            print(
+            logger.info(
                 f"[OOSValidator] 忽略无效特征列: "
                 f"{', '.join(str(c) for c in removed_features)}"
             )
@@ -1257,7 +1260,7 @@ class OOSValidator:
         valid_df = self.df.iloc[train_end:valid_end]
         test_df = self.df.iloc[valid_end:]
         
-        print(f"[OOSValidator] 数据划分: Train={len(train_df)}, Valid={len(valid_df)}, Test={len(test_df)}")
+        logger.info(f"[OOSValidator] 数据划分: Train={len(train_df)}, Valid={len(valid_df)}, Test={len(test_df)}")
         return train_df, valid_df, test_df
     
     def _compute_ic_on_split(self, df: pd.DataFrame, feature: str) -> Tuple[float, float]:
@@ -1322,7 +1325,7 @@ class OOSValidator:
             ))
         
         n_pass = sum(1 for r in self.results if r.oos_pass)
-        print(f"[OOSValidator] OOS 验证: {n_pass}/{len(self.results)} 通过")
+        logger.info(f"[OOSValidator] OOS 验证: {n_pass}/{len(self.results)} 通过")
         
         return self.results
     

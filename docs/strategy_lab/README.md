@@ -1,8 +1,10 @@
-# Strategy Lab HKY
+# Strategy Lab - 量化策略测试平台
 
 基于 hikyuu 设计理念的策略测试平台，支持多指标联合择时、多时间尺度分层、入场/出场解耦。
 
 > 📚 **适合人群**：具备 Python 基础，希望学习量化择时策略开发的投资者和开发者
+> 
+> 📦 **包名**：`quantlab.strategy_lab`（旧包名 `quantlab.strategy_lab` 已弃用，请参考迁移指南）
 
 ---
 
@@ -79,53 +81,53 @@
 
 ### 环境要求
 
-- Python 3.9+
+- Python 3.10+
 - Windows / macOS / Linux
 
-### 方式一：最小安装（推荐新手）
+### 方式一：最小安装（推荐）
 
 ```bash
 # 1. 克隆项目
 git clone https://github.com/your-repo/QuantLab.git
 cd QuantLab
 
-# 2. 安装基础依赖
-pip install pandas numpy scipy
+# 2. 创建虚拟环境（任选其一）
+python -m venv .venv
+# Windows: .venv\\Scripts\\activate
+# macOS/Linux: source .venv/bin/activate
 
-# 3. 验证安装
-python -c "from strategy_lab_hky.strategies.timing_strategy import TimingStrategy; print('✅ 安装成功')"
+# 3. 安装（本仓库定位为“自用研究工作区”，推荐 editable 安装）
+pip install -e .
+
+# 4. 验证导入
+python -c "from quantlab.strategy_lab.strategies.timing_strategy import TimingStrategy; print('✅ 安装成功')"
 ```
 
-### 方式二：完整安装（推荐进阶用户）
+### 方式二：可选功能（按需）
 
 ```bash
-# 安装所有依赖
-pip install pandas numpy scipy PyYAML
+# 数据基础设施（PostgreSQL/Arrow 等）
+pip install -e ".[data]"
 
-# 可选：ML 功能
-pip install lightgbm scikit-learn
+# 策略实验室/机器学习相关依赖（sklearn/lightgbm/autogluon/tabular 等）
+pip install -e ".[strategy]"
 
-# 可选：AutoML
-pip install autogluon.tabular
+# 开发工具（pytest/ruff/black 等）
+pip install -e ".[dev]"
 
-# 可选：优化器
-pip install optuna
-
-# 可选：Web 仪表盘
-pip install streamlit plotly
-
-# 可选：HMM 市场状态
-pip install hmmlearn
-
-# 可选：hikyuu 集成
-pip install hikyuu
+# 安装所有可选功能
+pip install -e ".[full]"
 ```
 
-### 方式三：一键安装
+### 方式三：从源代码安装
 
 ```bash
-# 使用 requirements.txt（如有）
-pip install -r requirements.txt
+# 克隆项目
+git clone https://github.com/your-repo/QuantLab.git
+cd QuantLab
+
+# 安装开发版本
+pip install -e ".[dev]"
 ```
 
 ### 数据准备
@@ -164,8 +166,8 @@ date,HS300_ERP,HS300_PE_TTM
 ```python
 # 📁 保存为 my_first_strategy.py
 
-from strategy_lab_hky.strategies.timing_strategy import TimingStrategy
-from strategy_lab_hky.components.signals.sg_indicator import SG_ERP
+from quantlab.strategy_lab.strategies.timing_strategy import TimingStrategy
+from quantlab.strategy_lab.components.signals.sg_indicator import SG_ERP
 
 # 步骤1：创建信号组件
 # - buy_threshold=0.03：ERP > 3% 时买入（市场便宜）
@@ -280,7 +282,7 @@ result.equity_curve      # 权益曲线（每日资产价值）
 使用单一指标（ERP）构建择时策略：
 
 ```python
-from strategy_lab_hky.runners.run_single import run_erp_strategy, print_result
+from quantlab.strategy_lab.runners.run_single import run_erp_strategy, print_result
 
 # 运行 ERP 择时策略
 # - ERP > 3% 买入（市场便宜）
@@ -321,13 +323,13 @@ for trade in result.trades[:5]:
 组合多个指标，构建更稳健的策略：
 
 ```python
-from strategy_lab_hky.strategies.timing_strategy import TimingStrategy
-from strategy_lab_hky.components.environments.ev_indicator import EV_ERP
-from strategy_lab_hky.components.conditions.cn_indicator import CN_MA50
-from strategy_lab_hky.components.signals.sg_indicator import SG_ERP, SG_MA50
-from strategy_lab_hky.components.signals.sg_composite import SG_And
-from strategy_lab_hky.components.stoploss.st_indicator import ST_MA50
-from strategy_lab_hky.runners.run_single import run_single_backtest, print_result
+from quantlab.strategy_lab.strategies.timing_strategy import TimingStrategy
+from quantlab.strategy_lab.components.environments.ev_indicator import EV_ERP
+from quantlab.strategy_lab.components.conditions.cn_indicator import CN_MA50
+from quantlab.strategy_lab.components.signals.sg_indicator import SG_ERP, SG_MA50
+from quantlab.strategy_lab.components.signals.sg_composite import SG_And
+from quantlab.strategy_lab.components.stoploss.st_indicator import ST_MA50
+from quantlab.strategy_lab.runners.run_single import run_single_backtest, print_result
 
 # 🏗️ 构建组合策略
 strategy = TimingStrategy(
@@ -375,7 +377,7 @@ print_result(result, 'ERP + MA50 Combined')
 同时测试多个指标，找出最优方案：
 
 ```python
-from strategy_lab_hky.runners.run_batch import run_indicator_comparison
+from quantlab.strategy_lab.runners.run_batch import run_indicator_comparison
 
 # 定义待对比的指标
 indicators = [
@@ -416,14 +418,14 @@ print(result.to_dataframe())
 多阈值渐进式仓位管理，根据指标值自动调整仓位：
 
 ```python
-from strategy_lab_hky.strategies.timing_strategy import TimingStrategy
-from strategy_lab_hky.components.money_managers.mm_position import MM_MultiThreshold
-from strategy_lab_hky.runners.run_single import run_single_backtest, print_result
+from quantlab.strategy_lab.strategies.timing_strategy import TimingStrategy
+from quantlab.strategy_lab.components.money_managers.mm_position import MM_MultiThreshold
+from quantlab.strategy_lab.runners.run_single import run_single_backtest, print_result
 
 # 📊 创建多阈值仓位管理组件
 # PCR（Put-Call Ratio）是期权市场的恐慌指标
 mm = MM_MultiThreshold(
-    indicator_file='data/standardized/weekly/pcr_data.csv',
+    indicator_file='data/feature_store/standardized/weekly/pcr_data.csv',
     column='PCR_OI_ZScore',
     thresholds=[1.0, 0.0, -1.0],   # 阈值列表（必须降序）
     positions=[0.8, 0.6, 0.4, 0.2], # 对应仓位（len = len(thresholds) + 1）
@@ -460,7 +462,7 @@ print_result(result, 'PCR Multi-Threshold Strategy')
 验证策略在不同市场条件下的稳定性：
 
 ```python
-from strategy_lab_hky.runners.run_robustness import run_full_robustness_test
+from quantlab.strategy_lab.runners.run_robustness import run_full_robustness_test
 
 # 运行完整的稳健性测试
 result = run_full_robustness_test(
@@ -485,12 +487,12 @@ print(result.summary())
 使用网格搜索寻找最优参数：
 
 ```python
-from strategy_lab_hky.core import (
+from quantlab.strategy_lab.core import (
     get_default_registry, 
     create_factory_from_indicator
 )
-from strategy_lab_hky.optimizers import GridSearchOptimizer
-from strategy_lab_hky.validation import create_validator, ValidationReport
+from quantlab.strategy_lab.optimizers import GridSearchOptimizer
+from quantlab.strategy_lab.validation import create_validator, ValidationReport
 
 # 📋 步骤1：获取指标注册表
 registry = get_default_registry()
@@ -547,7 +549,7 @@ print(f"参数稳定性: {result.is_stable}")
 使用 YAML 风格配置多层策略：
 
 ```python
-from strategy_lab_hky.components import create_layered_strategy
+from quantlab.strategy_lab.components import create_layered_strategy
 
 # 创建分层策略
 strategy = create_layered_strategy(
@@ -580,10 +582,10 @@ strategy = create_layered_strategy(
 
 ```python
 from hikyuu import System, StockManager, Query
-from strategy_lab_hky.components.environments.ev_indicator import EV_ERP
-from strategy_lab_hky.components.signals.sg_indicator import SG_ERP
-from strategy_lab_hky.components.stoploss.st_indicator import ST_MA50
-from strategy_lab_hky.components.money_managers.mm_position import MM_Fixed
+from quantlab.strategy_lab.components.environments.ev_indicator import EV_ERP
+from quantlab.strategy_lab.components.signals.sg_indicator import SG_ERP
+from quantlab.strategy_lab.components.stoploss.st_indicator import ST_MA50
+from quantlab.strategy_lab.components.money_managers.mm_position import MM_Fixed
 
 # 获取股票数据
 sm = StockManager.instance()
@@ -610,19 +612,19 @@ sys.run()
 
 ```bash
 # 运行 ERP 策略
-python -m strategy_lab_hky.runners.run_single --strategy erp --code 000300.SH --start 2010-01-01
+python -m quantlab.strategy_lab.runners.run_single --strategy erp --code 000300.SH --start 2010-01-01
 
 # 运行组合策略
-python -m strategy_lab_hky.runners.run_single --strategy combined --code 000300.SH
+python -m quantlab.strategy_lab.runners.run_single --strategy combined --code 000300.SH
 
 # 批量回测
-python -m strategy_lab_hky.runners.run_batch --code 000300.SH --output results.csv
+python -m quantlab.strategy_lab.runners.run_batch --code 000300.SH --output results.csv
 
 # 稳健性测试
-python -m strategy_lab_hky.runners.run_robustness --code 000300.SH --split-ratio 0.7
+python -m quantlab.strategy_lab.runners.run_robustness --code 000300.SH --split-ratio 0.7
 
 # 运行回归测试
-pytest strategy_lab_hky/tests/test_backtest_regression.py -v
+pytest src/quantlab/strategy_lab/tests/test_backtest_regression.py -v
 ```
 
 ---
@@ -633,7 +635,7 @@ pytest strategy_lab_hky/tests/test_backtest_regression.py -v
 <summary><b>点击展开完整目录结构</b></summary>
 
 ```
-strategy_lab_hky/
+src/quantlab/strategy_lab/
 ├── core/                    # 核心模块
 │   ├── data_adapter.py      # CSV/Parquet 指标适配 + DataAligner
 │   ├── db_kdata_loader.py   # 数据库行情加载
@@ -693,7 +695,7 @@ strategy_lab_hky/
 ├── examples/                # 示例代码
 │   ├── example_optimizer.py
 │   └── example_full_system.py
-├── configs/                 # 配置文件
+├── src/quantlab/strategy_lab/configs/                 # 配置文件
 │   ├── *.yaml               # 策略配置模板
 │   └── ml.yaml              # ML 配置模板
 └── AutogluonModels/         # AutoGluon 训练的模型文件（已忽略）
@@ -714,7 +716,7 @@ strategy_lab_hky/
 **作用**：当市场环境不佳时（如估值过高），禁止所有交易。
 
 ```python
-from strategy_lab_hky.components.environments.ev_indicator import EV_ERP, EV_And
+from quantlab.strategy_lab.components.environments.ev_indicator import EV_ERP, EV_And
 
 # 单一环境条件：ERP > 2% 时市场环境有效
 ev = EV_ERP(threshold=0.02)
@@ -733,7 +735,7 @@ ev = EV_And(
 **作用**：排除极端市场行情（过热或过冷），避免在不适合的时机交易。
 
 ```python
-from strategy_lab_hky.components.conditions.cn_indicator import CN_MA50, CN_Range
+from quantlab.strategy_lab.components.conditions.cn_indicator import CN_MA50, CN_Range
 
 # MA50 占比在 [15%, 85%] 范围内有效
 # 低于 15%：市场极度冷清，可能是恐慌底部
@@ -748,8 +750,8 @@ cn = CN_MA50(low_threshold=0.15, high_threshold=0.85)
 **作用**：根据指标判断今天应该买入还是卖出。
 
 ```python
-from strategy_lab_hky.components.signals.sg_indicator import SG_ERP, SG_MA50
-from strategy_lab_hky.components.signals.sg_composite import SG_And, SG_Or
+from quantlab.strategy_lab.components.signals.sg_indicator import SG_ERP, SG_MA50
+from quantlab.strategy_lab.components.signals.sg_composite import SG_And, SG_Or
 
 # 单指标信号
 sg = SG_ERP(buy_threshold=0.03, sell_threshold=0.01)
@@ -768,7 +770,7 @@ sg = SG_Or(SG_ERP(), SG_MA50())
 **作用**：当持仓后市场发生变化，及时止损或止盈。
 
 ```python
-from strategy_lab_hky.components.stoploss.st_indicator import ST_MA50, TP_ERP
+from quantlab.strategy_lab.components.stoploss.st_indicator import ST_MA50, TP_ERP
 
 # MA50 占比 > 90% 时止盈（市场过热）
 st = ST_MA50(threshold=0.90)
@@ -784,7 +786,7 @@ tp = TP_ERP(threshold=0.01)
 **作用**：决定每次交易投入多少资金。
 
 ```python
-from strategy_lab_hky.components.money_managers.mm_position import (
+from quantlab.strategy_lab.components.money_managers.mm_position import (
     MM_Fixed, MM_Indicator, MM_MultiThreshold
 )
 
@@ -793,7 +795,7 @@ mm = MM_Fixed(position_ratio=1.0)
 
 # 根据指标动态调整仓位（简单模式）
 mm = MM_Indicator(
-    indicator_file='data/monthly/valuation.csv',
+    indicator_file='data/feature_store/monthly/valuation.csv',
     column='HS300_ERP',
     min_position=0.3,
     max_position=1.0
@@ -801,7 +803,7 @@ mm = MM_Indicator(
 
 # 多阈值渐进式仓位管理
 mm = MM_MultiThreshold(
-    indicator_file='data/standardized/weekly/pcr_data.csv',
+    indicator_file='data/feature_store/standardized/weekly/pcr_data.csv',
     column='PCR_OI_ZScore',
     thresholds=[1.0, 0.0, -1.0],  # 阈值列表（降序）
     positions=[0.8, 0.6, 0.4, 0.2],  # 对应仓位
@@ -877,8 +879,8 @@ price_data = pd.DataFrame({
 
 **模式1：独立回测（推荐新手）**
 ```python
-from strategy_lab_hky.strategies.timing_strategy import TimingStrategy
-from strategy_lab_hky.components.signals.sg_indicator import SG_ERP
+from quantlab.strategy_lab.strategies.timing_strategy import TimingStrategy
+from quantlab.strategy_lab.components.signals.sg_indicator import SG_ERP
 
 strategy = TimingStrategy(signal=SG_ERP())
 result = strategy.run_backtest(price_data, start_date='2010-01-01')
@@ -887,7 +889,7 @@ result = strategy.run_backtest(price_data, start_date='2010-01-01')
 **模式2：hikyuu 集成（推荐进阶）**
 ```python
 from hikyuu import System
-from strategy_lab_hky.components.signals.sg_indicator import SG_ERP
+from quantlab.strategy_lab.components.signals.sg_indicator import SG_ERP
 
 sys = System(sg=SG_ERP())
 sys.run()
@@ -898,7 +900,7 @@ sys.run()
 继承基类创建自定义组件：
 
 ```python
-from strategy_lab_hky.components.signals.sg_indicator import IndicatorSignal
+from quantlab.strategy_lab.components.signals.sg_indicator import IndicatorSignal
 
 class MyCustomSignal(IndicatorSignal):
     """自定义信号：ERP 的变体"""
@@ -918,7 +920,7 @@ class MyCustomSignal(IndicatorSignal):
 
 ```python
 # 1. 检查指标数据是否加载正确
-from strategy_lab_hky.core.data_adapter import IndicatorLoader
+from quantlab.strategy_lab.core.data_adapter import IndicatorLoader
 loader = IndicatorLoader('data')
 df = loader.load_df('monthly/valuation.csv')
 print(df.head())
@@ -945,13 +947,13 @@ for trade in result.trades:
 
 ```bash
 # 运行所有测试
-pytest strategy_lab_hky/tests/ -v
+pytest src/quantlab/strategy_lab/tests/ -v
 
 # 运行特定测试文件
-pytest strategy_lab_hky/tests/test_ml_models.py -v
+pytest src/quantlab/strategy_lab/tests/test_ml_models.py -v
 
 # 只运行 ERP 相关测试
-pytest strategy_lab_hky/tests/ -k erp -v
+pytest src/quantlab/strategy_lab/tests/ -k erp -v
 ```
 
 ### 测试覆盖
@@ -973,7 +975,7 @@ pytest strategy_lab_hky/tests/ -k erp -v
 
 | 问题 | 排查方法 |
 |-----|---------|
-| 指标文件不存在 | 检查 `data/monthly/valuation.csv` 是否存在 |
+| 指标文件不存在 | 检查 `data/feature_store/monthly/valuation.csv` 是否存在 |
 | 列名不匹配 | 确认 CSV 列名与代码中的 `column` 参数一致 |
 | 阈值过严 | 适当放宽 `buy_threshold`/`sell_threshold` |
 | 环境过滤 | 临时移除 EV/CN 组件测试 |
@@ -981,7 +983,7 @@ pytest strategy_lab_hky/tests/ -k erp -v
 ### Q2: 如何查看策略在特定日期的决策？
 
 ```python
-from strategy_lab_hky.components.signals.sg_indicator import SG_ERP
+from quantlab.strategy_lab.components.signals.sg_indicator import SG_ERP
 
 signal = SG_ERP(buy_threshold=0.03, sell_threshold=0.01)
 
@@ -997,7 +999,7 @@ for date in test_dates:
 ### Q3: 如何评估策略是否过拟合？
 
 ```python
-from strategy_lab_hky.runners.run_robustness import run_full_robustness_test
+from quantlab.strategy_lab.runners.run_robustness import run_full_robustness_test
 
 # 运行稳健性测试
 result = run_full_robustness_test(strategy, ...)
@@ -1021,7 +1023,7 @@ print(f"差异: {abs(result.in_sample_sharpe - result.out_of_sample_sharpe):.2f}
 本平台支持完整的稳健性测试。运行回归测试验证：
 
 ```bash
-pytest strategy_lab_hky/tests/ -v
+pytest src/quantlab/strategy_lab/tests/ -v
 ```
 
 ---
@@ -1034,7 +1036,7 @@ pytest strategy_lab_hky/tests/ -v
 ### 1. 统一日志系统
 
 ```python
-from strategy_lab_hky.core.logging import get_logger, timed
+from quantlab.strategy_lab.core.logging import get_logger, timed
 
 # 获取带颜色的 logger
 logger = get_logger("my_module", log_dir="logs/")
@@ -1053,7 +1055,7 @@ def my_function():
 ### 2. 贝叶斯优化器
 
 ```python
-from strategy_lab_hky.optimizers import OptunaBayesianOptimizer, SimpleBayesianOptimizer
+from quantlab.strategy_lab.optimizers import OptunaBayesianOptimizer, SimpleBayesianOptimizer
 
 # 使用 Optuna 版本（需要安装 optuna）
 optimizer = OptunaBayesianOptimizer(n_trials=50)
@@ -1067,7 +1069,7 @@ result = optimizer.optimize(strategy, param_space)
 ### 3. 风险管理模块
 
 ```python
-from strategy_lab_hky.components.risk import (
+from quantlab.strategy_lab.components.risk import (
     DrawdownController,
     VolatilityScaler,
     DynamicStopLoss,
@@ -1092,7 +1094,7 @@ risk_mgr = CompositeRiskManager.default(
 ### 4. HMM 市场状态识别
 
 ```python
-from strategy_lab_hky.ensemble import HMMRegimeDetector
+from quantlab.strategy_lab.ensemble import HMMRegimeDetector
 
 # 创建 HMM 检测器
 detector = HMMRegimeDetector(
@@ -1116,7 +1118,7 @@ regime_name = detector.get_regime_name(current_regime)  # "bull"/"neutral"/"bear
 
 ```bash
 # 启动仪表盘
-cd strategy_lab_hky
+cd quantlab.strategy_lab
 streamlit run dashboard/app.py
 
 # 或指定端口
@@ -1133,7 +1135,7 @@ streamlit run dashboard/app.py --server.port 8501
 ### 6. 信号通知服务
 
 ```python
-from strategy_lab_hky.signal_service import SignalAlertService
+from quantlab.strategy_lab.signal_service import SignalAlertService
 
 # 创建通知服务
 alert = SignalAlertService(
@@ -1162,7 +1164,7 @@ alert.send_signal(
 ### 7. 统计显著性检验
 
 ```python
-from strategy_lab_hky.validation import StatisticalSignificance
+from quantlab.strategy_lab.validation import StatisticalSignificance
 
 # 创建检验器
 sig = StatisticalSignificance(random_seed=42)
@@ -1188,8 +1190,8 @@ corrected = sig.multiple_testing_correction(p_values, method='fdr')
 #### 8.1 特征工程
 
 ```python
-from strategy_lab_hky.features import FeatureBuilder, LabelConfig
-from strategy_lab_hky.core import get_default_registry
+from quantlab.strategy_lab.features import FeatureBuilder, LabelConfig
+from quantlab.strategy_lab.core import get_default_registry
 
 # 获取指标数据
 registry = get_default_registry()
@@ -1213,9 +1215,9 @@ print(f"特征形状: {X.shape}, 标签分布: {y.value_counts()}")
 #### 8.2 ML 模型训练
 
 ```python
-from strategy_lab_hky.ml_models import LGBMClassifier, AutoGluonTabularModel
-from strategy_lab_hky.ml_pipeline import WalkForwardTrainer
-from strategy_lab_hky.validation import WalkForwardValidator
+from quantlab.strategy_lab.ml_models import LGBMClassifier, AutoGluonTabularModel
+from quantlab.strategy_lab.ml_pipeline import WalkForwardTrainer
+from quantlab.strategy_lab.validation import WalkForwardValidator
 
 # 准备数据
 X_train, y_train = feature_builder.build(train_data)
@@ -1246,7 +1248,7 @@ loaded_model = LGBMClassifier.load('models/lgbm_model.pkl')
 #### 8.3 Walk-Forward 训练
 
 ```python
-from strategy_lab_hky.ml_pipeline import WalkForwardTrainer
+from quantlab.strategy_lab.ml_pipeline import WalkForwardTrainer
 
 # 创建训练器
 trainer = WalkForwardTrainer(
@@ -1272,7 +1274,7 @@ for fold in results.folds:
 #### 8.4 AutoGluon AutoML
 
 ```python
-from strategy_lab_hky.ml_models import AutoGluonTabularModel
+from quantlab.strategy_lab.ml_models import AutoGluonTabularModel
 
 # AutoGluon Tabular 模型（需要先安装 autogluon.tabular）
 model = AutoGluonTabularModel(
@@ -1299,7 +1301,7 @@ model.save('models/autogluon_model')
 #### 8.5 ML 策略集成
 
 ```python
-from strategy_lab_hky.ml_pipeline import MLSignalStrategy
+from quantlab.strategy_lab.ml_pipeline import MLSignalStrategy
 
 # 创建 ML 信号策略
 ml_strategy = MLSignalStrategy(
@@ -1360,7 +1362,7 @@ pip install pandas>=1.0.0 numpy>=1.18.0 scipy>=1.5.0
   - `ml_models/`：LightGBM、AutoGluon Tabular、sklearn 树模型包装器
   - `features/`：特征工程工具 (FeatureBuilder + LabelConfig)
   - `ml_pipeline/`：Walk-forward 训练和 ML 策略包装器
-  - `configs/ml.yaml`：ML 配置模板
+  - `src/quantlab/strategy_lab/configs/ml.yaml`：ML 配置模板
 - ✅ 新增统一日志系统 (`core/logging.py`)，支持彩色控制台 + 文件轮转 + JSON 结构化
 - ✅ 新增贝叶斯优化器 (`optimizers/bayesian_opt.py`)，支持 Optuna TPE 和简化 GP
 - ✅ 新增风险管理模块 (`components/risk/`)，包含回撤控制、波动率缩放、VaR 风险预算
@@ -1444,9 +1446,9 @@ for name, r in results.items():
 **目标**：基于标准化数据构造模型特征，并生成与仓位管理任务对应的标签（例如未来 20 日收益、上涨概率、回撤风险等）。
 
 - 关键模块：
-  - `strategy_lab_hky/features/feature_store.py`：
+  - `src/quantlab/strategy_lab/features/feature_store.py`：
     - `FeatureTransformer`：对原始因子做标准化、剪裁、滚动统计等，保证特征分布稳定。
-  - `strategy_lab_hky/features/feature_builder.py`：
+  - `src/quantlab/strategy_lab/features/feature_builder.py`：
     - `FeatureBuilder`：从 DataFrame 中抽取特征列并对齐标签。
     - `LabelConfig`：定义标签的计算方式（如未来收益、超额收益、分类阈值等）。
 
@@ -1454,11 +1456,11 @@ for name, r in results.items():
 
 ```python
 import pandas as pd
-from strategy_lab_hky.features.feature_store import FeatureTransformer
-from strategy_lab_hky.features.feature_builder import FeatureBuilder, LabelConfig
+from quantlab.strategy_lab.features.feature_store import FeatureTransformer
+from quantlab.strategy_lab.features.feature_builder import FeatureBuilder, LabelConfig
 
 # 假设这是 data_infra Pipeline 的结果之一（周频因子）
-df = pd.read_parquet("data/standardized/weekly_features.parquet")
+df = pd.read_parquet("data/feature_store/standardized/weekly_features.parquet")
 
 # 1. 特征变换（标准化 / 剪裁等）
 transformer = FeatureTransformer([
@@ -1502,17 +1504,17 @@ X, y, meta = builder.build(df_feat)
 **目标**：在时间序列框架下进行 walk‑forward 训练与验证，选择在实时部署中表现稳健的模型与参数。
 
 - 关键模块：
-  - `strategy_lab_hky/ml_models`：
+  - `src/quantlab/strategy_lab/ml_models`：
     - 提供 LightGBM / sklearn / AutoGluon 等模型的统一封装（`fit` / `predict` / `feature_importance` / `save` / `load`）。
-  - `strategy_lab_hky/ml_pipeline/trainer.py`：
+  - `src/quantlab/strategy_lab/ml_pipeline/trainer.py`：
     - `WalkForwardTrainer`：按照时间滚动切分训练/验证窗口，进行 walk-forward 验证。
     - `WalkForwardConfig`：配置训练跨度、测试跨度和步长。
 
 **示例：使用 LightGBM 训练仓位管理模型**
 
 ```python
-from strategy_lab_hky.ml_models.lightgbm_model import LightGBMTimingModel
-from strategy_lab_hky.ml_pipeline.trainer import WalkForwardTrainer, WalkForwardConfig
+from quantlab.strategy_lab.ml_models.lightgbm_model import LightGBMTimingModel
+from quantlab.strategy_lab.ml_pipeline.trainer import WalkForwardTrainer, WalkForwardConfig
 
 # 模型工厂：每个 fold 建一个新模型
 model_factory = lambda: LightGBMTimingModel(
@@ -1547,20 +1549,20 @@ for fold in results.folds:
 **目标**：把模型预测信号转换为“仓位决策”，接入现有 EV/CN/SG/ST/MM 拆分的择时框架中，完成端到端回测。
 
 - 关键模块：
-  - `strategy_lab_hky/ml_pipeline/strategy_wrappers.py`：
+  - `src/quantlab/strategy_lab/ml_pipeline/strategy_wrappers.py`：
     - `WeeklyRegimeModel`：将模型输出转化为“市场状态/仓位等级”（如风险开/关，高/中/低仓）。
     - `DailySignalModel`：将概率/分数映射为买入/卖出信号。
-  - `strategy_lab_hky/strategies/timing_strategy.py`：
+  - `src/quantlab/strategy_lab/strategies/timing_strategy.py`：
     - `TimingStrategy`：EV/CN/SG/ST/MM 五层组合的核心择时策略。
     - 提供如 `from_ml_regime` 等工厂方法，方便将 ML 模型嵌入 SG/MM 部分。
-  - `strategy_lab_hky/runners`：
+  - `src/quantlab/strategy_lab/runners`：
     - 已有示例脚本（如 `runners/run_single.py`）可作为搭建 ML 策略回测脚本的模板。
 
 **示例：将 ML 模型包装成“仓位管理策略”并回测**
 
 ```python
-from strategy_lab_hky.ml_pipeline.strategy_wrappers import WeeklyRegimeModel
-from strategy_lab_hky.strategies.timing_strategy import TimingStrategy
+from quantlab.strategy_lab.ml_pipeline.strategy_wrappers import WeeklyRegimeModel
+from quantlab.strategy_lab.strategies.timing_strategy import TimingStrategy
 
 # 用最后一个 fold 的模型作为示例
 regime_model = WeeklyRegimeModel(
@@ -1589,16 +1591,16 @@ backtest_result = strategy.run_backtest(
 **目标**：对回测结果进行统计分析，评估收益/风险/稳定性，并判断策略是否具有统计显著性，避免“拟合噪声”。
 
 - 关键模块：
-  - `strategy_lab_hky/analyzers/performance.py`：
+  - `src/quantlab/strategy_lab/analyzers/performance.py`：
     - 提供收益率曲线分析、回撤、波动率、Sharpe 等常见指标。
-  - `strategy_lab_hky/validation/significance.py`：
+  - `src/quantlab/strategy_lab/validation/significance.py`：
     - 提供 bootstrap 等统计检验，评估策略超额收益的显著性。
 
 **示例：对回测结果进行分析和显著性检验**
 
 ```python
-from strategy_lab_hky.analyzers.performance import analyze_performance
-from strategy_lab_hky.validation.significance import bootstrap_test
+from quantlab.strategy_lab.analyzers.performance import analyze_performance
+from quantlab.strategy_lab.validation.significance import bootstrap_test
 
 perf = analyze_performance(backtest_result.equity_curve)
 print(perf.summary)
@@ -1618,11 +1620,11 @@ print("p-value:", sig.p_value)
 在当前架构下，其实已经具备了端到端跑通的所有核心模块。为了让整个工作流更“顺手”、更易复现，建议增加一层非常薄的脚本和配置（不引入任何重型框架）：
 
 1. `scripts/run_data_pipeline.py`  
-   - 作用：读取 `configs/data_pipeline.yaml`，调用 `DataPipeline`，统一跑完所有需要的 fetchers。  
+   - 作用：读取 `src/quantlab/strategy_lab/configs/data_pipeline.yaml`，调用 `DataPipeline`，统一跑完所有需要的 fetchers。  
    - 典型配置项：起止日期、要执行的指标列表、输出目录、是否开启严格校验等。
 
 2. `scripts/build_features_for_timing.py`  
-   - 作用：从 `data/standardized/` 中读入标准化数据，按配置构造特征与标签，输出 `X, y` 到 `outputs/features/`。  
+   - 作用：从 `data/feature_store/standardized/` 中读入标准化数据，按配置构造特征与标签，输出 `X, y` 到 `outputs/features/`。  
    - 典型配置项：
      - 选用哪些因子、窗口长度（如 60/120/252）；
      - 标签定义（如 20 日收益、是否跑赢无风险率等）。
@@ -1635,7 +1637,7 @@ print("p-value:", sig.p_value)
    - 作用：加载指定的已训练模型，包装成 `WeeklyRegimeModel` 或 `DailySignalModel`，通过 `TimingStrategy` 跑回测。  
    - 典型配置项：使用哪一个模型版本、回测指数/标的、起止日期、初始资金、交易成本等。
 
-5. `configs/ml_timing.yaml`  
+5. `src/quantlab/strategy_lab/configs/ml_timing.yaml`  
    - 作用：集中描述某一次 A 股仓位管理实验用到的：
      - 数据源和时间范围；
      - 特征列表与特征变换；

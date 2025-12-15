@@ -2,9 +2,9 @@
 
 基于 hikyuu 设计理念的策略测试平台，支持多指标联合择时、多时间尺度分层、入场/出场解耦。
 
-> 📖 **完整文档**：请访问 [`docs/strategy_lab/`](../docs/strategy_lab/) 目录
+> 📖 **完整文档**：请访问 [`docs/strategy_lab/`](../../../docs/strategy_lab/) 目录
 >
-> 🏗️ **架构设计**：[`docs/strategy_lab/ARCHITECTURE.md`](../docs/strategy_lab/ARCHITECTURE.md)
+> 🏗️ **架构设计**：[`docs/strategy_lab/ARCHITECTURE.md`](../../../docs/strategy_lab/ARCHITECTURE.md)
 
 ---
 
@@ -23,7 +23,7 @@
 
 ### 环境要求
 
-- Python 3.9+
+- Python 3.10+
 - 依赖包：pandas, numpy, scipy
 
 ### 安装
@@ -53,12 +53,7 @@ from quantlab.strategy_lab import (
 )
 ```
 
-**传统导入方式仍然支持**：
-
-```python
-# ⚠️ 仍可用，但不推荐用于新代码
-from strategy_lab_hky.core import ConfigManager
-```
+说明：本仓库已统一到 `quantlab.strategy_lab` 导入路径，不再维护旧包名 `strategy_lab_hky` 的导入方式。
 
 ### 示例 1：使用 ConfigManager 加载配置
 
@@ -139,7 +134,7 @@ print(f"训练 R²: {result.train_metrics['r2']:.4f}")
 ## 📁 项目结构
 
 ```text
-strategy_lab_hky/
+src/quantlab/strategy_lab/
 ├── core/                    # Layer 1: 核心层（配置、日志、异常）
 ├── data/                    # Layer 2: 数据层（特征加载、构建）
 ├── model/                   # Layer 3: 模型层（训练器、模型管理）
@@ -162,19 +157,19 @@ strategy_lab_hky/
 
 ```bash
 # 单策略运行
-python -m strategy_lab_hky.runner.run_single --config config.yaml
+python -m quantlab.strategy_lab.runner.run_single --config config.yaml
 
 # 批量运行
-python -m strategy_lab_hky.runner.run_batch --config batch_config.yaml
+python -m quantlab.strategy_lab.runner.run_batch --config batch_config.yaml
 
 # 稳健性测试
-python -m strategy_lab_hky.runner.run_robustness --config robustness_config.yaml
+python -m quantlab.strategy_lab.runner.run_robustness --config robustness_config.yaml
 
 # 多指数择时
-python -m strategy_lab_hky.runner.run_multi_index_timing --config mit_config.yaml
+python -m quantlab.strategy_lab.runner.run_multi_index_timing --config mit_config.yaml
 
 # 因子组合
-python -m strategy_lab_hky.runner.run_factor_combination --config fc_config.yaml
+python -m quantlab.strategy_lab.runner.run_factor_combination --config fc_config.yaml
 ```
 
 ---
@@ -183,12 +178,12 @@ python -m strategy_lab_hky.runner.run_factor_combination --config fc_config.yaml
 
 | 文档 | 说明 |
 |------|------|
-| [README.md](../docs/strategy_lab/README.md) | 完整使用指南 |
-| [ARCHITECTURE.md](../docs/strategy_lab/ARCHITECTURE.md) | 7 层架构设计 |
-| [LAYERS.md](../docs/strategy_lab/LAYERS.md) | 各层详细说明 |
-| [API_REFERENCE.md](../docs/strategy_lab/API_REFERENCE.md) | API 参考 |
-| [multi_index_timing.md](../docs/experiments/multi_index_timing.md) | 多指数择时实验 |
-| [factor_combination.md](../docs/experiments/factor_combination.md) | 因子组合实验 |
+| [README.md](../../../docs/strategy_lab/README.md) | 完整使用指南 |
+| [ARCHITECTURE.md](../../../docs/strategy_lab/ARCHITECTURE.md) | 7 层架构设计 |
+| [LAYERS.md](../../../docs/strategy_lab/LAYERS.md) | 各层详细说明 |
+| [API_REFERENCE.md](../../../docs/strategy_lab/API_REFERENCE.md) | API 参考 |
+| [multi_index_timing.md](../../../docs/experiments/multi_index_timing.md) | 多指数择时实验 |
+| [factor_combination.md](../../../docs/experiments/factor_combination.md) | 因子组合实验 |
 
 ---
 
@@ -209,13 +204,13 @@ python -m strategy_lab_hky.runner.run_factor_combination --config fc_config.yaml
 
 ```bash
 # 数据层示例
-python -m strategy_lab_hky.examples.data_layer.example_feature_builder
+python -m quantlab.strategy_lab.examples.data_layer.example_feature_builder
 
 # 模型层示例
-python -m strategy_lab_hky.examples.model_layer.example_trainer_factory
+python -m quantlab.strategy_lab.examples.model_layer.example_trainer_factory
 
 # 验证层示例
-python -m strategy_lab_hky.examples.validation_layer.example_metrics_calculator
+python -m quantlab.strategy_lab.examples.validation_layer.example_metrics_calculator
 ```
 
 ---
@@ -224,15 +219,15 @@ python -m strategy_lab_hky.examples.validation_layer.example_metrics_calculator
 
 ```bash
 # 运行所有测试
-pytest strategy_lab_hky/tests/ -v
+pytest -v
 
 # 运行特定层的测试
-pytest strategy_lab_hky/tests/test_core/ -v
-pytest strategy_lab_hky/tests/test_model/ -v
-pytest strategy_lab_hky/tests/test_validation/ -v
+pytest src/quantlab/strategy_lab/tests/test_core/ -v
+pytest src/quantlab/strategy_lab/tests/test_model/ -v
+pytest src/quantlab/strategy_lab/tests/test_validation/ -v
 
 # 运行实验层测试
-pytest strategy_lab_hky/tests/test_experiment/ -v
+pytest src/quantlab/strategy_lab/tests/test_experiment/ -v
 ```
 
 ---
@@ -251,15 +246,7 @@ from quantlab.strategy_lab import (
 )
 ```
 
-**传统导入路径仍然支持**：
-
-```python
-# ⚠️ 仍可用，但不推荐
-from strategy_lab_hky.data import FeatureLoader
-from strategy_lab_hky.model import LGBMModel
-from strategy_lab_hky.analysis import PerformanceAnalyzer
-from strategy_lab_hky.runner import SingleRunner
-```
+说明：旧包名 `strategy_lab_hky` 的导入路径在本仓库中不再维护，请统一使用 `quantlab.strategy_lab`。
 
 ---
 

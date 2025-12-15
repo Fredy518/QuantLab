@@ -4,15 +4,11 @@
 计算和展示策略绩效指标
 """
 
-import sys
 from pathlib import Path
 from typing import Optional, Dict, Any, List
 import pandas as pd
 import numpy as np
 from dataclasses import dataclass
-
-ROOT_DIR = Path(__file__).parent.parent.parent
-sys.path.insert(0, str(ROOT_DIR))
 
 
 __all__ = [

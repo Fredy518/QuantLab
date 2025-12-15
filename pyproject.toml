@@ -7,7 +7,7 @@ name = "quantlab"
 version = "2.5.0"
 description = "A comprehensive quantitative investment platform supporting market monitoring, multi-index timing strategies, and backtesting analysis"
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 license = {text = "Proprietary"}
 authors = [
     {name = "QuantLab Team"}
@@ -17,7 +17,6 @@ classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Financial and Insurance Industry",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.9",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
@@ -28,14 +27,15 @@ classifiers = [
 dependencies = [
     "pandas>=1.5.0",
     "numpy>=1.21.0",
+    "scipy>=1.9.0",
     "PyYAML>=6.0",
+    "python-dotenv>=1.0.0",
 ]
 
 [project.optional-dependencies]
 # Data infrastructure dependencies
 data = [
     "psycopg2-binary>=2.9.0",
-    "scipy>=1.9.0",
     "pyarrow>=10.0.0",
 ]
 
@@ -51,7 +51,6 @@ strategy = [
 # Full installation with all features
 full = [
     "psycopg2-binary>=2.9.0",
-    "scipy>=1.9.0",
     "pyarrow>=10.0.0",
     "scikit-learn>=1.0.0",
     "lightgbm>=3.3.0",
@@ -71,7 +70,7 @@ dev = [
 ]
 
 [project.scripts]
-quantlab = "quantlab_cli:main"
+quantlab = "quantlab.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/your-repo/QuantLab"
@@ -84,21 +83,19 @@ package-dir = {"" = "src"}
 [tool.setuptools.packages.find]
 where = ["src"]
 include = ["quantlab*", "data_infra*"]
-exclude = ["tests*"]
+exclude = [
+    "*.tests",
+    "*.tests.*",
+    "quantlab.strategy_lab.tests*",
+    "data_infra.tests*",
+]
 
 [tool.setuptools.package-data]
 "*" = ["*.yaml", "*.yml", "*.json"]
 
-[tool.pytest.ini_options]
-testpaths = ["tests", "src"]
-python_files = "test_*.py"
-python_classes = "Test*"
-python_functions = "test_*"
-addopts = "--cov=src --cov-report=html:outputs/tests/coverage --cov-report=term-missing"
-
 [tool.black]
 line-length = 100
-target-version = ["py39", "py310", "py311"]
+target-version = ["py310", "py311", "py312"]
 include = '\.pyi?$'
 extend-exclude = '''
 /(
@@ -118,7 +115,7 @@ extend-exclude = '''
 
 [tool.ruff]
 line-length = 100
-target-version = "py39"
+target-version = "py310"
 select = [
     "E",  # pycodestyle errors
     "W",  # pycodestyle warnings

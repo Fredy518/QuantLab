@@ -8,7 +8,7 @@ timing_erp:
   
   signal:
     type: "indicator"
-    indicator_file: "data/monthly/valuation.csv"
+    indicator_file: "data/feature_store/monthly/valuation.csv"
     column: "HS300_ERP"
     buy_threshold: 0.03
     sell_threshold: 0.01
@@ -22,7 +22,7 @@ timing_ma50:
   
   signal:
     type: "indicator"
-    indicator_file: "data/weekly/market_breadth.csv"
+    indicator_file: "data/feature_store/weekly/market_breadth.csv"
     column: "Above_MA50_Ratio"
     buy_threshold: 0.15
     sell_threshold: 0.85
@@ -37,7 +37,7 @@ timing_erp_ma50:
   # 月度层：ERP 环境判定
   environment:
     type: "indicator"
-    indicator_file: "data/monthly/valuation.csv"
+    indicator_file: "data/feature_store/monthly/valuation.csv"
     column: "HS300_ERP"
     threshold: 0.02
     direction: "above"
@@ -46,7 +46,7 @@ timing_erp_ma50:
   # 周度层：MA50 占比条件
   condition:
     type: "range"
-    indicator_file: "data/weekly/market_breadth.csv"
+    indicator_file: "data/feature_store/weekly/market_breadth.csv"
     column: "Above_MA50_Ratio"
     low_threshold: 0.15
     high_threshold: 0.85
@@ -57,13 +57,13 @@ timing_erp_ma50:
     type: "composite"
     logic: "AND"
     components:
-      - indicator_file: "data/monthly/valuation.csv"
+      - indicator_file: "data/feature_store/monthly/valuation.csv"
         column: "HS300_ERP"
         buy_threshold: 0.03
         sell_threshold: 0.01
         signal_type: "momentum"
         name: "SG_ERP"
-      - indicator_file: "data/weekly/market_breadth.csv"
+      - indicator_file: "data/feature_store/weekly/market_breadth.csv"
         column: "Above_MA50_Ratio"
         buy_threshold: 0.20
         sell_threshold: 0.80
@@ -73,7 +73,7 @@ timing_erp_ma50:
   # 止损
   stoploss:
     type: "indicator"
-    indicator_file: "data/weekly/market_breadth.csv"
+    indicator_file: "data/feature_store/weekly/market_breadth.csv"
     column: "Above_MA50_Ratio"
     threshold: 0.90
     direction: "above"
@@ -86,7 +86,7 @@ timing_ic_basis:
   
   signal:
     type: "indicator"
-    indicator_file: "data/weekly/futures_basis.csv"
+    indicator_file: "data/feature_store/weekly/futures_basis.csv"
     column: "IC_Basis"
     buy_threshold: 50.0
     sell_threshold: -20.0
@@ -95,7 +95,7 @@ timing_ic_basis:
   
   stoploss:
     type: "indicator"
-    indicator_file: "data/weekly/futures_basis.csv"
+    indicator_file: "data/feature_store/weekly/futures_basis.csv"
     column: "IC_Basis"
     threshold: -30.0
     direction: "below"
@@ -108,10 +108,9 @@ timing_pcr:
   
   signal:
     type: "indicator"
-    indicator_file: "data/weekly/pcr_weekly.csv"
+    indicator_file: "data/feature_store/weekly/pcr_weekly.csv"
     column: "PCR_OI"
     buy_threshold: 1.2
     sell_threshold: 0.8
     signal_type: "contrarian"
     name: "SG_PCR"
-

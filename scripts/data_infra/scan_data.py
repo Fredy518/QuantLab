@@ -6,7 +6,7 @@ files = sorted([f for f in os.listdir('data/daily') if f.endswith('.csv')])
 results = []
 
 for f in files:
-    df = pd.read_csv(f'data/daily/{f}')
+    df = pd.read_csv(f'data/feature_store/daily/{f}')
     date_col = 'trade_date' if 'trade_date' in df.columns else df.columns[0]
     results.append({
         'file': f.replace('.csv', ''),

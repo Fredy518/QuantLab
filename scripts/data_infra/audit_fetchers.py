@@ -9,7 +9,7 @@ print('=== 全面数据质量审查 ===\n')
 issues = []
 
 for f in files:
-    df = pd.read_csv(f'data/daily/{f}')
+    df = pd.read_csv(f'data/feature_store/daily/{f}')
     name = f.replace('.csv', '')
     
     rows = len(df)

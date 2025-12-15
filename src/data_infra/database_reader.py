@@ -55,7 +55,7 @@ class DatabaseReader:
         host: str = "127.0.0.1",
         port: int = 5432,
         user: str = "postgres",
-        password: str = "wuhao123",
+        password: Optional[str] = None,
         database: str = "alphadb",
         min_connections: int = 1,
         max_connections: int = 10,
@@ -69,6 +69,7 @@ class DatabaseReader:
         self.logger = logging.getLogger(__name__)
         
         # 使用 ConnectionManager 作为底层实现
+        # 注意：密码应从环境变量提供，不应硬编码
         config = {
             "host": host,
             "port": port,

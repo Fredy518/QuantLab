@@ -224,6 +224,6 @@ pytest tests/test_qlib_postgres_provider.py -v -m integration
 
 ## 相关文档
 
-- [需求文档](../../../.kiro/specs/quantlab-research-workspace/requirements.md) - 需求 2.1
-- [设计文档](../../../.kiro/specs/quantlab-research-workspace/design.md) - qlib 适配器设计
-- [PostgresRawProvider](../../data/providers/postgres.py) - 底层数据提供者
+- [需求文档](../../../../../.kiro/specs/quantlab-research-workspace/requirements.md) - 需求 2.1
+- [设计文档](../../../../../.kiro/specs/quantlab-research-workspace/design.md) - qlib 适配器设计
+- [PostgresRawProvider](../../../data/providers/postgres.py) - 底层数据提供者

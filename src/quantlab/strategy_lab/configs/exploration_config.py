@@ -3,31 +3,38 @@
 ================
 
 所有拆分后的 notebook 共用的配置参数和工具函数。
+
+使用说明：
+    在使用本模块前，需要调用 setup_exploration_env() 初始化环境：
+    
+    >>> from quantlab.strategy_lab.configs.exploration_config import setup_exploration_env
+    >>> setup_exploration_env()
 """
 
 from pathlib import Path
+import logging
 import pandas as pd
 import numpy as np
 import warnings
-warnings.filterwarnings('ignore')
+
+from quantlab.core.paths import PathManager
+
+logger = logging.getLogger(__name__)
 
 # =============================================================================
-# 路径配置
+# 路径配置（使用 PathManager）
 # =============================================================================
-PROJECT_ROOT = Path(r"E:\QuantLab")
-DATA_DIR = PROJECT_ROOT / "data"
-STANDARDIZED_DIR = PROJECT_ROOT / "standardized"
-OUTPUT_DIR = PROJECT_ROOT / "outputs" / "experiments"
+PROJECT_ROOT = PathManager.PROJECT_ROOT
+DATA_DIR = PathManager.DATA_DIR
+STANDARDIZED_DIR = PathManager.FEATURE_STORE_DIR / "standardized"
+OUTPUT_DIR = PathManager.EXPERIMENTS_OUTPUTS
 CACHE_DIR = OUTPUT_DIR / "cache"
 
-# 确保缓存目录存在
-CACHE_DIR.mkdir(parents=True, exist_ok=True)
-
 # =============================================================================
-# 全局参数
+# 全局参数（默认值，可通过 setup_exploration_env() 修改）
 # =============================================================================
 RANDOM_SEED = 42
-np.random.seed(RANDOM_SEED)
+_EXPLORATION_ENV_INITIALIZED = False
 
 # 回测时间范围
 START_DATE = "2015-01-01"
@@ -68,29 +75,112 @@ BUCKET_CONFIG = {
 }
 
 # =============================================================================
+# 环境初始化函数
+# =============================================================================
+
+def setup_exploration_env(seed: int = 42, suppress_warnings: bool = True) -> None:
+    """
+    初始化探索环境
+    
+    此函数应在使用本模块前调用，用于：
+    1. 创建必要的缓存目录
+    2. 设置随机种子
+    3. 配置警告过滤
+    
+    Args:
+        seed: 随机种子（默认 42）
+        suppress_warnings: 是否抑制警告（默认 True）
+        
+    Example:
+        >>> setup_exploration_env(seed=42)
+        >>> # 现在可以安全使用本模块的其他函数
+        
+    Note:
+        此函数应在导入本模块后立即调用，以确保环境正确初始化。
+    """
+    global _EXPLORATION_ENV_INITIALIZED, RANDOM_SEED
+    
+    # 创建缓存目录
+    PathManager.ensure_dir(CACHE_DIR)
+    logger.debug(f"Created cache directory: {CACHE_DIR}")
+    
+    # 设置随机种子
+    RANDOM_SEED = seed
+    np.random.seed(seed)
+    logger.debug(f"Set random seed to {seed}")
+    
+    # 配置警告过滤
+    if suppress_warnings:
+        warnings.filterwarnings('ignore')
+        logger.debug("Suppressed warnings")
+    
+    _EXPLORATION_ENV_INITIALIZED = True
+    logger.info("Exploration environment initialized")
+
+
+# =============================================================================
 # 缓存工具函数
 # =============================================================================
 
 def save_to_cache(df: pd.DataFrame, name: str) -> Path:
-    """保存 DataFrame 到缓存"""
+    """
+    保存 DataFrame 到缓存
+    
+    Args:
+        df: 要保存的 DataFrame
+        name: 缓存名称（不包含扩展名）
+        
+    Returns:
+        Path: 保存的文件路径
+        
+    Example:
+        >>> df = pd.DataFrame({'a': [1, 2, 3]})
+        >>> path = save_to_cache(df, 'my_data')
+    """
     path = CACHE_DIR / f"{name}.parquet"
     df.to_parquet(path)
-    print(f"💾 已缓存: {path}")
+    logger.info(f"Cached: {path}")
     return path
 
 
 def load_from_cache(name: str) -> pd.DataFrame:
-    """从缓存加载 DataFrame"""
+    """
+    从缓存加载 DataFrame
+    
+    Args:
+        name: 缓存名称（不包含扩展名）
+        
+    Returns:
+        pd.DataFrame: 加载的数据
+        
+    Raises:
+        FileNotFoundError: 如果缓存不存在
+        
+    Example:
+        >>> df = load_from_cache('my_data')
+    """
     path = CACHE_DIR / f"{name}.parquet"
     if not path.exists():
-        raise FileNotFoundError(f"缓存不存在: {path}")
+        raise FileNotFoundError(f"Cache not found: {path}")
     df = pd.read_parquet(path)
-    print(f"📂 已加载缓存: {path} ({len(df)} 行)")
+    logger.info(f"Loaded cache: {path} ({len(df)} rows)")
     return df
 
 
 def cache_exists(name: str) -> bool:
-    """检查缓存是否存在"""
+    """
+    检查缓存是否存在
+    
+    Args:
+        name: 缓存名称（不包含扩展名）
+        
+    Returns:
+        bool: 缓存是否存在
+        
+    Example:
+        >>> if cache_exists('my_data'):
+        ...     df = load_from_cache('my_data')
+    """
     return (CACHE_DIR / f"{name}.parquet").exists()
 
 
@@ -99,7 +189,17 @@ def cache_exists(name: str) -> bool:
 # =============================================================================
 
 def print_section(title: str, char: str = "=", width: int = 70):
-    """打印分节标题"""
+    """
+    打印分节标题
+    
+    Args:
+        title: 标题文本
+        char: 分隔符字符（默认 "="）
+        width: 总宽度（默认 70）
+        
+    Example:
+        >>> print_section("Data Analysis")
+    """
     print(f"\n{char * width}")
     print(f"  {title}")
     print(f"{char * width}")

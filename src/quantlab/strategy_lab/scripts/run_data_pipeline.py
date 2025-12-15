@@ -35,11 +35,10 @@ import yaml
 
 # 添加项目路径
 def _find_project_root() -> Path:
-    """查找项目根目录（包含 data_infra 和 strategy_lab_hky 的目录）"""
+    """查找项目根目录（通过 pyproject.toml/.git 标记识别）"""
     script_dir = Path(__file__).resolve()
-    # 从脚本位置向上查找，寻找同时包含 data_infra 和 strategy_lab_hky 的目录
     for parent in script_dir.parents:
-        if (parent / "data_infra").is_dir() and (parent / "strategy_lab_hky").is_dir():
+        if (parent / "pyproject.toml").exists() or (parent / ".git").exists():
             return parent
 
     # 回退到原方法（向后兼容）

@@ -7,8 +7,11 @@
 
 from typing import Dict, List, Optional, Tuple
 from dataclasses import dataclass
+import logging
 import numpy as np
 import pandas as pd
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -242,8 +245,8 @@ class CompositeIndicator:
             try:
                 series = self._load_component_data(comp)
                 df[comp.name] = series
-            except Exception:
-                pass
+            except Exception as e:
+                logger.debug(f"Failed to load component data for '{comp.name}': {e}")
         
         return df
 

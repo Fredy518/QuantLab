@@ -6,7 +6,6 @@
 - 多个特征合并加载
 - 多频率对齐
 - 快照支持
-- 向后兼容旧布局
 """
 
 import pytest
@@ -27,10 +26,9 @@ class TestFeatureLoaderBasic:
     def test_init_with_valid_frequency(self):
         """测试使用有效频率初始化"""
         # 应该能成功初始化日度加载器
-        loader = FeatureLoader(frequency="daily", use_legacy_layout=True)
+        loader = FeatureLoader(frequency="daily")
         assert loader.frequency == "daily"
         assert loader.snapshot_id is None
-        assert loader.use_legacy_layout is True
     
     def test_init_with_invalid_frequency(self):
         """测试使用无效频率初始化应该抛出异常"""
@@ -47,19 +45,13 @@ class TestFeatureLoaderBasic:
     
     def test_get_base_path_new_layout(self):
         """测试获取新布局的基础路径"""
-        loader = FeatureLoader(frequency="daily", use_legacy_layout=False)
+        loader = FeatureLoader(frequency="daily")
         expected_path = PathManager.FEATURE_STORE_DAILY
-        assert loader.base_path == expected_path
-    
-    def test_get_base_path_legacy_layout(self):
-        """测试获取旧布局的基础路径"""
-        loader = FeatureLoader(frequency="daily", use_legacy_layout=True)
-        expected_path = PathManager.DATA_DIR / "daily"
         assert loader.base_path == expected_path
     
     def test_list_available_features(self):
         """测试列出可用特征"""
-        loader = FeatureLoader(frequency="daily", use_legacy_layout=True)
+        loader = FeatureLoader(frequency="daily")
         features = loader.list_available_features()
         
         # 应该返回列表
@@ -77,7 +69,7 @@ class TestFeatureLoaderLoad:
     
     def test_load_single_feature(self):
         """测试加载单个特征"""
-        loader = FeatureLoader(frequency="daily", use_legacy_layout=True)
+        loader = FeatureLoader(frequency="daily")
         
         # 加载第一个可用特征
         features = loader.list_available_features()
@@ -94,14 +86,14 @@ class TestFeatureLoaderLoad:
     
     def test_load_nonexistent_feature(self):
         """测试加载不存在的特征应该抛出异常"""
-        loader = FeatureLoader(frequency="daily", use_legacy_layout=True)
+        loader = FeatureLoader(frequency="daily")
         
         with pytest.raises(FileNotFoundError):
             loader.load("nonexistent_feature_xyz")
     
     def test_load_multiple_features(self):
         """测试加载多个特征"""
-        loader = FeatureLoader(frequency="daily", use_legacy_layout=True)
+        loader = FeatureLoader(frequency="daily")
         
         features = loader.list_available_features()
         if len(features) >= 2:
@@ -117,14 +109,14 @@ class TestFeatureLoaderLoad:
     
     def test_load_multiple_empty_list(self):
         """测试加载空特征列表应该抛出异常"""
-        loader = FeatureLoader(frequency="daily", use_legacy_layout=True)
+        loader = FeatureLoader(frequency="daily")
         
         with pytest.raises(ValueError, match="特征名称列表不能为空"):
             loader.load_multiple([])
     
     def test_load_multiple_with_invalid_join_method(self):
         """测试使用无效的合并方式应该抛出异常"""
-        loader = FeatureLoader(frequency="daily", use_legacy_layout=True)
+        loader = FeatureLoader(frequency="daily")
         features = loader.list_available_features()
         
         if features:
@@ -133,7 +125,7 @@ class TestFeatureLoaderLoad:
     
     def test_get_feature_shape(self):
         """测试获取特征形状"""
-        loader = FeatureLoader(frequency="daily", use_legacy_layout=True)
+        loader = FeatureLoader(frequency="daily")
         features = loader.list_available_features()
         
         if features:
@@ -153,14 +145,14 @@ class TestFeatureLoaderMultiFrequency:
     
     def test_align_frequencies_no_features(self):
         """测试不指定任何特征应该抛出异常"""
-        loader = FeatureLoader(frequency="daily", use_legacy_layout=True)
+        loader = FeatureLoader(frequency="daily")
         
         with pytest.raises(ValueError, match="必须至少指定一个特征列表"):
             loader.align_frequencies()
     
     def test_align_frequencies_invalid_target_freq(self):
         """测试使用无效的目标频率应该抛出异常"""
-        loader = FeatureLoader(frequency="daily", use_legacy_layout=True)
+        loader = FeatureLoader(frequency="daily")
         features = loader.list_available_features()
         
         if features:
@@ -172,7 +164,7 @@ class TestFeatureLoaderMultiFrequency:
     
     def test_align_frequencies_invalid_fill_method(self):
         """测试使用无效的填充方法应该抛出异常"""
-        loader = FeatureLoader(frequency="daily", use_legacy_layout=True)
+        loader = FeatureLoader(frequency="daily")
         features = loader.list_available_features()
         
         if features:
@@ -185,7 +177,7 @@ class TestFeatureLoaderMultiFrequency:
     
     def test_align_frequencies_daily_to_daily(self):
         """测试日度特征对齐到日度（应该返回原数据）"""
-        loader = FeatureLoader(frequency="daily", use_legacy_layout=True)
+        loader = FeatureLoader(frequency="daily")
         features = loader.list_available_features()
         
         if features:
@@ -207,7 +199,7 @@ class TestFeatureLoaderProperties:
     
     def test_load_returns_dataframe_with_datetime_index(self):
         """属性测试：加载的特征应该返回 DataFrame，索引为 DatetimeIndex"""
-        loader = FeatureLoader(frequency="daily", use_legacy_layout=True)
+        loader = FeatureLoader(frequency="daily")
         features = loader.list_available_features()
         
         # 对所有可用特征进行测试
@@ -228,7 +220,7 @@ class TestFeatureLoaderProperties:
     
     def test_load_multiple_preserves_all_columns(self):
         """属性测试：加载多个特征应该保留所有列"""
-        loader = FeatureLoader(frequency="daily", use_legacy_layout=True)
+        loader = FeatureLoader(frequency="daily")
         features = loader.list_available_features()
         
         if len(features) >= 2:
@@ -249,7 +241,7 @@ class TestFeatureLoaderProperties:
         
         验证：对齐后的数据在每个日期只包含当期及之前的信息
         """
-        loader = FeatureLoader(frequency="daily", use_legacy_layout=True)
+        loader = FeatureLoader(frequency="daily")
         features = loader.list_available_features()
         
         if features:
@@ -267,7 +259,7 @@ class TestFeatureLoaderProperties:
     
     def test_feature_loader_consistency(self):
         """属性测试：多次加载同一特征应该返回相同的数据"""
-        loader = FeatureLoader(frequency="daily", use_legacy_layout=True)
+        loader = FeatureLoader(frequency="daily")
         features = loader.list_available_features()
         
         if features:

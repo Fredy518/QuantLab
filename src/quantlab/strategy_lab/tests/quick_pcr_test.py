@@ -8,7 +8,7 @@ from quantlab.strategy_lab.components.money_managers.mm_position import MM_Multi
 from quantlab.strategy_lab.runner.utils import load_price_data
 
 # 测试 PCR 策略
-data_file = 'data/weekly/pcr_weekly.csv'
+data_file = 'data/feature_store/weekly/pcr_weekly.csv'
 df = pd.read_csv(data_file, index_col=0, nrows=1)
 
 if 'PCR_OI_ZScore' in df.columns:
@@ -45,4 +45,3 @@ output_file = Path('outputs/validation/pcr_actual_result.csv')
 output_file.parent.mkdir(parents=True, exist_ok=True)
 results.to_csv(output_file, index=False, encoding='utf-8-sig')
 print(f"Results saved to {output_file}")
-

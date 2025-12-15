@@ -1,6 +1,6 @@
 # Strategy Lab HKY 源码详解
 
-本文档详细解析 `strategy_lab_hky` 项目的每一段代码，包括架构设计、核心模块、关键类和函数的实现细节。
+本文档详细解析 `quantlab.strategy_lab` 项目的每一段代码，包括架构设计、核心模块、关键类和函数的实现细节。
 
 ## 📑 目录
 
@@ -42,7 +42,7 @@
 
 ### 整体设计理念
 
-`strategy_lab_hky` 基于 **hikyuu 框架的设计理念**，采用**组件化架构**，将策略拆分为多个独立的组件：
+`quantlab.strategy_lab` 基于 **hikyuu 框架的设计理念**，采用**组件化架构**，将策略拆分为多个独立的组件：
 
 ```
 ┌─────────────────────────────────────────────────────────┐
@@ -2088,7 +2088,7 @@ class AutoGluonTabularModel(BaseMLModel):
 - 完整的 AutoGluon API 暴露
 - 统一的特征重要性接口
 
-#### 11.7 配置示例 (`configs/ml.yaml`)
+#### 11.7 配置示例 (`src/quantlab/strategy_lab/configs/ml.yaml`)
 
 ```yaml
 # ML 层配置示例
@@ -2354,7 +2354,7 @@ def cleanup_old_models(self, dry_run: bool = False) -> Dict[str, int]:
 #### 12.4 使用示例
 
 ```python
-from strategy_lab_hky.ml_models import (
+from quantlab.strategy_lab.ml_models import (
     ModelManager, ModelMetadata, LGBMClassifierModel
 )
 
@@ -2531,7 +2531,7 @@ def df_to_indicator(df, col_name):
 **实现方式**:
 ```python
 def SG_ERP(
-    indicator_file: str = 'data/monthly/valuation.csv',
+    indicator_file: str = 'data/feature_store/monthly/valuation.csv',
     column: str = 'HS300_ERP',
     buy_threshold: float = 0.03,
     sell_threshold: float = 0.01
@@ -3065,7 +3065,7 @@ def _label_regimes(self, features: np.ndarray, labels: np.ndarray):
 
 ```python
 class StrategyDashboard:
-    def __init__(self, config_path: str = 'configs/dashboard.yaml'):
+    def __init__(self, config_path: str = 'src/quantlab/strategy_lab/configs/dashboard.yaml'):
         self.config = self._load_config(config_path)
         self.strategies = {}
         self.signals_history = []
@@ -3092,7 +3092,7 @@ class StrategyDashboard:
 streamlit run dashboard/app.py --server.port 8501
 
 # 或通过 Python
-from strategy_lab_hky.dashboard import StrategyDashboard
+from quantlab.strategy_lab.dashboard import StrategyDashboard
 dashboard = StrategyDashboard()
 dashboard.run()
 ```
@@ -3307,12 +3307,12 @@ def multiple_testing_correction(
 
 ## 🔧 基础设施工具 (v2.1.0 新增)
 
-### 1. 全局种子与配置 (`configs/global.yaml`)
+### 1. 全局种子与配置 (`src/quantlab/strategy_lab/configs/global.yaml`)
 
 集中管理随机种子与路径，确保实验可复现：
 
 ```yaml
-# configs/global.yaml
+# src/quantlab/strategy_lab/configs/global.yaml
 random_seed:
   global: 2025
   numpy: 2025
@@ -3324,7 +3324,7 @@ results_dir: validation_results
 在任意入口脚本中，只需调用 `bootstrap_runtime()` 即可一次性加载配置并应用种子：
 
 ```python
-from strategy_lab_hky.core.bootstrap import bootstrap_runtime
+from quantlab.strategy_lab.core.bootstrap import bootstrap_runtime
 
 config = bootstrap_runtime()  # 加载 global.yaml，设置 np/random/torch 种子
 print(config.get("data_root"))  # -> "data"
@@ -3362,10 +3362,10 @@ datasets:
 `FeatureTransformer` 提供 `fit/transform/save/load` 接口，训练时保存参数，推理时复用：
 
 ```python
-from strategy_lab_hky.features import FeatureTransformer
+from quantlab.strategy_lab.features import FeatureTransformer
 import pandas as pd
 
-df = pd.read_csv("data/weekly/market_breadth.csv", index_col=0, parse_dates=True)
+df = pd.read_csv("data/feature_store/weekly/market_breadth.csv", index_col=0, parse_dates=True)
 
 specs = [
     {"column": "Above_MA50_Ratio", "method": "rolling_zscore", "window": 52},

@@ -210,28 +210,132 @@ QuantLab/
 
 ### 环境要求
 
-- Python 3.9+
-- PostgreSQL 数据库（alphadb）
-- 依赖包：pandas, numpy, psycopg2, PyYAML
+- **Python 3.10+** (3.11, 3.12 也支持)
+- PostgreSQL 12+ 数据库（alphadb）
+- 核心依赖：pandas, numpy, scipy, PyYAML, python-dotenv
 
 ### 安装与配置
 
+#### 1. 克隆项目
+
 ```bash
-# 克隆项目
 git clone https://github.com/your-repo/QuantLab.git
 cd QuantLab
+```
 
-# 安装依赖
-pip install pandas numpy psycopg2-binary PyYAML
+#### 2. 创建虚拟环境
+
+```bash
+# 使用 venv
+python -m venv venv
+source venv/bin/activate  # Linux/macOS
+# 或
+venv\Scripts\activate  # Windows
 
 # 或使用 conda
-conda create -n quantlab python=3.9
+conda create -n quantlab python=3.10
 conda activate quantlab
-pip install -r requirements.txt
-
-# 配置数据库连接
-# 编辑 src/data_infra/connection.py，设置 alphadb 连接参数
 ```
+
+#### 3. 安装依赖
+
+本仓库主要定位为**自用研究工作区**，推荐在仓库目录使用 **editable 安装**（便于开发与脚本运行）。
+
+**最小安装（推荐）**：
+```bash
+pip install -e .
+```
+
+**可选功能（按需）**：
+```bash
+# 数据基础设施（PostgreSQL/Arrow 等）
+pip install -e ".[data]"
+
+# 策略实验室/机器学习相关依赖（sklearn/lightgbm/autogluon/tabular 等）
+pip install -e ".[strategy]"
+
+# 开发工具（pytest/ruff/black 等）
+pip install -e ".[dev]"
+
+# 安装所有可选功能
+pip install -e ".[full]"
+```
+
+#### 4. 配置数据库连接
+
+**方式 A：使用环境变量（推荐）**
+
+```bash
+# 设置 PostgreSQL 连接字符串
+export ALPHADB_URL=postgresql://postgres:your_password@localhost:5432/alphadb
+
+# 或在 Windows 中
+set ALPHADB_URL=postgresql://postgres:your_password@localhost:5432/alphadb
+```
+
+**方式 B：使用 .env 文件**
+
+```bash
+# 复制示例文件
+cp .env.example .env
+
+# 编辑 .env 文件，添加数据库连接信息
+# ALPHADB_URL=postgresql://postgres:your_password@localhost:5432/alphadb
+```
+
+**方式 C：开发模式（本地开发，不安全）**
+
+```bash
+# 允许空密码（仅限本地开发）
+export QUANTLAB_DEV_MODE=true
+```
+
+#### 5. 验证安装
+
+```bash
+# 验证 Python 版本
+python --version  # 应该是 3.10+
+
+# 验证导入
+python -c "import quantlab; print('✅ QuantLab 安装成功')"
+
+# 验证 CLI 可用（两种方式）
+python -m quantlab.cli --help
+python quantlab_cli.py --help
+```
+
+### 依赖说明
+
+#### 核心依赖（必需）
+
+| 包名 | 版本 | 用途 |
+|------|------|------|
+| pandas | >=1.5.0 | 数据处理 |
+| numpy | >=1.21.0 | 数值计算 |
+| scipy | >=1.9.0 | 科学计算 |
+| PyYAML | >=6.0 | 配置管理 |
+| python-dotenv | >=1.0.0 | 环境变量管理 |
+
+#### 可选依赖
+
+**数据基础设施** (`pip install -e ".[data]"`):
+- psycopg2-binary >=2.9.0 - PostgreSQL 连接
+- pyarrow >=10.0.0 - 高性能数据存储
+
+**策略实验室/机器学习** (`pip install -e ".[strategy]"`):
+- scikit-learn >=1.0.0 - 机器学习算法
+- lightgbm >=3.3.0 - 梯度提升
+- autogluon.tabular >=0.8.0 - AutoML
+- matplotlib/seaborn - 可视化（可选）
+
+**回测相关第三方**（按需自行安装）：
+- hikyuu（若使用 hikyuu 数据源/回测生态）
+- qlib（若使用 qlib 适配器相关能力）
+
+**开发工具** (`pip install -e ".[dev]"`):
+- pytest >=7.0.0 - 测试框架
+- hypothesis >=6.0.0 - 属性测试
+- black >=23.0.0 - 代码格式化
 
 ### 基本使用
 
@@ -247,6 +351,10 @@ from quantlab.core.paths import PathManager
 from quantlab.data.providers import PostgresRawProvider
 from quantlab.data.loader import FeatureLoader
 from quantlab.core.run_metadata import RunMetadata
+
+# 策略实验室（可选）
+from quantlab.strategy_lab.strategies.timing_strategy import TimingStrategy
+from quantlab.strategy_lab.components.signals.sg_indicator import SG_ERP
 ```
 
 #### 2. 加载数据
@@ -411,24 +519,44 @@ PathManager.ensure_dir(run_output)
 
 ## 🔄 迁移指南
 
-### 从旧架构迁移
+### 从旧版本迁移
 
-如果你正在使用旧的 `strategy_lab_hky` 架构，请参阅 [`docs/MIGRATION_GUIDE.md`](docs/MIGRATION_GUIDE.md) 了解：
+如果你正在使用旧的 `strategy_lab_hky` 包名或旧架构，请参阅 [`docs/MIGRATION_GUIDE.md`](docs/MIGRATION_GUIDE.md) 了解：
 
+- **包名迁移**：`strategy_lab_hky` → `quantlab.strategy_lab`
 - **导入路径映射**：旧路径 → 新路径
 - **API 变更**：如何更新代码以使用新接口
-- **数据迁移**：如何迁移现有数据和实验结果
-- **PowerShell 脚本**：自动化迁移工具
+- **数据库配置**：从硬编码密码迁移到环境变量
+- **自动化迁移工具**：PowerShell 脚本支持
 
 ### 关键变更
 
-| 旧路径 | 新路径 | 说明 |
-|--------|--------|------|
+| 旧包名/路径 | 新包名/路径 | 说明 |
+|-----------|-----------|------|
+| `strategy_lab_hky` | `quantlab.strategy_lab` | 主包名更新 |
 | `src/quantlab/strategy_lab/runner/` | `src/quantlab/engines/backtest/` | 回测引擎 |
 | `src/quantlab/strategy_lab/analysis/` | `src/quantlab/eval/` | 评估工具 |
-| `data/daily/` | `data/feature_store/daily/` | Feature Store |
+| `data/feature_store/daily/` | `data/feature_store/daily/` | Feature Store |
 | `results/` | `outputs/research/` | 研究输出 |
-| `strategy_lab_hky/` | 保留为可选工具箱 | 逐步降级 |
+| 硬编码密码 | 环境变量 `ALPHADB_URL` | 数据库配置 |
+
+### 快速迁移示例
+
+**旧代码**：
+```python
+from strategy_lab_hky.strategies.timing_strategy import TimingStrategy
+from strategy_lab_hky.components.signals.sg_indicator import SG_ERP
+
+strategy = TimingStrategy(signal=SG_ERP())
+```
+
+**新代码**：
+```python
+from quantlab.strategy_lab.strategies.timing_strategy import TimingStrategy
+from quantlab.strategy_lab.components.signals.sg_indicator import SG_ERP
+
+strategy = TimingStrategy(signal=SG_ERP())
+```
 
 ---
 
@@ -462,7 +590,7 @@ Above_MA50_Ratio = 站上MA50的股票数 / 总股票数
 - **< 12%**：地狱级恐慌，反弹概率大
 - **> 80%**：偏亢奋，短期风险加大
 
-> 📖 更多指标计算详解请参阅 [`SOURCE_CODE_GUIDE.md`](SOURCE_CODE_GUIDE.md)
+> 📖 更多指标计算详解请参阅 [`docs/strategy_lab/SOURCE_CODE_GUIDE.md`](docs/strategy_lab/SOURCE_CODE_GUIDE.md)
 
 ---
 
@@ -549,7 +677,7 @@ rating_downgrades = analyst_data["评级_下调_家数"]
 
 ## 🧪 策略实验室
 
-`strategy_lab_hky/` 目录包含基于 hikyuu 设计理念的策略测试平台。
+`src/quantlab/strategy_lab/` 目录包含基于 hikyuu 设计理念的策略测试平台。
 
 ### 推荐导入方式
 
@@ -557,19 +685,22 @@ rating_downgrades = analyst_data["评级_下调_家数"]
 
 ```python
 # ✅ 推荐：使用新的导入路径
-from quantlab.strategy_lab import (
-    ConfigManager,
-    TrainerFactory,
-    MetricsCalculator,
-    RunnerFactory,
-)
+from quantlab.strategy_lab.strategies.timing_strategy import TimingStrategy
+from quantlab.strategy_lab.components.signals.sg_indicator import SG_ERP
+from quantlab.strategy_lab.runners.run_single import run_single_backtest
 
-# 创建 Runner
-runner = RunnerFactory.create('single', config=my_config)
-result = runner.run()
+# 创建策略
+strategy = TimingStrategy(signal=SG_ERP(buy_threshold=0.03, sell_threshold=0.01))
+
+# 运行回测
+result = run_single_backtest(strategy, ts_code='000300.SH', start_date='2010-01-01')
 ```
 
-详见 [`src/quantlab/strategy_lab/README.md`](src/quantlab/strategy_lab/README.md)
+### 旧包名兼容性
+
+如果你正在使用旧的 `strategy_lab_hky` 包名，请参考 [`docs/MIGRATION_GUIDE.md`](docs/MIGRATION_GUIDE.md) 进行迁移。
+
+详见 [`docs/strategy_lab/README.md`](docs/strategy_lab/README.md)
 
 ---
 
@@ -605,7 +736,7 @@ results = run_pipeline(names=['valuation', 'volatility', 'style', 'industry_retu
 - 🔹 **LRU缓存**：智能数据缓存提升性能
 - 🔹 **并行执行**：支持多进程加速数据获取
 
-详见 [`src/data_infra/README.md`](src/data_infra/README.md)
+详见 [`docs/data_infra/README.md`](docs/data_infra/README.md)
 
 ---
 
@@ -639,17 +770,18 @@ results = run_pipeline(names=['valuation', 'volatility', 'style', 'industry_retu
 
 ### 数据库配置
 
-修改 `database_reader.py`：
+本项目默认从环境变量/本地 `.env` 读取数据库连接信息（不再建议在代码中写入密码）。
+
+- 方式 A：环境变量 `ALPHADB_URL`（推荐）
+- 方式 B：复制 `.env.example` 为 `.env` 并填写 `ALPHADB_URL`
+
+示例（在代码里使用连接管理器）：
 
 ```python
-def create_database_reader() -> DatabaseReader:
-    return DatabaseReader(
-        host="127.0.0.1",
-        port=5432,
-        user="postgres",
-        password="your_password",
-        database="alphadb"
-    )
+from data_infra.connection import get_connection_manager
+
+conn = get_connection_manager()
+df = conn.query_to_dataframe("SELECT 1 as ok")
 ```
 
 ### 指数配置
@@ -690,9 +822,9 @@ self.indexes = {
 
 ## 📚 相关文档
 
-- [源码解析文档](SOURCE_CODE_GUIDE.md) - 完整的代码结构和计算逻辑详解
-- [策略实验室文档](strategy_lab_hky/README.md) - 策略开发和回测指南
-- [数据基础设施](data_infra/README.md) - 数据访问层使用说明
+- [源码解析文档](docs/strategy_lab/SOURCE_CODE_GUIDE.md) - 完整的代码结构和计算逻辑详解
+- [策略实验室文档](docs/strategy_lab/) - 策略开发和回测指南
+- [数据基础设施](docs/data_infra/README.md) - 数据访问层使用说明
 
 ---
 

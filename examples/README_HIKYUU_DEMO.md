@@ -122,12 +122,10 @@ ep.preprocess(nb, {'metadata': {'path': 'examples'}})
 
 | 类型 | 描述 | 适用场景 |
 |------|------|---------|
-| MIN | 1 分钟线 | 超高频交易 |
 | MIN5 | 5 分钟线 | 日内交易 |
 | MIN15 | 15 分钟线 | 日内交易 |
 | MIN30 | 30 分钟线 | 日内交易 |
-| MIN60 | 60 分钟线 | 日内交易 |
-| HOUR | 小时线 | 日内交易 |
+| MIN60 | 60 分钟线（`60m` / `1h`） | 日内交易 |
 | DAY | 日线 | 中期策略 |
 | WEEK | 周线 | 长期策略 |
 | MONTH | 月线 | 长期策略 |
@@ -238,7 +236,7 @@ for i in range(len(kdata)):
 - [HikyuuProvider API 文档](../src/quantlab/data/providers/hikyuu.py)
 - [hikyuu 官方文档](https://github.com/fasiondog/hikyuu)
 - [pandas 数据分析教程](https://pandas.pydata.org/docs/)
-- [QuantLab 数据访问指南](../docs/data_access.md)
+- [QuantLab 数据访问指南](../docs/data_infra/README.md)
 
 ## 反馈和改进
 

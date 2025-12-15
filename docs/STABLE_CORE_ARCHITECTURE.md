@@ -391,3 +391,4 @@ from quantlab.data.loader import FeatureLoader
 - **架构状态**：✅ 已实现（8/10 阶段完成）
 - **详细设计**：[.kiro/specs/quantlab-research-workspace/design.md](../.kiro/specs/quantlab-research-workspace/design.md)
 - **需求文档**：[.kiro/specs/quantlab-research-workspace/requirements.md](../.kiro/specs/quantlab-research-workspace/requirements.md)
+

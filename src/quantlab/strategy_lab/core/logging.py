@@ -189,8 +189,8 @@ def setup_logging(config: LogConfig = None) -> None:
         log_dir = Path(_log_config.log_dir)
         log_dir.mkdir(parents=True, exist_ok=True)
     
-    # 配置根日志记录器
-    root_logger = logging.getLogger('strategy_lab_hky')
+    # 配置根日志记录器（统一命名空间）
+    root_logger = logging.getLogger('quantlab.strategy_lab')
     root_logger.setLevel(getattr(logging, _log_config.level))
     
     # 清除现有处理器
@@ -243,7 +243,7 @@ def get_logger(name: str = None) -> logging.Logger:
     Parameters
     ----------
     name : str, optional
-        日志记录器名称，如果为 None 则使用 'strategy_lab_hky'
+        日志记录器名称，如果为 None 则使用 'quantlab.strategy_lab'
     
     Returns
     -------
@@ -258,9 +258,9 @@ def get_logger(name: str = None) -> logging.Logger:
     >>> logger.debug('Parameters: %s', params)
     """
     if name:
-        full_name = f'strategy_lab_hky.{name}'
+        full_name = f'quantlab.strategy_lab.{name}'
     else:
-        full_name = 'strategy_lab_hky'
+        full_name = 'quantlab.strategy_lab'
     
     if full_name not in _loggers:
         # 确保全局配置已初始化

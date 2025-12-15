@@ -13,11 +13,14 @@
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, List, Optional, Tuple
 from datetime import datetime
+import logging
 import numpy as np
 import pandas as pd
 import json
 from pathlib import Path
 from itertools import product
+
+logger = logging.getLogger(__name__)
 
 from quantlab.strategy_lab.validation.validators import (
     ValidatorBase,
@@ -337,7 +340,7 @@ def check_robustness(
     # 1. 参数敏感性分析
     if check_param_sensitivity and param_grid:
         if verbose >= 1:
-            print("执行参数敏感性分析...")
+            logger.info("执行参数敏感性分析...")
         
         param_sensitivity = _analyze_param_sensitivity(
             strategy_factory=strategy_factory,
@@ -350,12 +353,12 @@ def check_robustness(
         report.param_sensitivity = param_sensitivity
         
         if verbose >= 1:
-            print(param_sensitivity.summary())
+            logger.info(param_sensitivity.summary())
     
     # 2. 稳定性分析
     if check_stability:
         if verbose >= 1:
-            print("执行稳定性分析...")
+            logger.info("执行稳定性分析...")
         
         stability = _analyze_stability(
             strategy_factory=strategy_factory,
@@ -368,12 +371,12 @@ def check_robustness(
         report.stability = stability
         
         if verbose >= 1:
-            print(stability.summary())
+            logger.info(stability.summary())
     
     # 3. Walk-Forward 验证
     if check_walk_forward and param_grid:
         if verbose >= 1:
-            print("执行 Walk-Forward 验证...")
+            logger.info("执行 Walk-Forward 验证...")
         
         walk_forward = _perform_walk_forward(
             strategy_factory=strategy_factory,
@@ -387,7 +390,7 @@ def check_robustness(
         report.walk_forward = walk_forward
         
         if verbose >= 1:
-            print(walk_forward.summary())
+            logger.info(walk_forward.summary())
     
     return report
 
@@ -412,7 +415,7 @@ def _analyze_param_sensitivity(
     combinations = list(product(*param_values))
     
     if verbose >= 1:
-        print(f"测试 {len(combinations)} 个参数组合...")
+        logger.info(f"测试 {len(combinations)} 个参数组合...")
     
     results = []
     
@@ -443,11 +446,11 @@ def _analyze_param_sensitivity(
             results.append(result)
             
             if verbose >= 2:
-                print(f"  [{i+1}/{len(combinations)}] {params} -> {score:.4f}")
+                logger.debug(f"  [{i+1}/{len(combinations)}] {params} -> {score:.4f}")
         
         except Exception as e:
             if verbose >= 2:
-                print(f"  [{i+1}/{len(combinations)}] {params} -> 失败: {str(e)}")
+                logger.debug(f"  [{i+1}/{len(combinations)}] {params} -> 失败: {str(e)}")
             
             result = params.copy()
             result['score'] = -999.0
@@ -478,7 +481,7 @@ def _analyze_stability(
         periods = _auto_split_periods(price_data, n_periods=5)
     
     if verbose >= 1:
-        print(f"在 {len(periods)} 个时间段测试稳定性...")
+        logger.info(f"在 {len(periods)} 个时间段测试稳定性...")
     
     period_results = []
     
@@ -491,7 +494,7 @@ def _analyze_stability(
             
             if len(period_data) == 0:
                 if verbose >= 2:
-                    print(f"  [{i+1}/{len(periods)}] {start_date} ~ {end_date} -> 无数据")
+                    logger.debug(f"  [{i+1}/{len(periods)}] {start_date} ~ {end_date} -> 无数据")
                 continue
             
             # 使用默认参数运行回测
@@ -519,11 +522,11 @@ def _analyze_stability(
             period_results.append(result)
             
             if verbose >= 2:
-                print(f"  [{i+1}/{len(periods)}] {start_date} ~ {end_date} -> {score:.4f}")
+                logger.debug(f"  [{i+1}/{len(periods)}] {start_date} ~ {end_date} -> {score:.4f}")
         
         except Exception as e:
             if verbose >= 2:
-                print(f"  [{i+1}/{len(periods)}] {start_date} ~ {end_date} -> 失败: {str(e)}")
+                logger.debug(f"  [{i+1}/{len(periods)}] {start_date} ~ {end_date} -> 失败: {str(e)}")
     
     return StabilityAnalysisResult(period_results=period_results)
 

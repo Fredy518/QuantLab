@@ -50,7 +50,7 @@ from data_infra import run_pipeline
 results = run_pipeline(
     start_date="2020-01-01",
     end_date="2024-01-01",
-    output_dir="data",
+    output_dir="data/feature_store",
     parallel=True,  # 并行执行
 )
 
@@ -65,7 +65,7 @@ for r in results:
 ```python
 from data_infra import DataRegistry
 
-registry = DataRegistry(data_dir="data")
+registry = DataRegistry(data_dir="data/feature_store")
 
 # 获取 valuation 数据
 df = registry.get("valuation")
@@ -162,7 +162,7 @@ if not result.passed:
 ```python
 from data_infra.registry import DataRegistry
 
-registry = DataRegistry(data_dir="data")
+registry = DataRegistry(data_dir="data/feature_store")
 
 # 计算风格轮动信号
 style_data = registry.get("style")
@@ -243,7 +243,7 @@ vol_risk_premium = hs300_vol - (1 / hs300_vol)  # VRP 近似计算
 ```python
 from data_infra import DataRegistry
 
-registry = DataRegistry(data_dir="data")
+registry = DataRegistry(data_dir="data/feature_store")
 
 # 获取指数实现波动率
 vol_data = registry.get("volatility")
@@ -328,7 +328,7 @@ tech_etf_flow = etf_data["ETF_TECH_资金流"]
 ```python
 from data_infra import DataRegistry
 
-registry = DataRegistry(data_dir="data")
+registry = DataRegistry(data_dir="data/feature_store")
 
 # 注册自定义加载器
 def load_my_data():
@@ -457,7 +457,7 @@ results = run_pipeline(names=[
 ```python
 # 之前
 import pandas as pd
-df = pd.read_csv("data/monthly/valuation.csv", index_col=0, parse_dates=True)
+df = pd.read_csv("data/feature_store/monthly/valuation.csv", index_col=0, parse_dates=True)
 
 # 之后
 from data_infra import DataRegistry

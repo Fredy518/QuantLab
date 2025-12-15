@@ -8,13 +8,10 @@ hikyuu Environment 组件：
 - 返回 False 时禁止交易
 """
 
-import sys
 from pathlib import Path
 from typing import Optional, Dict, Any, Callable
 import pandas as pd
 import numpy as np
-
-sys.path.insert(0, str(Path(__file__).parent.parent.parent.parent))
 
 try:
     from hikyuu import (
@@ -204,7 +201,7 @@ def EV_Indicator(
     Example
     -------
     >>> ev = EV_Indicator(
-    ...     'data/monthly/valuation.csv',
+    ...     'data/feature_store/monthly/valuation.csv',
     ...     'HS300_ERP',
     ...     threshold=0.02,
     ...     direction='above',
@@ -223,7 +220,7 @@ def EV_Indicator(
 
 
 def EV_ERP(
-    indicator_file: str = 'data/monthly/valuation.csv',
+    indicator_file: str = 'data/feature_store/monthly/valuation.csv',
     column: str = 'HS300_ERP',
     threshold: float = 0.02
 ) -> IndicatorEnvironment:
@@ -255,7 +252,7 @@ def EV_ERP(
 
 
 def EV_Margin(
-    indicator_file: str = 'data/monthly/margin.csv',
+    indicator_file: str = 'data/feature_store/monthly/margin.csv',
     column: str = 'Margin_CircMV_Ratio',
     threshold: float = 0.025
 ) -> IndicatorEnvironment:
@@ -366,4 +363,3 @@ def EV_And(*environments) -> CompositeEnvironment:
 def EV_Or(*environments) -> CompositeEnvironment:
     """创建 OR 组合环境"""
     return CompositeEnvironment(list(environments), logic='OR', name='EV_Or')
-

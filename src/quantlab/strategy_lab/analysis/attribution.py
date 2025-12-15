@@ -4,15 +4,10 @@
 分析交易触发来源，理解策略行为
 """
 
-import sys
-from pathlib import Path
 from typing import Optional, Dict, Any, List
 import pandas as pd
 import numpy as np
 from collections import defaultdict
-
-ROOT_DIR = Path(__file__).parent.parent.parent
-sys.path.insert(0, str(ROOT_DIR))
 
 
 __all__ = [

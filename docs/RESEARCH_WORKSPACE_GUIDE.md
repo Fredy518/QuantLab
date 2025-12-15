@@ -596,3 +596,4 @@ meta = RunMetadata.create(
 - **推荐框架**：Stable Core 原语 + 自由的项目组织
 - **上收路径**：研究 → Stable Core → 跨项目复用
 - **详细设计**：[STABLE_CORE_ARCHITECTURE.md](./STABLE_CORE_ARCHITECTURE.md)
+
