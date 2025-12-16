@@ -49,7 +49,7 @@ class ComparisonRunner(BaseRunner):
     comparison_metrics : List[str]
         要对比的指标（默认值：['sharpe_ratio', 'total_return', 'max_drawdown']）
     report_format : str
-        Report format: 'csv', 'json', 'html' (default: 'csv')
+        报告格式：'csv'、'json' 或 'html'（默认值：'csv'）
     
     Examples
     --------
@@ -100,18 +100,18 @@ class ComparisonRunner(BaseRunner):
             
             # Determine comparison mode
             if 'experiments' in self.config:
-                # Run experiments and compare
+                # 运行实验并对比
                 self._run_experiments()
             elif 'result_paths' in self.config:
-                # Load existing results and compare
+                # 加载现有结果并对比
                 self._load_existing_results()
             else:
                 raise RunnerError(
                     self.RUNNER_TYPE,
-                    "Either 'experiments' or 'result_paths' must be provided"
+                    "必须提供 'experiments' 或 'result_paths'"
                 )
-            
-            # Generate comparison
+
+            # 生成对比
             self._generate_comparison()
             
             # Extract metrics
@@ -142,7 +142,7 @@ class ComparisonRunner(BaseRunner):
             )
     
     def _run_experiments(self) -> None:
-        """Run experiments and collect results."""
+        """运行实验并收集结果。"""
         from .runner_factory import RunnerFactory
         
         experiments = self.config.get('experiments', [])
@@ -182,7 +182,7 @@ class ComparisonRunner(BaseRunner):
                 })
     
     def _load_existing_results(self) -> None:
-        """Load existing result files."""
+        """加载现有的结果文件。"""
         result_paths = self.config.get('result_paths', [])
         
         for i, path in enumerate(result_paths):
@@ -222,7 +222,7 @@ class ComparisonRunner(BaseRunner):
                 })
     
     def _generate_comparison(self) -> None:
-        """Generate comparison DataFrame."""
+        """生成对比 DataFrame。"""
         comparison_metrics = self.config.get('comparison_metrics', [
             'sharpe_ratio', 'total_return', 'annual_return',
             'max_drawdown', 'volatility', 'win_rate'
@@ -254,7 +254,7 @@ class ComparisonRunner(BaseRunner):
             )
     
     def _extract_comparison_metrics(self) -> Dict[str, Any]:
-        """Extract comparison metrics."""
+        """提取对比指标。"""
         metrics = {
             'n_experiments': len(self._experiment_results),
             'n_successful': sum(
@@ -285,11 +285,11 @@ class ComparisonRunner(BaseRunner):
         return metrics
     
     def _save_comparison_results(self, output_dir: Path) -> Dict[str, str]:
-        """Save comparison results."""
+        """保存对比结果。"""
         artifacts = {}
         report_format = self.config.get('report_format', 'csv')
         
-        # Save comparison table
+        # 保存对比表格
         if self._comparison_df is not None:
             if report_format == 'csv':
                 table_path = output_dir / 'comparison_table.csv'
@@ -324,7 +324,7 @@ class ComparisonRunner(BaseRunner):
         return artifacts
     
     def _generate_report(self) -> str:
-        """Generate comparison report."""
+        """生成对比报告。"""
         lines = [
             "=" * 70,
             "Experiment Comparison Report",

@@ -212,7 +212,7 @@ class BaseRunner(ABC):
     >>> result = runner.run()
     """
     
-    # Runner type identifier (should be overridden by subclasses)
+    # 运行器类型标识符（应被子类覆盖）
     RUNNER_TYPE: str = "base"
     
     def __init__(self, config: Union[str, dict]):
@@ -267,23 +267,23 @@ class BaseRunner(ABC):
         raise NotImplementedError
     
     def _load_config(self) -> Dict[str, Any]:
-        """Load configuration from file or return dict.
-        
-        Supports two input types:
-        - str: Path to configuration file, loaded via ConfigManager
-        - dict: Already parsed configuration, returned directly
-        
-        Returns
+        """从文件加载配置或返回字典。
+
+        支持两种输入类型：
+        - str：配置文件路径，通过 ConfigManager 加载
+        - dict：已解析的配置，直接返回
+
+        返回值
         -------
         Dict[str, Any]
-            The parsed configuration dictionary.
-        
-        Raises
+            已解析的配置字典。
+
+        异常
         ------
         TypeError
-            If config is neither str nor dict.
+            如果 config 既不是 str 也不是 dict。
         RunnerError
-            If configuration loading fails.
+            如果配置加载失败。
         """
         if isinstance(self._raw_config, str):
             try:
@@ -306,26 +306,26 @@ class BaseRunner(ABC):
         output_path: Union[str, Path],
         format: str = "json",
     ) -> str:
-        """Save results to file.
-        
-        Parameters
+        """将结果保存到文件。
+
+        参数
         ----------
         results : Dict[str, Any]
-            Results dictionary to save.
+            要保存的结果字典。
         output_path : Union[str, Path]
-            Path to save the results.
+            保存结果的路径。
         format : str, optional
-            Output format: 'json' or 'yaml'. Default is 'json'.
-        
-        Returns
+            输出格式：'json' 或 'yaml'。默认为 'json'。
+
+        返回值
         -------
         str
-            The path where results were saved.
-        
-        Raises
+            保存结果的路径。
+
+        异常
         ------
         RunnerError
-            If saving fails.
+            如果保存失败。
         """
         path = Path(output_path)
         
@@ -353,20 +353,20 @@ class BaseRunner(ABC):
             ) from e
     
     def _create_output_dir(self, subdir: Optional[str] = None) -> Path:
-        """Create output directory for this run.
-        
-        Uses high-precision timestamp with microseconds and auto-increment
-        suffix to ensure uniqueness even under concurrent execution.
-        
-        Parameters
+        """为此运行创建输出目录。
+
+        使用微秒精度的时间戳和自动递增后缀，
+        以确保即使在并发执行下也能保证唯一性。
+
+        参数
         ----------
         subdir : str, optional
-            Subdirectory name. If not provided, uses timestamp with uniqueness.
-        
-        Returns
+            子目录名称。如果未提供，则使用带唯一性的时间戳。
+
+        返回值
         -------
         Path
-            Path to the created output directory.
+            创建的输出目录的路径。
         """
         base_dir = Path(self.output_dir)
         base_dir.mkdir(parents=True, exist_ok=True)
@@ -401,31 +401,31 @@ class BaseRunner(ABC):
         end_time: Optional[datetime] = None,
         artifacts: Optional[Dict[str, str]] = None,
     ) -> RunResult:
-        """Create a standardized RunResult.
-        
-        Helper method for creating RunResult with common defaults.
-        
-        Parameters
+        """创建标准化的 RunResult。
+
+        用于创建带有常见默认值的 RunResult 的辅助方法。
+
+        参数
         ----------
         status : RunStatus
-            The status of the run.
+            运行的状态。
         metrics : Dict[str, Any], optional
-            Run metrics.
+            运行指标。
         output_path : str, optional
-            Path to output directory.
+            输出目录的路径。
         error_message : str, optional
-            Error message if failed.
+            失败时的错误消息。
         start_time : datetime, optional
-            When the run started.
+            运行开始的时间。
         end_time : datetime, optional
-            When the run ended.
+            运行结束的时间。
         artifacts : Dict[str, str], optional
-            Paths to generated artifacts.
-        
-        Returns
+            生成的工件的路径。
+
+        返回值
         -------
         RunResult
-            The created run result.
+            创建的运行结果。
         """
         return RunResult(
             status=status,
@@ -439,12 +439,12 @@ class BaseRunner(ABC):
         )
     
     def _log_run_start(self) -> datetime:
-        """Log run start and return start time.
-        
-        Returns
+        """记录运行开始并返回开始时间。
+
+        返回值
         -------
         datetime
-            The start time.
+            开始时间。
         """
         start_time = datetime.now()
         logger.info(
@@ -458,21 +458,21 @@ class BaseRunner(ABC):
         status: RunStatus,
         error_message: Optional[str] = None,
     ) -> datetime:
-        """Log run end and return end time.
-        
-        Parameters
+        """记录运行结束并返回结束时间。
+
+        参数
         ----------
         start_time : datetime
-            When the run started.
+            运行开始的时间。
         status : RunStatus
-            The final status.
+            最终状态。
         error_message : str, optional
-            Error message if failed.
-        
-        Returns
+            失败时的错误消息。
+
+        返回值
         -------
         datetime
-            The end time.
+            结束时间。
         """
         end_time = datetime.now()
         duration = (end_time - start_time).total_seconds()
@@ -494,22 +494,22 @@ class BaseRunner(ABC):
         return end_time
     
     def validate_config(self, schema: Dict[str, Any]) -> Dict[str, Any]:
-        """Validate configuration against a schema.
-        
-        Parameters
+        """根据模式验证配置。
+
+        参数
         ----------
         schema : Dict[str, Any]
-            Schema to validate against.
-        
-        Returns
+            用于验证的模式。
+
+        返回值
         -------
         Dict[str, Any]
-            Validated configuration with defaults applied.
-        
-        Raises
+            已验证并应用了默认值的配置。
+
+        异常
         ------
         RunnerError
-            If validation fails.
+            如果验证失败。
         """
         try:
             return ConfigManager.validate_config(self.config, schema)
