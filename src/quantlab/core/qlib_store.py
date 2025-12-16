@@ -482,26 +482,54 @@ class QlibStoreBuilder:
         features_dir.mkdir(parents=True, exist_ok=True)
 
         if self.data_format == "bin":
-            # 使用 Qlib 原生二进制格式写入数据（默认、性能优先）
-            # 优点: 存储空间压缩 70-80%，读取速度提升 3-5 倍
+            # 使用 Qlib 标准列式二进制格式写入
             fields = [c for c in qlib_data.columns]
-            writer = QlibBinWriter(features_dir, fields=fields)
-            writer.write_data(qlib_data)
+            writer = QlibBinWriter(store_path) # QlibBinWriter takes store root, appends features/
+            
+            # 获取全局日历索引 (从 qlib_data 的 date 级别获取，或者需要传入 calendar)
+            # 在 sync builder 流程中，我们之前计算了 calendar，但没有传给 _write_qlib_store
+            # 我们从 qlib_data 恢复所有涉及的日期范围
+            all_dates = qlib_data.index.get_level_values("date").unique().sort_values()
+            full_calendar_index = pd.DatetimeIndex(all_dates)
+            
+            # 按股票分组写入
+            # qlib_data is index by (date, instrument)
+            # Swap level to (instrument, date) for easier slicing
+            df_swapped = qlib_data.swaplevel("date", "instrument").sort_index()
+            
+            instruments = df_swapped.index.get_level_values("instrument").unique()
+            
+            logger.info(f"开始写入 {len(instruments)} 个股票的数据 (Sync Mode)...")
+            
+            for instrument in instruments:
+                # 提取单个股票数据
+                try:
+                    # xs 切片
+                    inst_data = df_swapped.loc[instrument]
+                    # inst_data index is now just date
+                    
+                    # 对齐到日历 (reindex)
+                    # 必须确保 inst_data 的索引是日期类型
+                    aligned_data = inst_data.reindex(full_calendar_index)
+                    
+                    writer.write_instrument_data(instrument, aligned_data, fields)
+                except Exception as e:
+                    logger.warning(f"写入股票 {instrument} 失败: {e}")
+                    
             logger.info(f"qlib store 数据写入完成（.bin 格式 ⚡）: {store_path}")
         else:
-            # CSV 格式（调试用）
-            for date, group in qlib_data.groupby(level="date"):
-                date_str = date.strftime("%Y%m%d")
-                date_dir = features_dir / date_str
-                date_dir.mkdir(parents=True, exist_ok=True)
-
-                for instrument in group.index.get_level_values("instrument").unique():
-                    inst_data = group.loc[
-                        (group.index.get_level_values("instrument") == instrument)
-                    ]
-                    inst_data = inst_data.droplevel("instrument")
-                    file_path = date_dir / f"{instrument}.csv"
-                    inst_data.to_csv(file_path)
+            # CSV 格式（调试用）- 保持原样，或也改为按股票存储？
+            # 为了调试方便，CSV 仍保留按日分片可能更好查看截面？
+            # 但 Qlib CSV provider 通常也是 compact 模式 (features/inst.csv).
+            # 既然用户主要关心 bin，这里暂维持原状或根据需要修改。
+            # 为了简单起见，这里暂不改 CSV 逻辑，或者也改为 features/inst.csv
+            
+            # 修正：为了对应 bin 的物理结构，CSV 也改为 features/<inst>.csv 更合理
+            for instrument, group in qlib_data.groupby(level="instrument"):
+                inst_data = group.droplevel("instrument")
+                file_path = features_dir / f"{instrument}.csv"
+                inst_data.to_csv(file_path)
+            
             logger.info(f"qlib store 数据写入完成（CSV 格式 🔧）: {store_path}")
 
         return store_path
