@@ -127,7 +127,7 @@ class RobustnessRunner(BaseRunner):
     RUNNER_TYPE = "robustness"
     
     def __init__(self, config: Union[str, dict]):
-        """Initialize the robustness runner."""
+        """初始化稳健性运行器。"""
         super().__init__(config)
         self._price_data = None
         self._robustness_result = RobustnessTestResult()

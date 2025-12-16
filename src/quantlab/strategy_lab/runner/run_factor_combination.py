@@ -55,7 +55,7 @@ class FactorCombinationRunner(BaseRunner):
     RUNNER_TYPE = "factor_combination"
     
     def __init__(self, config: Union[str, dict]):
-        """Initialize the factor combination runner."""
+        """初始化因子组合运行器。"""
         super().__init__(config)
         self._pipeline = None
         self._pipeline_result = None

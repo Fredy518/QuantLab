@@ -132,6 +132,35 @@ python examples/robustness_check_demo.py
 
 ---
 
+### 6. Alpha158 因子集成示例
+
+**文件**: `alpha158_demo.py`
+
+演示如何在 QuantLab 中使用 qlib 的 Alpha158 因子集（158 个技术因子）。
+
+**关键概念**:
+- `Alpha158Provider` - Alpha158 因子提供者
+- `QlibStoreBuilder` - qlib 数据物化工具
+- qlib 机器学习 workflow
+- 因子集成与评估
+
+**运行方式**:
+```bash
+python examples/alpha158_demo.py
+```
+
+**学习内容**:
+- 如何使用 Alpha158 因子集
+- 如何构建和使用 qlib_store
+- 如何将 Alpha158 用于机器学习
+- 如何与 QuantLab 评估工具集成
+
+**前置要求**:
+- 安装 qlib: `pip install qlib-ai`
+- 配置 alphadb 数据库连接
+
+---
+
 ## 🚀 快速开始
 
 ### 第一步：设置环境
@@ -191,9 +220,13 @@ jupyter notebook examples/
    - 学习如何获取分钟级数据
    - 进行基本的数据分析
 
+5. **Alpha158 因子集** (`alpha158_demo.py`)
+   - 学习如何使用 qlib 内置因子集
+   - 理解因子工程与机器学习流程
+
 ### 高级（深入优化）
 
-5. **稳健性检验** (`robustness_check_demo.py`)
+6. **稳健性检验** (`robustness_check_demo.py`)
    - 学习如何进行参数优化
    - 理解策略的稳定性评估
 

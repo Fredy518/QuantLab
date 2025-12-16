@@ -166,3 +166,4 @@ research/**/data/
 
 # Timestamped experiment outputs under research/ideas (e.g. single_YYYYMMDD_HHMMSS/)
 research/ideas/**/*_[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]_[0-9][0-9][0-9][0-9][0-9][0-9]/
+项目学习/

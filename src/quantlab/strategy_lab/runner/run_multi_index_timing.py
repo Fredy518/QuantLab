@@ -60,7 +60,7 @@ class MultiIndexTimingRunner(BaseRunner):
     RUNNER_TYPE = "multi_index_timing"
     
     def __init__(self, config: Union[str, dict]):
-        """Initialize the multi-index timing runner."""
+        """初始化多指数择时运行器。"""
         super().__init__(config)
         self._pipeline = None
         self._pipeline_result = None

@@ -27,9 +27,11 @@ Alpha 因子库
 from .metadata import AlphaMetadata
 from . import momentum
 from . import value
+from . import qlib_alpha158
 
 __all__ = [
     "AlphaMetadata",
     "momentum",
     "value",
+    "qlib_alpha158",
 ]

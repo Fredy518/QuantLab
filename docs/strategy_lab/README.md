@@ -4,15 +4,36 @@
 
 ## 你应该从哪里开始
 
-- 新项目（推荐）：先读 `docs/STABLE_CORE_ARCHITECTURE.md`，以 `quantlab.data.FeatureLoader` + `quantlab.eval.*` 的工作流为主。
-- 需要使用/理解 strategy_lab：从本目录文档开始，再按需要深入。
+- **新手入门**：先读 [`QUICK_START.md`](./QUICK_START.md) ⭐ **推荐**
+  - 5分钟运行第一个策略
+  - 常用场景示例
+  - 常见问题解答
+- **Stable Core 工作流**（推荐）：读 [`docs/STABLE_CORE_ARCHITECTURE.md`](../STABLE_CORE_ARCHITECTURE.md)
+  - 以 `quantlab.data.FeatureLoader` + `quantlab.eval.*` 为主
+  - 适合大多数研究场景
+- **strategy_lab 深入使用**：从本目录文档开始
+  - 需要使用多层组件架构（EV/CN/SG/ST/MM）
+  - 运行专项实验（multi_index_timing/factor_combination）
 
 ## 文档导航
 
-- 架构总览：[`docs/strategy_lab/ARCHITECTURE.md`](./ARCHITECTURE.md)
-- 分层目录速查：[`docs/strategy_lab/LAYERS.md`](./LAYERS.md)
-- 公共 API 入口：[`docs/strategy_lab/API_REFERENCE.md`](./API_REFERENCE.md)
-- 源码导读（偏实现）：[`docs/strategy_lab/SOURCE_CODE_GUIDE.md`](./SOURCE_CODE_GUIDE.md)
+### 核心文档
+- 架构总览：[`ARCHITECTURE.md`](./ARCHITECTURE.md) - 7层架构设计与依赖关系
+- 分层目录速查：[`LAYERS.md`](./LAYERS.md) - 快速查找各层模块
+- 公共 API 入口：[`API_REFERENCE.md`](./API_REFERENCE.md) - API 导入与使用
+
+### 使用指南
+- **组件系统指南**：[`COMPONENTS_GUIDE.md`](./COMPONENTS_GUIDE.md) ⭐ NEW
+  - EV/CN/SG/ST/MM 五层组件详解
+  - 完整策略构建示例
+  - 自定义组件开发
+- **数据要求与准备**：[`DATA_REQUIREMENTS.md`](./DATA_REQUIREMENTS.md) ⭐ NEW
+  - 数据文件格式规范
+  - 数据准备流程
+  - 质量检查与更新策略
+
+### 进阶文档
+- 源码导读（偏实现）：[`SOURCE_CODE_GUIDE.md`](./SOURCE_CODE_GUIDE.md)
 - 实验文档：
   - [`docs/experiments/multi_index_timing.md`](../experiments/multi_index_timing.md)
   - [`docs/experiments/factor_combination.md`](../experiments/factor_combination.md)

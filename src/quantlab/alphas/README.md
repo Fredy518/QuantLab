@@ -21,6 +21,7 @@ alphas/
 ├── metadata.py              # AlphaMetadata 定义
 ├── momentum.py              # 动量因子
 ├── value.py                 # 价值因子
+├── qlib_alpha158.py         # qlib Alpha158 因子集成
 └── utils.py                 # 因子计算工具函数（可选）
 ```
 
@@ -112,6 +113,46 @@ ic_by_date = factor.corrwith(returns_fwd, axis=1)
 
 print(f"IC Mean: {ic_by_date.mean():.4f}")
 print(f"IC Std:  {ic_by_date.std():.4f}")
+```
+
+### 使用 qlib Alpha158 因子集
+
+```python
+from quantlab.alphas.qlib_alpha158 import Alpha158Provider, get_alpha158_factors
+
+# 方式 1：使用 Provider 类（推荐，更灵活）
+provider = Alpha158Provider()
+factors = provider.get_factors(
+    instruments=["000001.SZ", "600000.SH"],
+    start_time="2023-01-01",
+    end_time="2023-12-31"
+)
+print(f"Alpha158 因子数量: {len(factors.columns)}")  # 158 个因子
+
+# 方式 2：使用便捷函数（快速使用）
+factors = get_alpha158_factors(
+    instruments=["000001.SZ", "600000.SH"],
+    start_time="2023-01-01",
+    end_time="2023-12-31",
+    auto_build_store=True  # 自动构建 qlib_store（如果不存在）
+)
+
+# 选择单个因子
+klen_factor = factors["KLEN"]  # K线实体长度
+
+# 用于机器学习
+dataset = provider.get_dataset(
+    instruments=["000001.SZ", "600000.SH"],
+    segments={
+        "train": ("2015-01-01", "2020-12-31"),
+        "valid": ("2021-01-01", "2021-12-31"),
+        "test":  ("2022-01-01", "2023-12-31")
+    }
+)
+
+from qlib.contrib.model.gbdt import LGBModel
+model = LGBModel()
+model.fit(dataset)
 ```
 
 ## 因子评估
