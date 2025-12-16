@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """
-Runner Utilities
+运行器工具函数
 
-Common utility functions used by runners.
+运行器使用的通用工具函数。
 """
 
 from pathlib import Path
@@ -27,30 +27,30 @@ def load_price_data(
     data_dir: str = 'data'
 ) -> pd.DataFrame:
     """
-    Load price data for backtesting.
-    
-    Tries to load from database first, falls back to CSV file.
-    
-    Parameters
+    加载回测用的价格数据。
+
+    首先尝试从数据库加载，如果失败则回退到 CSV 文件。
+
+    参数
     ----------
     ts_code : str
-        Index code (default: '000300.SH')
+        指数代码（默认值：'000300.SH'）
     start_date : str
-        Start date (default: '2007-01-01')
+        开始日期（默认值：'2007-01-01'）
     end_date : str, optional
-        End date
+        结束日期
     data_dir : str
-        Data directory path
-    
-    Returns
+        数据目录路径
+
+    返回值
     -------
     pd.DataFrame
-        Price data with OHLCV columns
-    
-    Raises
+        包含 OHLCV 列的价格数据
+
+    异常
     ------
     FileNotFoundError
-        If no price data is found
+        如果没有找到价格数据
     """
     # Try database first
     try:
