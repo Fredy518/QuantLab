@@ -1,12 +1,12 @@
 # -*- coding: utf-8 -*-
 """
-Base Pipeline for strategy_lab_hky experiments.
+strategy_lab_hky 实验的基础流水线
 
-Provides a unified interface for experiment pipelines across all modules.
-All concrete pipelines (MultiIndexTimingPipeline, FactorCombinationPipeline, etc.)
-should inherit from BasePipeline.
+为所有模块提供统一的实验流水线接口。
+所有具体流水线（MultiIndexTimingPipeline、FactorCombinationPipeline 等）
+应继承自 BasePipeline。
 
-Requirements: 5.2, 5.3
+需求: 5.2, 5.3
 """
 
 from __future__ import annotations
@@ -37,16 +37,16 @@ __all__ = [
 
 
 class PipelineError(StrategyLabError):
-    """Base exception for pipeline-related errors.
-    
-    Attributes
+    """流水线相关错误的基础异常类。
+
+    属性
     ----------
     pipeline_type : str
-        The type of pipeline that raised the error.
+        引发错误的流水线类型。
     stage : str
-        The stage where the error occurred.
+        发生错误的阶段。
     reason : str
-        The reason for the error.
+        错误的原因。
     """
     
     def __init__(
