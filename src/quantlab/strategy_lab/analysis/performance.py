@@ -63,8 +63,8 @@ def calculate_metrics(
 ) -> PerformanceMetrics:
     """
     计算绩效指标
-    
-    Parameters
+
+    参数
     ----------
     equity_curve : pd.Series
         权益曲线
@@ -74,8 +74,8 @@ def calculate_metrics(
         无风险利率
     periods_per_year : int
         每年交易日数
-    
-    Returns
+
+    返回值
     -------
     PerformanceMetrics
         绩效指标
@@ -177,15 +177,15 @@ def compare_strategies(
 ) -> pd.DataFrame:
     """
     对比多个策略的绩效
-    
-    Parameters
+
+    参数
     ----------
     results : Dict[str, BacktestResult]
         策略结果字典
     metrics_list : List[str], optional
         要对比的指标列表
-    
-    Returns
+
+    返回值
     -------
     pd.DataFrame
         对比表格
@@ -216,8 +216,8 @@ def generate_report(
 ) -> str:
     """
     生成绩效报告
-    
-    Parameters
+
+    参数
     ----------
     result : BacktestResult
         回测结果
@@ -225,8 +225,8 @@ def generate_report(
         策略名称
     output_path : str, optional
         输出文件路径
-    
-    Returns
+
+    返回值
     -------
     str
         报告文本

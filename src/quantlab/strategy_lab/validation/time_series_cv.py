@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
 """
-Time Series Cross-Validation
+时间序列交叉验证
 
-Provides unified time series cross-validation strategies for model training.
-This module ensures consistent CV strategies across all modules in strategy_lab_hky.
+为模型训练提供统一的时间序列交叉验证策略。
+本模块确保整个 strategy_lab_hky 的 CV 策略一致性。
 
-Requirements: 3.3, 4.1
+需求: 3.3, 4.1
 """
 
 from __future__ import annotations
@@ -30,12 +30,12 @@ __all__ = [
 
 
 class CVError(Exception):
-    """Raised when cross-validation fails.
-    
-    Attributes
+    """交叉验证失败时抛出的异常。
+
+    属性
     ----------
     reason : str
-        The reason for the failure.
+        失败的原因。
     """
     
     def __init__(self, reason: str, message: Optional[str] = None):
@@ -46,31 +46,31 @@ class CVError(Exception):
 
 
 class CVStrategy(Enum):
-    """Cross-validation strategy types."""
+    """交叉验证策略类型。"""
     EXPANDING = "expanding"
     SLIDING = "sliding"
 
 
 @dataclass
 class CVSplit:
-    """A single cross-validation split.
-    
-    Attributes
+    """单个交叉验证分割。
+
+    属性
     ----------
     fold_id : int
-        The fold identifier (1-indexed).
+        折叠标识符（从 1 开始）。
     train_indices : np.ndarray
-        Indices for training data.
+        训练数据的索引。
     test_indices : np.ndarray
-        Indices for test data.
+        测试数据的索引。
     train_start : int
-        Start index of training set.
+        训练集的起始索引。
     train_end : int
-        End index of training set (inclusive).
+        训练集的结束索引（包含）。
     test_start : int
-        Start index of test set.
+        测试集的起始索引。
     test_end : int
-        End index of test set (inclusive).
+        测试集的结束索引（包含）。
     """
     fold_id: int
     train_indices: np.ndarray
@@ -89,15 +89,15 @@ class CVSplit:
 
 
 class TimeSeriesCV(ABC):
-    """Abstract base class for time series cross-validation.
-    
-    Provides a unified interface for different CV strategies.
-    All concrete implementations must inherit from this class.
-    
-    Parameters
+    """时间序列交叉验证的抽象基类。
+
+    为不同的 CV 策略提供统一接口。
+    所有具体实现都必须继承此类。
+
+    参数
     ----------
     n_splits : int
-        Number of splits/folds.
+        分割/折叠的数量。
     gap : int
         Number of samples to exclude between train and test sets.
         Useful to avoid data leakage in time series with autocorrelation.
