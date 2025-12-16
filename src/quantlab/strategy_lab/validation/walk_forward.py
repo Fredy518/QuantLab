@@ -142,7 +142,7 @@ class WalkForwardValidator:
         verbose: int = 1,
     ):
         """
-        Parameters
+        参数
         ----------
         strategy_factory : Callable
             策略工厂函数
