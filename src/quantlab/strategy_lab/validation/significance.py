@@ -319,10 +319,10 @@ def permutation_test(
     seed: int = None,
 ) -> SignificanceResult:
     """排列检验（Permutation Test）
-    
+
     非参数检验，通过随机打乱标签来检验两组收益的差异
-    
-    Parameters
+
+    参数
     ----------
     strategy_returns : np.ndarray
         策略收益率序列
@@ -336,12 +336,13 @@ def permutation_test(
         置信水平
     seed : int, optional
         随机种子
-    
-    Returns
+
+    返回值
     -------
     SignificanceResult
-    
-    Examples
+        检验结果
+
+    示例
     --------
     >>> strategy_ret = np.random.randn(252) * 0.02 + 0.001
     >>> benchmark_ret = np.random.randn(252) * 0.02
@@ -414,10 +415,10 @@ def t_test_returns(
     confidence_level: float = 0.95,
 ) -> SignificanceResult:
     """t 检验
-    
+
     检验收益均值是否显著不为零（或显著优于基准）
-    
-    Parameters
+
+    参数
     ----------
     strategy_returns : np.ndarray
         策略收益率序列
@@ -425,10 +426,11 @@ def t_test_returns(
         基准收益率序列
     confidence_level : float
         置信水平
-    
-    Returns
+
+    返回值
     -------
     SignificanceResult
+        检验结果
     """
     strategy_returns = np.asarray(strategy_returns)
     
