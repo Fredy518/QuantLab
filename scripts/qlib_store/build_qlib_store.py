@@ -2,20 +2,33 @@
 """
 构建 qlib_store 的脚本
 
-此脚本从 alphadb 构建 qlib_store，支持二进制和 CSV 两种格式。
+此脚本从 alphadb 构建 qlib_store，支持二进制和 CSV 两种格式，以及并行加速。
 
 运行方式：
-# 默认二进制格式（推荐 - 性能优先）
-python scripts/qlib_store/build_qlib_store.py --full-alpha158
 
-# CSV 格式（用于调试）
-python scripts/qlib_store/build_qlib_store.py --format csv
+# 基础用法
+python scripts/qlib_store/build_qlib_store.py --full-alpha158              # 全量 A 股（默认二进制）
+python scripts/qlib_store/build_qlib_store.py --format csv                 # CSV 格式
+python scripts/qlib_store/build_qlib_store.py                              # 样本数据
 
-# 样本数据
-python scripts/qlib_store/build_qlib_store.py --sample-instruments 000001.SZ 600000.SH 000002.SZ 600036.SH 000858.SZ
+# 并行加速（推荐用于全量数据）
+python scripts/qlib_store/build_qlib_store.py --full-alpha158 --parallel                # 4 进程（默认）
+python scripts/qlib_store/build_qlib_store.py --full-alpha158 --parallel --workers 8    # 8 进程
 
-# 自定义日期范围
-python scripts/qlib_store/build_qlib_store.py --start-date 2024-01-01 --end-date 2024-12-31 --dry-run
+# 时间估计（不执行构建）
+python scripts/qlib_store/build_qlib_store.py --full-alpha158 --estimate-time           # 单进程估计
+python scripts/qlib_store/build_qlib_store.py --full-alpha158 --parallel --workers 8 --estimate-time
+
+# 自定义日期和证券
+python scripts/qlib_store/build_qlib_store.py \\
+    --start-date 2024-01-01 \\
+    --end-date 2024-12-31 \\
+    --sample-instruments 000001.SZ 600000.SH \\
+    --parallel \\
+    --workers 4
+
+# 干运行模式
+python scripts/qlib_store/build_qlib_store.py --full-alpha158 --dry-run    # 仅显示参数
 """
 
 import argparse
@@ -34,6 +47,7 @@ from quantlab.core.qlib_store import (
     list_all_a_share_instruments,
 )
 from quantlab.core.qlib_bin_writer import convert_csv_store_to_bin
+from quantlab.core.qlib_store_parallel import ParallelQlibStoreBuilder
 
 SAMPLE_INSTRUMENTS = [
     '000001.SZ',  # 平安银行
@@ -85,6 +99,22 @@ def _parse_args() -> argparse.Namespace:
         choices=["bin", "csv"],
         default="bin",
         help="输出格式（默认 bin - 高性能、低存储；csv - 易于调试）",
+    )
+    parser.add_argument(
+        "--parallel",
+        action="store_true",
+        help="启用并行构建（适合全量数据集）",
+    )
+    parser.add_argument(
+        "--workers",
+        type=int,
+        default=4,
+        help="并行工作进程数（默认 4，推荐 CPU 核心数）",
+    )
+    parser.add_argument(
+        "--estimate-time",
+        action="store_true",
+        help="仅估计构建时间，不执行构建",
     )
     parser.add_argument(
         "--dry-run",
@@ -163,14 +193,49 @@ def main():
     
     format_info = "二进制格式（.bin - 性能优先 ⚡）" if args.format == "bin" else "CSV 格式（易于调试 🔧）"
     print(f"  输出格式: {format_info}")
+    
+    if args.parallel:
+        print(f"  🚀 并行模式已启用: {args.workers} 个工作进程")
+    
+    # 处理时间估计
+    if args.estimate_time or args.dry_run:
+        days = (end_date - start_date).days
+        if args.parallel:
+            builder = ParallelQlibStoreBuilder(data_format=args.format, num_workers=args.workers)
+            estimate = builder.estimate_time(len(instruments), days, args.workers)
+        else:
+            builder = ParallelQlibStoreBuilder(data_format=args.format)
+            estimate = builder.estimate_time(len(instruments), days, 1)
+        
+        print("\n" + "=" * 60)
+        print("⏱️  构建时间估计：")
+        print(f"  股票数量: {estimate['num_instruments']}")
+        print(f"  时间范围: {estimate['days']} 天")
+        print(f"  单进程耗时: {estimate['base_time_hours']} 小时")
+        if args.parallel:
+            print(f"  并行加速: {estimate['parallel_factor']:.2f}x")
+            print(f"  预计耗时: {estimate['estimated_hours']} 小时 ({estimate['speedup']:.1f}x 加速)")
+        print("=" * 60)
+        
+        if args.estimate_time:
+            return
 
     if args.dry_run:
         print("\n[DRY RUN] 跳过构建。若需要正式构建，请去掉 --dry-run。")
         return
 
     try:
-        builder = QlibStoreBuilder(data_format=args.format)
-        print("\n开始构建 qlib_store...")
+        # 选择构建器（并行或串行）
+        if args.parallel:
+            builder = ParallelQlibStoreBuilder(
+                data_format=args.format,
+                num_workers=args.workers
+            )
+            print(f"\n🚀 开始并行构建 qlib_store ({args.workers} 进程)...")
+        else:
+            builder = QlibStoreBuilder(data_format=args.format)
+            print("\n开始构建 qlib_store...")
+        
         meta_path = builder.build(
             instruments=instruments,
             start_date=start_date,
