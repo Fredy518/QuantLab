@@ -1,12 +1,11 @@
 # -*- coding: utf-8 -*-
 """
-Unified configuration management for strategy_lab_hky.
+strategy_lab_hky 统一配置管理
 
-This module provides a centralized ConfigManager class for loading, validating,
-and merging configuration files. It supports both YAML and Python configuration
-formats.
+本模块提供了一个中心化的 ConfigManager 类，用于加载、验证和合并配置文件。
+支持 YAML 和 Python 配置格式。
 
-Example
+示例
 -------
 >>> from quantlab.strategy_lab.core.config_manager import ConfigManager
 >>> config = ConfigManager.load_config("configs/global.yaml")
@@ -40,12 +39,11 @@ logger = logging.getLogger(__name__)
 
 
 class ConfigManager:
-    """Unified configuration manager for loading, validating, and merging configs.
-    
-    This class provides static methods for configuration management, ensuring
-    consistent behavior across all modules in strategy_lab_hky.
-    
-    Methods
+    """统一配置管理器，用于加载、验证和合并配置。
+
+    此类提供静态方法进行配置管理，确保 strategy_lab_hky 中所有模块的一致行为。
+
+    方法
     -------
     load_config(config_path, config_type='auto')
         Load a configuration file (YAML or Python).
@@ -60,23 +58,23 @@ class ConfigManager:
         config_path: Union[str, Path],
         config_type: str = "auto",
     ) -> Dict[str, Any]:
-        """Load a configuration file.
-        
-        Parameters
+        """加载配置文件。
+
+        参数
         ----------
         config_path : Union[str, Path]
-            Path to the configuration file. Can be:
-            - Absolute path
-            - Relative path from project root
-            - Path starting with 'configs/' (will use ConfigPathResolver)
+            配置文件路径。可以是：
+            - 绝对路径
+            - 从项目根目录的相对路径
+            - 以 'configs/' 开头的路径（将使用 ConfigPathResolver）
         config_type : str, optional
-            Type of configuration file: 'yaml', 'python', or 'auto' (default).
-            If 'auto', the type is inferred from the file extension.
-        
-        Returns
+            配置文件类型：'yaml'、'python' 或 'auto'（默认值）。
+            如果是 'auto'，则根据文件扩展名推断类型。
+
+        返回值
         -------
         Dict[str, Any]
-            The loaded configuration dictionary.
+            已加载的配置字典。
         
         Raises
         ------
@@ -254,29 +252,29 @@ class ConfigManager:
         schema: Dict[str, Any],
         strict: bool = False,
     ) -> Dict[str, Any]:
-        """Validate a configuration dictionary against a schema.
-        
-        The schema defines required fields, types, and optional validators.
-        
-        Parameters
+        """根据模式验证配置字典。
+
+        模式定义了必需字段、类型和可选验证器。
+
+        参数
         ----------
         config : Dict[str, Any]
-            The configuration dictionary to validate.
+            要验证的配置字典。
         schema : Dict[str, Any]
-            The schema to validate against. Schema format:
+            用于验证的模式。模式格式：
             {
                 'field_name': {
-                    'type': type or tuple of types,
-                    'required': bool (default False),
-                    'default': default value if not required,
-                    'validator': callable(value) -> bool (optional),
-                    'choices': list of valid values (optional),
-                    'nested': nested schema dict (optional, for dict fields),
+                    'type': 类型或类型元组,
+                    'required': bool（默认为 False）,
+                    'default': 如果不是必需的默认值,
+                    'validator': callable(value) -> bool（可选）,
+                    'choices': 有效值列表（可选）,
+                    'nested': 嵌套模式字典（可选，用于字典字段）,
                 }
             }
         strict : bool, optional
-            If True, raise error for unknown fields not in schema.
-            Default is False.
+            如果为 True，对不在模式中的未知字段引发错误。
+            默认为 False。
         
         Returns
         -------
