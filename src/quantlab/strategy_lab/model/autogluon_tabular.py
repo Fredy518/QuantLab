@@ -1,14 +1,14 @@
 # -*- coding: utf-8 -*-
 """
-AutoGluon Tabular wrapper as a research-time AutoML plugin.
+作为研究时间 AutoML 插件的 AutoGluon Tabular 封装。
 
-Notes:
-- Optional dependency: will raise ImportError with a clear hint if missing.
-- Keeps the same interface as BaseMLModel so it can plug into existing
-  validators/backtests. Fit/predict operate on pandas DataFrames.
+注意：
+- 可选依赖：如果缺失，将抛出带有清晰提示的 ImportError。
+- 保持与 BaseMLModel 相同的接口，因此可以插入现有的
+  验证器/回测。拟合/预测在 pandas DataFrame 上操作。
 
-Note: This file was migrated from ml_models/autogluon_tabular.py as part of the
-model layer restructuring (Task 8.1).
+注意：此文件从 ml_models/autogluon_tabular.py 迁移而来，是
+模型层重构的一部分（任务 8.1）。
 """
 
 from pathlib import Path
@@ -31,7 +31,7 @@ __all__ = ["AutoGluonTabularModel"]
 
 
 class AutoGluonTabularModel(BaseMLModel):
-    """Thin wrapper around TabularPredictor."""
+    """TabularPredictor 的轻量封装。"""
 
     def __init__(
         self,

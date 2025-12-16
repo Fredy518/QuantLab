@@ -1,12 +1,12 @@
 # -*- coding: utf-8 -*-
 """
-LightGBM wrappers that conform to BaseMLModel.
+符合 BaseMLModel 的 LightGBM 封装。
 
-These keep dependencies optional: if LightGBM is not installed, the constructor
-will raise an ImportError with a clear message.
+这些封装保持依赖可选：如果未安装 LightGBM，构造函数
+将抛出带有清晰消息的 ImportError。
 
-Note: This file was migrated from ml_models/lgbm.py as part of the
-model layer restructuring (Task 8.1).
+注意：此文件从 ml_models/lgbm.py 迁移而来，是
+模型层重构的一部分（任务 8.1）。
 """
 
 from typing import Any, Iterable, Optional, Tuple, Union
@@ -28,7 +28,7 @@ __all__ = ["LGBMClassifierModel", "LGBMRegressorModel"]
 
 
 class _BaseLGBM(BaseMLModel):
-    """Shared LightGBM glue."""
+    """共享的 LightGBM 接口。"""
 
     def __init__(self, model_cls, **params):
         super().__init__()  # Initialize _is_fitted

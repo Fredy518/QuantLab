@@ -193,21 +193,21 @@ class BaseRunner(ABC):
         运行器的配置。可以是：
         - str：配置文件的路径（YAML 或 Python）
         - dict：已解析的配置字典
-    
-    Attributes
+
+    属性
     ----------
     config : dict
-        The parsed configuration dictionary.
+        已解析的配置字典。
     output_dir : str
-        Output directory for results.
-    
-    Examples
+        结果的输出目录。
+
+    示例
     --------
     >>> class SingleRunner(BaseRunner):
     ...     def run(self):
-    ...         # Implementation
+    ...         # 实现代码
     ...         pass
-    >>> 
+    >>>
     >>> runner = SingleRunner({'output_dir': 'outputs/'})
     >>> result = runner.run()
     """
@@ -216,12 +216,12 @@ class BaseRunner(ABC):
     RUNNER_TYPE: str = "base"
     
     def __init__(self, config: Union[str, dict]):
-        """Initialize the runner with configuration.
-        
-        Parameters
+        """使用配置初始化运行器。
+
+        参数
         ----------
         config : Union[str, dict]
-            Configuration path (str) or dictionary (dict).
+            配置路径（字符串）或字典（dict）。
         """
         self._raw_config = config
         self._config: Optional[Dict[str, Any]] = None
@@ -229,9 +229,9 @@ class BaseRunner(ABC):
     
     @property
     def config(self) -> Dict[str, Any]:
-        """Get the parsed configuration dictionary.
-        
-        Lazy loading: configuration is loaded on first access.
+        """获取已解析的配置字典。
+
+        懒加载：在第一次访问时加载配置。
         """
         if self._config is None:
             self._config = self._load_config()
@@ -239,7 +239,7 @@ class BaseRunner(ABC):
     
     @property
     def output_dir(self) -> str:
-        """Get the output directory."""
+        """获取输出目录。"""
         if self._output_dir is None:
             # Use new default path from OutputPathResolver
             default_path = str(OutputPathResolver.get_base_path(OutputType.EXPERIMENTS))
@@ -248,21 +248,21 @@ class BaseRunner(ABC):
     
     @abstractmethod
     def run(self) -> RunResult:
-        """Execute the run.
-        
-        This is the main entry point for running experiments.
-        Subclasses must implement this method.
-        
-        Returns
+        """执行运行。
+
+        这是运行实验的主要入口点。
+        子类必须实现此方法。
+
+        返回值
         -------
         RunResult
-            Standardized run result containing status, metrics,
-            output path, and any error messages.
-        
-        Raises
+            标准化的运行结果，包含状态、指标、
+            输出路径和任何错误消息。
+
+        异常
         ------
         RunnerError
-            If the run fails.
+            如果运行失败。
         """
         raise NotImplementedError
     

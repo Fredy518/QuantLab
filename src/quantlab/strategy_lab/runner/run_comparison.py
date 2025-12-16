@@ -79,18 +79,18 @@ class ComparisonRunner(BaseRunner):
     RUNNER_TYPE = "comparison"
     
     def __init__(self, config: Union[str, dict]):
-        """Initialize the comparison runner."""
+        """初始化对比运行器。"""
         super().__init__(config)
         self._experiment_results: List[Dict[str, Any]] = []
         self._comparison_df: Optional[pd.DataFrame] = None
     
     def run(self) -> RunResult:
-        """Execute comparison.
-        
-        Returns
+        """执行对比。
+
+        返回值
         -------
         RunResult
-            The run result containing comparison metrics.
+            包含对比指标的运行结果。
         """
         start_time = self._log_run_start()
         

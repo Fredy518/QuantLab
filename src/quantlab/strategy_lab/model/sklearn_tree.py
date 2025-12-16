@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
 """
-Sklearn tree-based model wrappers for quick baselines.
+用于快速基线的 sklearn 树模型封装。
 
-Supports both classification and regression models.
+支持分类和回归模型。
 
-Note: This file was migrated from ml_models/sklearn_tree.py as part of the
-model layer restructuring (Task 8.1).
+注意：此文件从 ml_models/sklearn_tree.py 迁移而来，是
+模型层重构的一部分（任务 8.1）。
 """
 
 from typing import Iterable, Optional, Union
@@ -38,7 +38,7 @@ __all__ = [
 
 
 class _SklearnTree(BaseMLModel):
-    """Shared sklearn glue for tree-based models."""
+    """树模型的共享 sklearn 接口。"""
 
     def __init__(self, model_cls, **params):
         super().__init__()  # Initialize _is_fitted
