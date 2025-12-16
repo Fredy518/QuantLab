@@ -257,13 +257,21 @@ for root, dirs, files in os.walk('src/quantlab/strategy_lab'):
 ├─ 运行器层: ██████████ 100% (10/10) ✅
 ├─ Model 层: ██████████ 100% (8/8) ✅
 ├─ Analysis 层: 2/6 (economic_metrics, performance)
-├─ Validation 层: 2/7 (metrics_calculator, time_series_cv)
+├─ Validation 层: ████████████████ 100% (7/7) ✅
+│  ├─ validators.py ✅
+│  ├─ report.py ✅
+│  ├─ significance.py ✅
+│  ├─ walk_forward.py ✅
+│  ├─ time_series_cv.py ✅ (第二阶段)
+│  └─ metrics_calculator.py ✅ (第二阶段)
 └─ Components 层: 0/多个
 
-第三阶段: ░░░░░░░░░░░░░░░░░░ 0% （规划中）
+第三阶段: ███░░░░░░░░░░░░░░░ 20% （进行中）
+├─ 剩余 Analysis 层: 4/6 (feature_evaluator, attribution)
 ├─ Core 基础层: 0/多个
 ├─ Strategies: 0/多个
 ├─ Experiment: 0/多个
+├─ Components 层: 0/多个
 └─ 其他模块: 0/多个
 ```
 
