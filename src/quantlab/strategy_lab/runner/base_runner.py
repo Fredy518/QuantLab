@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
 """
-Base Runner for strategy_lab_hky.
+基础运行器 - Base Runner
 
-Provides a unified interface for running experiments across all modules.
-All concrete runners (SingleRunner, BatchRunner, etc.) should inherit from BaseRunner.
+为 strategy_lab_hky 提供统一的实验运行接口。
+所有具体运行器（SingleRunner、BatchRunner 等）应继承自 BaseRunner。
 
-Requirements: 6.1, 6.2
+需求: 6.1, 6.2
 """
 
 from __future__ import annotations
@@ -35,14 +35,14 @@ __all__ = [
 
 
 class RunnerError(StrategyLabError):
-    """Base exception for runner-related errors.
+    """运行器相关错误的基础异常类。
     
-    Attributes
+    属性
     ----------
     runner_type : str
-        The type of runner that raised the error.
+        引发错误的运行器类型。
     reason : str
-        The reason for the error.
+        错误的原因。
     """
     
     def __init__(
@@ -59,22 +59,22 @@ class RunnerError(StrategyLabError):
 
 
 class RunStatus(Enum):
-    """Enumeration of run statuses.
+    """运行状态枚举类。
     
-    Attributes
+    属性
     ----------
     SUCCESS : str
-        The run completed successfully.
+        运行成功完成。
     FAILED : str
-        The run failed with an error.
+        运行失败并出现错误。
     PARTIAL : str
-        The run completed partially (some tasks succeeded, some failed).
+        运行部分完成（某些任务成功，某些失败）。
     CANCELLED : str
-        The run was cancelled by the user.
+        运行被用户取消。
     RUNNING : str
-        The run is currently in progress.
+        运行正在进行中。
     PENDING : str
-        The run is pending (not yet started).
+        运行等待中（尚未开始）。
     """
     SUCCESS = "success"
     FAILED = "failed"
@@ -86,29 +86,28 @@ class RunStatus(Enum):
 
 @dataclass
 class RunResult:
-    """Standardized run result container.
+    """标准化的运行结果容器。
     
-    This dataclass provides a unified structure for run results
-    across all runner implementations.
+    本数据类为所有运行器实现提供统一的结构来存储运行结果。
     
-    Attributes
+    属性
     ----------
     status : RunStatus
-        The status of the run.
+        运行的状态。
     metrics : Dict[str, Any]
-        Run metrics (e.g., performance metrics, timing).
+        运行指标（例如性能指标、计时）。
     output_path : str
-        Path to the output directory or file.
+        输出目录或文件的路径。
     error_message : Optional[str]
-        Error message if the run failed.
+        运行失败时的错误消息。
     start_time : Optional[datetime]
-        When the run started.
+        运行开始的时间。
     end_time : Optional[datetime]
-        When the run ended.
+        运行结束的时间。
     config : Dict[str, Any]
-        The configuration used for the run.
+        用于运行的配置。
     artifacts : Dict[str, str]
-        Paths to generated artifacts (models, reports, etc.).
+        生成的工件的路径（模型、报告等）。
     """
     status: RunStatus
     metrics: Dict[str, Any] = field(default_factory=dict)
@@ -121,23 +120,23 @@ class RunResult:
     
     @property
     def duration_seconds(self) -> Optional[float]:
-        """Get the duration of the run in seconds."""
+        """获取运行的持续时间（秒）。"""
         if self.start_time and self.end_time:
             return (self.end_time - self.start_time).total_seconds()
         return None
     
     @property
     def is_success(self) -> bool:
-        """Check if the run was successful."""
+        """检查运行是否成功。"""
         return self.status == RunStatus.SUCCESS
     
     @property
     def is_failed(self) -> bool:
-        """Check if the run failed."""
+        """检查运行是否失败。"""
         return self.status == RunStatus.FAILED
     
     def to_dict(self) -> Dict[str, Any]:
-        """Convert to dictionary for serialization."""
+        """转换为字典用于序列化。"""
         return {
             "status": self.status.value,
             "metrics": self.metrics,
@@ -152,7 +151,7 @@ class RunResult:
     
     @classmethod
     def from_dict(cls, data: Dict[str, Any]) -> "RunResult":
-        """Create a RunResult from a dictionary."""
+        """从字典创建 RunResult。"""
         return cls(
             status=RunStatus(data["status"]),
             metrics=data.get("metrics", {}),
@@ -180,22 +179,20 @@ class RunResult:
 
 
 class BaseRunner(ABC):
-    """Abstract base class for all runners.
+    """所有运行器的抽象基类。
     
-    Provides a unified interface for running experiments, saving results,
-    and managing configuration. All concrete runners should inherit from
-    this class and implement the abstract methods.
+    为运行实验、保存结果和管理配置提供统一接口。
+    所有具体运行器应继承此类并实现抽象方法。
     
-    The runner follows the template method pattern, where the base class
-    defines the overall run flow and subclasses implement specific
-    execution logic.
+    运行器遵循模板方法模式，其中基类定义整体运行流程，
+    子类实现具体的执行逻辑。
     
-    Parameters
+    参数
     ----------
     config : Union[str, dict]
-        Configuration for the runner. Can be:
-        - str: Path to a configuration file (YAML or Python)
-        - dict: Already parsed configuration dictionary
+        运行器的配置。可以是：
+        - str：配置文件的路径（YAML 或 Python）
+        - dict：已解析的配置字典
     
     Attributes
     ----------

@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
 """
-Unified Metrics Calculator
+统一指标计算器
 
-Provides a unified interface for computing regression and classification metrics.
-This module ensures consistent metric calculation across all modules in strategy_lab_hky.
+为计算回归和分类指标提供统一接口。
+本模块确保整个 strategy_lab_hky 的指标计算一致性。
 
-Requirements: 4.1, 4.2, 4.3
+需求: 4.1, 4.2, 4.3
 """
 
 from __future__ import annotations
@@ -36,14 +36,14 @@ __all__ = [
 
 
 class MetricsComputationError(Exception):
-    """Raised when metrics computation fails.
+    """指标计算失败时抛出的异常。
     
-    Attributes
+    属性
     ----------
     metric_name : str
-        The name of the metric that failed to compute.
+        计算失败的指标名称。
     reason : str
-        The reason for the failure.
+        失败的原因。
     """
     
     def __init__(
@@ -61,22 +61,22 @@ class MetricsComputationError(Exception):
 
 @dataclass
 class RegressionMetrics:
-    """Regression metrics container.
+    """回归指标容器。
     
-    Attributes
+    属性
     ----------
     r2 : float
-        R-squared (coefficient of determination).
+        R 平方（决定系数）。
     mse : float
-        Mean Squared Error.
+        均方误差。
     rmse : float
-        Root Mean Squared Error.
+        根均方误差。
     mae : float
-        Mean Absolute Error.
+        平均绝对误差。
     directional_accuracy : float
-        Percentage of predictions with correct direction (sign).
+        预测方向正确的百分比。
     mape : Optional[float]
-        Mean Absolute Percentage Error (None if y_true contains zeros).
+        平均绝对百分比误差（如果 y_true 包含零则为 None）。
     """
     r2: float
     mse: float
@@ -86,7 +86,7 @@ class RegressionMetrics:
     mape: Optional[float] = None
     
     def to_dict(self) -> Dict[str, float]:
-        """Convert to dictionary."""
+        """转换为字典。"""
         result = {
             "r2": self.r2,
             "mse": self.mse,
@@ -114,20 +114,20 @@ class RegressionMetrics:
 
 @dataclass
 class ClassificationMetrics:
-    """Classification metrics container.
+    """分类指标容器。
     
-    Attributes
+    属性
     ----------
     accuracy : float
-        Classification accuracy.
+        分类准确率。
     auc : Optional[float]
-        Area Under ROC Curve (requires probability predictions).
+        ROC 曲线下面积（需要概率预测）。
     precision : float
-        Precision score.
+        精确率。
     recall : float
-        Recall score.
+        召回率。
     f1 : float
-        F1 score (harmonic mean of precision and recall).
+        F1 分数（精确率和召回率的调和平均数）。
     """
     accuracy: float
     auc: Optional[float]
@@ -136,7 +136,7 @@ class ClassificationMetrics:
     f1: float
     
     def to_dict(self) -> Dict[str, Optional[float]]:
-        """Convert to dictionary."""
+        """转换为字典。"""
         return {
             "accuracy": self.accuracy,
             "auc": self.auc,
@@ -159,13 +159,12 @@ class ClassificationMetrics:
 
 
 class MetricsCalculator:
-    """Unified metrics calculator.
+    """统一指标计算器。
     
-    Provides static methods for computing regression and classification metrics.
-    All methods use sklearn implementations to ensure consistency with standard
-    implementations.
+    为计算回归和分类指标提供静态方法。
+    所有方法都使用 sklearn 实现以确保与标准实现的一致性。
     
-    Examples
+    示例
     --------
     >>> y_true = np.array([1.0, 2.0, 3.0, 4.0, 5.0])
     >>> y_pred = np.array([1.1, 2.2, 2.9, 4.1, 4.8])
@@ -184,19 +183,19 @@ class MetricsCalculator:
         y_true: Union[np.ndarray, pd.Series, List[float]],
         y_pred: Union[np.ndarray, pd.Series, List[float]],
     ) -> RegressionMetrics:
-        """Compute regression metrics.
+        """计算回归指标。
         
-        Parameters
+        参数
         ----------
         y_true : array-like
-            Ground truth (actual) values.
+            真实值（实际）值。
         y_pred : array-like
-            Predicted values.
+            预测值。
         
-        Returns
+        返回值
         -------
         RegressionMetrics
-            Container with computed regression metrics.
+            包含计算的回归指标的容器。
         
         Raises
         ------

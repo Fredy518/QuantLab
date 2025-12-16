@@ -1,13 +1,12 @@
 # -*- coding: utf-8 -*-
 """
-Shared machine learning model abstractions for strategy_lab_hky.
+策略实验室共享的机器学习模型抽象
 
-Provides a thin base class that standardizes fit/predict/predict_proba and
-simple save/load helpers built on joblib. Concrete models (LightGBM, sklearn)
-should subclass BaseMLModel and implement the abstract methods.
+为 strategy_lab_hky 提供标准化的拟合/预测/预测概率接口，
+以及基于 joblib 的简单保存/加载辅助函数。
+具体模型（LightGBM、sklearn）应继承 BaseMLModel 并实现抽象方法。
 
-Note: This file was migrated from ml_models/base.py as part of the
-model layer restructuring (Task 8.1).
+注意：本文件从 ml_models/base.py 迁移而来，是模型层重构的一部分（任务 8.1）。
 """
 
 from abc import ABC, abstractmethod
@@ -26,7 +25,7 @@ __all__ = ["BaseMLModel"]
 
 
 class BaseMLModel(ABC):
-    """Abstract base model with a minimal sklearn-like interface."""
+    """具有最小 sklearn 风格接口的抽象基模型。"""
 
     def __init__(self):
         self._is_fitted = False
@@ -37,7 +36,7 @@ class BaseMLModel(ABC):
         y: Iterable,
         require_finite: bool = True
     ):
-        """Validate input data X and y."""
+        """验证输入数据 X 和 y。"""
         if X is None:
             raise ValueError("X cannot be None")
 
@@ -82,7 +81,7 @@ class BaseMLModel(ABC):
         X: Union[pd.DataFrame, np.ndarray],
         require_finite: bool = True
     ):
-        """Validate input data X."""
+        """验证输入数据 X。"""
         if X is None:
             raise ValueError("X cannot be None")
 
@@ -103,9 +102,9 @@ class BaseMLModel(ABC):
         return X
 
     def _require_fitted(self):
-        """Check if model is fitted."""
+        """检查模型是否已拟合。"""
         if not self._is_fitted:
-            raise RuntimeError(f"{self.__class__.__name__} is not fitted yet. Call fit() first.")
+            raise RuntimeError(f"{self.__class__.__name__} 未拟合。请先调用 fit()。")
 
     @abstractmethod
     def fit(
@@ -115,24 +114,24 @@ class BaseMLModel(ABC):
         eval_set: Optional[Tuple[Any, Any]] = None,
         sample_weight: Optional[np.ndarray] = None,
     ):
-        """Train the model."""
+        """训练模型。"""
         raise NotImplementedError
 
     @abstractmethod
     def predict(self, X: Union[pd.DataFrame, np.ndarray]) -> np.ndarray:
-        """Return point predictions."""
+        """返回点预测。"""
         raise NotImplementedError
 
     def predict_proba(self, X: Union[pd.DataFrame, np.ndarray]) -> np.ndarray:
-        """Return class probabilities if supported by the model."""
-        raise NotImplementedError("predict_proba not implemented for this model.")
+        """如果模型支持，返回类别概率。"""
+        raise NotImplementedError("predict_proba 对此模型未实现。")
 
     def feature_importance(self) -> Optional[np.ndarray]:
-        """Return feature importances if supported by the model."""
+        """如果模型支持，返回特征重要性。"""
         return None
 
     def save(self, path: Union[str, Path]):
-        """Persist the fitted model."""
+        """保存已拟合的模型。"""
         try:
             path = Path(path)
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -144,7 +143,7 @@ class BaseMLModel(ABC):
 
     @classmethod
     def load(cls, path: Union[str, Path]) -> "BaseMLModel":
-        """Load a previously saved model."""
+        """加载先前保存的模型。"""
         try:
             path = Path(path)
             if not path.exists():
