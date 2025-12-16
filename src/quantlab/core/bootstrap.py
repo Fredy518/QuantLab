@@ -28,14 +28,17 @@ __all__ = [
 def get_src_path() -> Path:
     """
     获取 src 目录路径
-    
-    Returns:
-        Path: src 目录的绝对路径
-        
-    Example:
-        >>> src_path = get_src_path()
-        >>> str(src_path)
-        '.../QuantLab/src'
+
+    返回值
+    -------
+    Path
+        src 目录的绝对路径
+
+    示例
+    --------
+    >>> src_path = get_src_path()
+    >>> str(src_path)
+    '.../QuantLab/src'
     """
     return get_project_root() / "src"
 
@@ -43,13 +46,16 @@ def get_src_path() -> Path:
 def is_import_path_setup() -> bool:
     """
     检查 src 目录是否已添加到 sys.path
-    
-    Returns:
-        bool: 如果 src 目录在 sys.path 中则返回 True
-        
-    Example:
-        >>> if not is_import_path_setup():
-        ...     setup_import_path()
+
+    返回值
+    -------
+    bool
+        如果 src 目录在 sys.path 中则返回 True
+
+    示例
+    --------
+    >>> if not is_import_path_setup():
+    ...     setup_import_path()
     """
     src_path = str(get_src_path())
     return src_path in sys.path

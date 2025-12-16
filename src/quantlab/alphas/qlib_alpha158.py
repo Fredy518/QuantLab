@@ -212,13 +212,18 @@ class Alpha158Provider:
             )
         
         logger.info("自动构建 qlib_store...")
-        from quantlab.core.qlib_store import build_qlib_store, resolve_qlib_store_dir
+        from quantlab.core.qlib_store import (
+            DEFAULT_QLIB_STORE_FIELDS,
+            build_qlib_store,
+            resolve_qlib_store_dir,
+        )
 
         meta_path = build_qlib_store(
             instruments=instruments,
             start_date=datetime.strptime(start_time, "%Y-%m-%d"),
             end_date=datetime.strptime(end_time, "%Y-%m-%d"),
-            fields=["open", "high", "low", "close", "volume", "amount"],
+            # Alpha158 所需：open/high/low/close/volume/vwap/factor；vwap 可由 amount/volume 计算
+            fields=DEFAULT_QLIB_STORE_FIELDS,
             freq="day",
             output_dir=self.qlib_store_root,  # 允许用户传入 base 目录
         )

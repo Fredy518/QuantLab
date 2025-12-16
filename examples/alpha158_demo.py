@@ -108,7 +108,8 @@ def example_2_auto_build_store():
             instruments=instruments,
             start_date=start_date,
             end_date=end_date,
-            fields=["open", "high", "low", "close", "volume", "amount"],
+            # Alpha158 推荐：包含 vwap 与 factor（复权因子）；vwap 若无可由 amount/volume 计算
+            fields=["open", "high", "low", "close", "volume", "amount", "vwap", "factor"],
             freq="day"
         )
         
