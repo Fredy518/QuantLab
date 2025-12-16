@@ -73,13 +73,13 @@ class ValidatorBase(ABC):
         data: pd.DataFrame,
     ) -> List[Tuple[Tuple[int, int], Tuple[int, int]]]:
         """生成数据分割
-        
-        Parameters
+
+        参数
         ----------
         data : pd.DataFrame
             完整数据
-        
-        Returns
+
+        返回值
         -------
         List[Tuple]
             [((train_start_idx, train_end_idx), (test_start_idx, test_end_idx)), ...]
@@ -96,8 +96,8 @@ class ValidatorBase(ABC):
         **backtest_kwargs
     ) -> ValidationResult:
         """验证参数组合
-        
-        Parameters
+
+        参数
         ----------
         strategy_factory : Callable
             策略工厂函数
@@ -109,10 +109,11 @@ class ValidatorBase(ABC):
             优化目标
         **backtest_kwargs
             回测参数
-        
-        Returns
+
+        返回值
         -------
         ValidationResult
+            验证结果
         """
         pass
 
@@ -126,7 +127,7 @@ class HoldoutValidator(ValidatorBase):
         overfitting_threshold: float = 0.3,
     ):
         """
-        Parameters
+        参数
         ----------
         train_ratio : float
             训练集比例
@@ -221,7 +222,7 @@ class WalkForwardValidatorV2(ValidatorBase):
         overfitting_threshold: float = 0.3,
     ):
         """
-        Parameters
+        参数
         ----------
         n_splits : int
             验证折数
@@ -441,17 +442,18 @@ def create_validator(
     **kwargs
 ) -> ValidatorBase:
     """创建验证器的便捷函数
-    
-    Parameters
+
+    参数
     ----------
     method : str
         验证方式: 'holdout', 'walk_forward', 'kfold'
     **kwargs
         传递给验证器的参数
-    
-    Returns
+
+    返回值
     -------
     ValidatorBase
+        验证器实例
     """
     # 过滤掉不被特定验证器支持的参数
     holdout_params = {'train_ratio', 'overfitting_threshold'}

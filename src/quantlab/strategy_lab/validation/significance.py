@@ -184,12 +184,12 @@ def sharpe_test(
     seed: int = None,
 ) -> SignificanceResult:
     """Sharpe 比率显著性检验
-    
+
     检验策略 Sharpe 比率是否显著大于零（或显著优于基准）
-    
+
     使用 Ledoit & Wolf (2008) 的 HAC 方法校正自相关
-    
-    Parameters
+
+    参数
     ----------
     strategy_returns : np.ndarray
         策略收益率序列
@@ -201,12 +201,13 @@ def sharpe_test(
         置信水平
     seed : int, optional
         随机种子
-    
-    Returns
+
+    返回值
     -------
     SignificanceResult
-    
-    Examples
+        检验结果
+
+    示例
     --------
     >>> strategy_ret = np.random.randn(252) * 0.02 + 0.001
     >>> benchmark_ret = np.random.randn(252) * 0.02

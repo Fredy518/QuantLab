@@ -41,7 +41,7 @@ class ValidationReport:
         strategy_params: Dict[str, float] = None,
     ):
         """
-        Parameters
+        参数
         ----------
         strategy_type : str
             策略类型（如 'erp', 'ma50'）
@@ -63,8 +63,8 @@ class ValidationReport:
         verbose: bool = True,
     ) -> RobustnessTestResult:
         """运行验证测试
-        
-        Parameters
+
+        参数
         ----------
         ts_code : str
             标的代码
@@ -78,8 +78,8 @@ class ValidationReport:
             样本分割比例
         verbose : bool
             是否打印进度
-        
-        Returns
+
+        返回值
         -------
         RobustnessTestResult
             验证结果
@@ -205,20 +205,20 @@ class ValidationReport:
         n_bootstrap: int = 1000,
     ) -> Dict[str, Any]:
         """简单的统计显著性检验
-        
+
         使用 Bootstrap 方法检验策略收益是否显著优于 0。
-        
-        Parameters
+
+        参数
         ----------
         benchmark_returns : pd.Series, optional
             基准收益率序列（暂不使用）
         n_bootstrap : int
             Bootstrap 采样次数
-        
-        Returns
+
+        返回值
         -------
         Dict
-            包含 p_value, is_significant 等
+            包含 p_value, is_significant 等统计结果
         """
         if self.result is None or 'out_sample_result' not in self.result.details:
             return {'error': '请先运行验证测试'}
