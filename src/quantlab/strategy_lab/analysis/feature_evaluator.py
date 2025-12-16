@@ -59,12 +59,16 @@ def get_default_metadata_path() -> Path:
 def load_feature_metadata(path: Optional[Union[str, Path]] = None) -> Dict:
     """
     加载特征元数据配置
-    
-    Args:
-        path: YAML 文件路径，None 则使用默认路径
-        
-    Returns:
-        Dict: 完整的元数据字典
+
+    参数
+    ----------
+    path : Optional[Union[str, Path]]
+        YAML 文件路径，None 则使用默认路径
+
+    返回值
+    -------
+    Dict
+        完整的元数据字典
     """
     if path is None:
         path = get_default_metadata_path()
@@ -83,11 +87,15 @@ def load_feature_metadata(path: Optional[Union[str, Path]] = None) -> Dict:
 def get_scoring_config(metadata: Optional[Dict] = None) -> Dict:
     """
     获取评分函数配置
-    
-    Args:
-        metadata: 元数据字典，None 则重新加载
-        
-    Returns:
+
+    参数
+    ----------
+    metadata : Optional[Dict]
+        元数据字典，None 则重新加载
+
+    返回值
+    -------
+    Dict
         评分配置字典，包含 weights/thresholds/selection
     """
     if metadata is None:
@@ -175,10 +183,14 @@ class TargetBuilder:
     def __init__(self, df: pd.DataFrame, index_col: str = 'index_close',
                  date_col: str = 'date', conn_mgr: Optional[Any] = None):
         """
-        Args:
-            df: 数据框，需包含日期和指数收盘价
-            index_col: 指数收盘价列名
-            date_col: 日期列名
+        参数
+        ----------
+        df : pd.DataFrame
+            数据框，需包含日期和指数收盘价
+        index_col : str
+            指数收盘价列名
+        date_col : str
+            日期列名
         """
         self.df = df.copy()
         self.index_col = index_col
@@ -562,12 +574,18 @@ class ICAnalyzer:
                  date_col: Optional[str] = None,
                  min_obs: int = 100):
         """
-        Args:
-            df: 数据框
-            feature_cols: 特征列列表
-            target_cols: 目标列列表
-            date_col: 日期列名，None 则使用索引
-            min_obs: 最小观测数
+        参数
+        ----------
+        df : pd.DataFrame
+            数据框
+        feature_cols : List[str]
+            特征列列表
+        target_cols : List[str]
+            目标列列表
+        date_col : Optional[str]
+            日期列名，None 则使用索引
+        min_obs : int
+            最小观测数
         """
         self.df = df.copy()
         self.feature_cols = list(feature_cols)
@@ -816,10 +834,14 @@ class FeatureReducer:
                  feature_cols: List[str],
                  target_col: str = 'fwd_ret_1M'):
         """
-        Args:
-            df: 数据框
-            feature_cols: 特征列
-            target_col: 目标列（用于计算 IC）
+        参数
+        ----------
+        df : pd.DataFrame
+            数据框
+        feature_cols : List[str]
+            特征列列表
+        target_col : str
+            目标列（用于计算 IC）
         """
         self.df = df.copy()
         self.feature_cols = list(feature_cols)
@@ -1035,10 +1057,14 @@ class FeatureSelector:
                  metadata: Optional[Dict] = None,
                  scoring_config: Optional[Dict] = None):
         """
-        Args:
-            ic_results: ICAnalyzer 的结果
-            metadata: 特征元数据
-            scoring_config: 评分配置
+        参数
+        ----------
+        ic_results : List[ICResult]
+            ICAnalyzer 的结果
+        metadata : Optional[Dict]
+            特征元数据
+        scoring_config : Optional[Dict]
+            评分配置
         """
         self.ic_results = ic_results
         self.metadata = metadata or load_feature_metadata()
