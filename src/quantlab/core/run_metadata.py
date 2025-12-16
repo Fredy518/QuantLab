@@ -381,20 +381,10 @@ class RunMetadata:
             qlib_store_meta.json 文件路径，未找到时返回 None
         """
         try:
-            from quantlab.core.paths import PathManager
+            # 优先使用 stable_core 的查找逻辑（兼容 base 目录/多版本目录）
+            from quantlab.core.qlib_store import latest_qlib_store_meta
             
-            qlib_store_dir = PathManager.QLIB_STORE
-            if not qlib_store_dir.exists():
-                return None
-            
-            # 查找最新的 qlib_store_meta.json
-            meta_files = list(qlib_store_dir.glob("**/qlib_store_meta.json"))
-            if not meta_files:
-                return None
-            
-            # 返回最新的元数据文件
-            latest_meta = max(meta_files, key=lambda p: p.stat().st_mtime)
-            return latest_meta
+            return latest_qlib_store_meta()
             
         except Exception as e:
             logger.warning(f"查找 qlib store 元数据时出错: {e}")
