@@ -4,6 +4,9 @@
 本模块实现基于基本面指标的价值因子。价值因子假设低估值的股票
 （如低 P/E、低 P/B）在未来会有更好的表现。
 
+运行方式：
+python -m quantlab.alphas.value
+
 参考文献：
 - Fama & French (1992): "The Cross-Section of Expected Stock Returns"
 - Graham & Dodd (1934): "Security Analysis"

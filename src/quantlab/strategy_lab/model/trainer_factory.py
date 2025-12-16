@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
 """
-Trainer Factory for strategy_lab_hky.
+Trainer Factory - 训练器工厂
 
-Provides a factory pattern for creating trainers of different types.
-This ensures consistent trainer creation across all modules.
+为 strategy_lab_hky 提供工厂模式来创建不同类型的训练器。
+这确保了所有模块中训练器创建的一致性。
 
-Requirements: 3.1, 3.4
+需求: 3.1, 3.4
 """
 
 from __future__ import annotations
@@ -31,14 +31,14 @@ __all__ = [
 
 
 class TrainerCreationError(TrainerError):
-    """Raised when trainer creation fails.
+    """训练器创建失败时抛出的异常。
     
-    Attributes
+    属性
     ----------
     trainer_type : str
-        The type of trainer that failed to create.
+        创建失败的训练器类型。
     reason : str
-        The reason for the failure.
+        失败的原因。
     """
     
     def __init__(
@@ -53,11 +53,11 @@ class TrainerCreationError(TrainerError):
 
 
 class LGBMTrainer(BaseTrainer):
-    """LightGBM trainer implementation.
+    """LightGBM 训练器实现。
     
-    Supports both regression and classification tasks using LightGBM.
+    支持使用 LightGBM 进行回归和分类任务。
     
-    Default Hyperparameters
+    默认超参数
     -----------------------
     - num_leaves: 31
     - learning_rate: 0.05
@@ -83,17 +83,17 @@ class LGBMTrainer(BaseTrainer):
     }
     
     def _create_model(self, task_type: str = 'regression') -> Any:
-        """Create a LightGBM model.
+        """创建 LightGBM 模型。
         
-        Parameters
+        参数
         ----------
         task_type : str
-            Task type: 'regression' or 'classification'.
+            任务类型: 'regression' 或 'classification'。
         
-        Returns
+        返回值
         -------
         BaseMLModel
-            LightGBM model instance.
+            LightGBM 模型实例。
         """
         from .lgbm import LGBMRegressorModel, LGBMClassifierModel
         
@@ -111,23 +111,23 @@ class LGBMTrainer(BaseTrainer):
         task_type: str = 'regression',
         eval_set: Optional[Tuple[pd.DataFrame, pd.Series]] = None,
     ) -> TrainResult:
-        """Train a LightGBM model.
+        """训练 LightGBM 模型。
         
-        Parameters
+        参数
         ----------
         X : pd.DataFrame
-            Feature matrix.
+            特征矩阵。
         y : pd.Series
-            Target variable.
+            目标变量。
         task_type : str, optional
-            Task type: 'regression' or 'classification'. Default is 'regression'.
+            任务类型: 'regression' 或 'classification'。默认为 'regression'。
         eval_set : tuple, optional
-            Validation set (X_val, y_val) for early stopping.
+            验证集 (X_val, y_val) 用于早期停止。
         
-        Returns
+        返回值
         -------
         TrainResult
-            Standardized training result.
+            标准化的训练结果。
         """
         # Validate inputs
         X, y = self._validate_inputs(X, y)

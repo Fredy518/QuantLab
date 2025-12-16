@@ -7,6 +7,9 @@ This example demonstrates:
 - Loading models by ID
 - Listing and managing saved models
 - Automatic cleanup of old models
+
+运行方式：
+python -m quantlab.strategy_lab.examples.example_model_manager
 """
 
 import pandas as pd

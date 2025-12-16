@@ -1,4 +1,4 @@
-# Strategy Lab HKY
+# Strategy Lab HKY（策略实验室）
 
 基于 hikyuu 设计理念的策略测试平台，支持多指标联合择时、多时间尺度分层、入场/出场解耦。
 

@@ -1,9 +1,8 @@
 # -*- coding: utf-8 -*-
 """
-Example: Using EconomicMetricsCalculator
+示例：使用 EconomicMetricsCalculator
 
-This example demonstrates how to use EconomicMetricsCalculator to compute
-economic performance metrics for trading strategies.
+本示例演示如何使用 EconomicMetricsCalculator 计算交易策略的经济性能指标。
 """
 
 import numpy as np
@@ -22,13 +21,13 @@ from quantlab.strategy_lab.analysis import (
 
 
 def create_sample_returns(n_days: int = 252, annual_return: float = 0.10):
-    """Create sample daily returns."""
+    """创建示例日收益率序列。"""
     np.random.seed(2025)
     
-    # Daily return to achieve target annual return
+    # 实现目标年化收益率的日收益率
     daily_return = (1 + annual_return) ** (1/252) - 1
     
-    # Add volatility
+    # 添加波动率
     returns = np.random.randn(n_days) * 0.015 + daily_return
     
     dates = pd.date_range('2020-01-01', periods=n_days, freq='B')
@@ -36,81 +35,81 @@ def create_sample_returns(n_days: int = 252, annual_return: float = 0.10):
 
 
 def example_individual_metrics():
-    """Calculate individual economic metrics."""
+    """计算单个经济指标。"""
     print("=" * 60)
-    print("Example 1: Individual Economic Metrics")
+    print("示例 1：单个经济指标")
     print("=" * 60)
     
-    # Create sample returns
-    returns = create_sample_returns(n_days=504)  # 2 years
+    # 创建示例收益率
+    returns = create_sample_returns(n_days=504)  # 2年
     equity_curve = (1 + returns).cumprod()
     
-    print(f"Data: {len(returns)} trading days\n")
+    print(f"数据: {len(returns)} 个交易日\n")
     
-    # Calculate individual metrics
+    # 计算单个指标
     ann_return = calculate_annualized_return(returns)
     sharpe = calculate_sharpe_ratio(returns, risk_free_rate=0.02)
     max_dd, max_dd_duration = calculate_max_drawdown(equity_curve)
     sortino = calculate_sortino_ratio(returns, risk_free_rate=0.02)
     calmar = calculate_calmar_ratio(returns, equity_curve)
     
-    print(f"Economic Metrics:")
-    print(f"  Annualized Return: {ann_return:.2%}")
-    print(f"  Sharpe Ratio: {sharpe:.2f}")
-    print(f"  Max Drawdown: {max_dd:.2%}")
-    print(f"  Max DD Duration: {max_dd_duration} days")
-    print(f"  Sortino Ratio: {sortino:.2f}")
-    print(f"  Calmar Ratio: {calmar:.2f}")
+    print(f"经济指标:")
+    print(f"  年化收益率: {ann_return:.2%}")
+    print(f"  夏普比率: {sharpe:.2f}")
+    print(f"  最大回撤: {max_dd:.2%}")
+    print(f"  最大回撤持续天数: {max_dd_duration} 天")
+    print(f"  索提诺比率: {sortino:.2f}")
+    print(f"  卡尔玛比率: {calmar:.2f}")
 
 
 def example_calculator_class():
-    """Use EconomicMetricsCalculator class."""
+    """使用 EconomicMetricsCalculator 类。"""
     print("\n" + "=" * 60)
-    print("Example 2: EconomicMetricsCalculator Class")
+    print("示例 2：EconomicMetricsCalculator 类")
     print("=" * 60)
     
-    # Create sample returns
+    # 创建示例收益率
     returns = create_sample_returns(n_days=504)
     
-    # Create calculator from returns
+    # 从收益率创建计算器
     calculator = EconomicMetricsCalculator.from_returns(
         returns=returns,
         risk_free_rate=0.02,
         periods_per_year=252
     )
     
-    # Compute all metrics at once
+    # 一次性计算所有指标
     metrics = calculator.compute_all()
     
-    print(f"All Economic Metrics:")
-    print(f"  Annualized Return: {metrics.annualized_return:.2%}")
-    print(f"  Annualized Volatility: {metrics.annualized_volatility:.2%}")
-    print(f"  Sharpe Ratio: {metrics.sharpe_ratio:.2f}")
-    print(f"  Sortino Ratio: {metrics.sortino_ratio:.2f}")
-    print(f"  Max Drawdown: {metrics.max_drawdown:.2%}")
-    print(f"  Max DD Duration: {metrics.max_drawdown_duration} days")
-    print(f"  Calmar Ratio: {metrics.calmar_ratio:.2f}")
-    print(f"  Total Return: {metrics.total_return:.2%}")
+    print(f"所有经济指标:")
+    print(f"  年化收益率: {metrics.annualized_return:.2%}")
+    print(f"  年化波动率: {metrics.annualized_volatility:.2%}")
+    print(f"  夏普比率: {metrics.sharpe_ratio:.2f}")
+    print(f"  索提诺比率: {metrics.sortino_ratio:.2f}")
+    print(f"  最大回撤: {metrics.max_drawdown:.2%}")
+    print(f"  最大回撤持续天数: {metrics.max_drawdown_duration} 天")
+    print(f"  卡尔玛比率: {metrics.calmar_ratio:.2f}")
+    print(f"  总收益率: {metrics.total_return:.2%}")
     
-    # Convert to dictionary
-    print(f"\nAs dictionary:")
+    # 转换为字典
+    print(f"\n转换为字典:")
     for key, value in metrics.to_dict().items():
         if value is not None:
             print(f"  {key}: {value:.2f}" if isinstance(value, float) else f"  {key}: {value}")
 
 
 def example_from_equity_curve():
-    """Create calculator from equity curve."""
+    """从权益曲线创建计算器。"""
     print("\n" + "=" * 60)
-    print("Example 3: From Equity Curve")
+    print("示例 3：从权益曲线创建")
     print("=" * 60)
     
-    # Create sample equity curve directly
+    # 直接创建示例权益曲线
     np.random.seed(2025)
     n_days = 252
     dates = pd.date_range('2020-01-01', periods=n_days, freq='B')
     
-    # Simulate equity curve with trend and volatility
+    # 模拟具有趋势和波动率的权益曲线
     daily_returns = np.random.randn(n_days) * 0.015 + 0.0004
     equity_curve = pd.Series(
         100 * (1 + pd.Series(daily_returns)).cumprod(),
@@ -118,61 +117,61 @@ def example_from_equity_curve():
         name='equity'
     )
     
-    print(f"Equity curve: Start={equity_curve.iloc[0]:.2f}, End={equity_curve.iloc[-1]:.2f}\n")
+    print(f"权益曲线: 起始={equity_curve.iloc[0]:.2f}, 结束={equity_curve.iloc[-1]:.2f}\n")
     
-    # Create calculator from equity curve
+    # 从权益曲线创建计算器
     calculator = EconomicMetricsCalculator.from_equity_curve(equity_curve)
     metrics = calculator.compute_all()
     
-    print(f"Metrics from equity curve:")
-    print(f"  Total Return: {metrics.total_return:.2%}")
-    print(f"  Annualized Return: {metrics.annualized_return:.2%}")
-    print(f"  Sharpe Ratio: {metrics.sharpe_ratio:.2f}")
-    print(f"  Max Drawdown: {metrics.max_drawdown:.2%}")
+    print(f"权益曲线的指标:")
+    print(f"  总收益率: {metrics.total_return:.2%}")
+    print(f"  年化收益率: {metrics.annualized_return:.2%}")
+    print(f"  夏普比率: {metrics.sharpe_ratio:.2f}")
+    print(f"  最大回撤: {metrics.max_drawdown:.2%}")
 
 
 def example_information_ratio():
-    """Calculate information ratio vs benchmark."""
+    """计算相对基准的信息比率。"""
     print("\n" + "=" * 60)
-    print("Example 4: Information Ratio vs Benchmark")
+    print("示例 4：相对基准的信息比率")
     print("=" * 60)
     
     np.random.seed(2025)
     n_days = 504
     dates = pd.date_range('2020-01-01', periods=n_days, freq='B')
     
-    # Benchmark returns (market)
+    # 基准收益率（市场）
     benchmark_returns = pd.Series(
         np.random.randn(n_days) * 0.012 + 0.0003,
         index=dates,
         name='benchmark'
     )
     
-    # Strategy returns (outperforming benchmark)
+    # 策略收益率（相对基准超额收益）
     strategy_returns = pd.Series(
         benchmark_returns + np.random.randn(n_days) * 0.005 + 0.0002,
         index=dates,
         name='strategy'
     )
     
-    # Calculate information ratio
+    # 计算信息比率
     ir = calculate_information_ratio(strategy_returns, benchmark_returns)
     
-    # Calculate individual metrics for comparison
+    # 计算单个指标以供比较
     strategy_ann = calculate_annualized_return(strategy_returns)
     benchmark_ann = calculate_annualized_return(benchmark_returns)
     
-    print(f"Strategy vs Benchmark:")
-    print(f"  Strategy Annualized Return: {strategy_ann:.2%}")
-    print(f"  Benchmark Annualized Return: {benchmark_ann:.2%}")
-    print(f"  Excess Return: {strategy_ann - benchmark_ann:.2%}")
-    print(f"  Information Ratio: {ir:.2f}")
+    print(f"策略 vs 基准:")
+    print(f"  策略年化收益率: {strategy_ann:.2%}")
+    print(f"  基准年化收益率: {benchmark_ann:.2%}")
+    print(f"  超额收益率: {strategy_ann - benchmark_ann:.2%}")
+    print(f"  信息比率: {ir:.2f}")
 
 
 def example_strategy_comparison():
-    """Compare multiple strategies."""
+    """比较多个策略。"""
     print("\n" + "=" * 60)
-    print("Example 5: Strategy Comparison")
+    print("示例 5：策略比较")
     print("=" * 60)
     
     np.random.seed(2025)

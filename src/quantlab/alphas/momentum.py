@@ -4,6 +4,9 @@
 本模块实现基于价格变化的动量因子。动量因子假设过去表现好的股票
 在未来一段时间内仍会继续表现好。
 
+运行方式：
+python -m quantlab.alphas.momentum
+
 参考文献：
 - Jegadeesh & Titman (1993): "Returns to Buying Winners and Selling Losers"
 """
@@ -178,8 +181,8 @@ if __name__ == "__main__":
     print("\n价格 DataFrame（前 5 行）:")
     print(prices_multi.head())
     
-    print("\n排名后的动量因子（前 5 行）:")
-    print(momentum_rank.head())
+    print("\n排名后的动量因子（后 5 行）:")
+    print(momentum_rank.tail())
     
     print("\n元数据:")
     print(METADATA)

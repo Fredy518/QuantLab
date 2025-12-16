@@ -3,6 +3,9 @@
 
 演示如何使用 RunMetadata 类来记录实验的完整元数据信息，
 包括数据版本、git 信息、配置快照等，确保实验可复现。
+
+运行方式：
+python examples/run_metadata_demo.py
 """
 
 import sys

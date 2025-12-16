@@ -4,6 +4,9 @@ PCR 策略演示脚本（示例）
 注意：
 - 该文件用于“研究工作区”的手工演示，不是 pytest 单元测试。
 - 如需运行，请确保存在 `data/feature_store/weekly/pcr_weekly.csv` 及相应的指数价格数据来源。
+
+运行方式：
+python examples/pcr_strategy_demo.py
 """
 
 from __future__ import annotations

@@ -1,9 +1,8 @@
 # -*- coding: utf-8 -*-
 """
-Example: Using RunnerFactory and BaseRunner
+示例：使用 RunnerFactory 和 BaseRunner
 
-This example demonstrates how to use RunnerFactory to create runners
-and execute experiments using the unified BaseRunner interface.
+本示例演示如何使用 RunnerFactory 创建运行器并使用统一的 BaseRunner 接口执行实验。
 """
 
 import numpy as np
@@ -23,31 +22,31 @@ from quantlab.strategy_lab.runner import (
 
 
 def example_runner_factory_basics():
-    """Basic usage of RunnerFactory."""
+    """RunnerFactory 的基本用法。"""
     print("=" * 60)
-    print("Example 1: RunnerFactory Basics")
+    print("示例 1：RunnerFactory 基本用法")
     print("=" * 60)
     
-    # Check supported runner types
+    # 检查支持的运行器类型
     supported = RunnerFactory.get_supported_types()
-    print(f"Supported runner types: {supported}\n")
+    print(f"支持的运行器类型: {supported}\n")
     
-    # Check if a type is supported
-    print(f"Is 'single' supported? {RunnerFactory.is_supported('single')}")
-    print(f"Is 'custom' supported? {RunnerFactory.is_supported('custom')}")
+    # 检查某个类型是否支持
+    print(f"'single' 是否支持? {RunnerFactory.is_supported('single')}")
+    print(f"'custom' 是否支持? {RunnerFactory.is_supported('custom')}")
     
-    # Get runner class
+    # 获取运行器类
     single_class = RunnerFactory.get_runner_class('single')
-    print(f"\nSingleRunner class: {single_class}")
+    print(f"\nSingleRunner 类: {single_class}")
 
 
 def example_run_result_structure():
-    """Demonstrate RunResult structure."""
+    """演示 RunResult 结构。"""
     print("\n" + "=" * 60)
-    print("Example 2: RunResult Structure")
+    print("示例 2：RunResult 结构")
     print("=" * 60)
     
-    # Create a sample RunResult
+    # 创建示例 RunResult
     result = RunResult(
         status=RunStatus.SUCCESS,
         metrics={
@@ -60,33 +59,33 @@ def example_run_result_structure():
     )
     
     print(f"RunResult:")
-    print(f"  Status: {result.status.value}")
-    print(f"  Is Success: {result.is_success}")
-    print(f"  Metrics: {result.metrics}")
-    print(f"  Output Path: {result.output_path}")
+    print(f"  状态: {result.status.value}")
+    print(f"  是否成功: {result.is_success}")
+    print(f"  指标: {result.metrics}")
+    print(f"  输出路径: {result.output_path}")
     
-    # Show all status values
-    print(f"\nRunStatus Values:")
+    # 显示所有状态值
+    print(f"\nRunStatus 值:")
     for status in RunStatus:
         print(f"  - {status.name}: {status.value}")
 
 
 def example_runner_usage_patterns():
-    """Show common runner usage patterns."""
+    """展示常见的运行器使用模式。"""
     print("\n" + "=" * 60)
-    print("Example 3: Runner Usage Patterns")
+    print("示例 3：运行器使用模式")
     print("=" * 60)
     
     print("""
-Common Runner Usage Patterns:
+常见的运行器使用模式:
 
-1. Create runner with config file:
+1. 使用配置文件创建运行器:
    ```python
    runner = RunnerFactory.create_runner('single', 'configs/strategy.yaml')
    result = runner.run()
    ```
 
-2. Create runner with config dict:
+2. 使用配置字典创建运行器:
    ```python
    config = {
        'output_dir': 'outputs/',
@@ -97,7 +96,7 @@ Common Runner Usage Patterns:
    result = runner.run()
    ```
 
-3. Check result and handle errors:
+3. 检查结果并处理错误:
    ```python
    result = runner.run()
    if result.is_success:

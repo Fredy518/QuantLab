@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
 """
-Runner Factory for strategy_lab_hky.
+Runner Factory - 运行器工厂
 
-Provides a factory pattern for creating runners of different types.
-This ensures consistent runner creation across all modules.
+为 strategy_lab_hky 提供工厂模式来创建不同类型的运行器。
+这确保了所有模块中运行器创建的一致性。
 
-Requirements: 6.1, 6.3
+需求: 6.1, 6.3
 """
 
 from __future__ import annotations
@@ -25,14 +25,14 @@ __all__ = [
 
 
 class RunnerCreationError(RunnerError):
-    """Raised when runner creation fails.
+    """运行器创建失败时抛出的异常。
     
-    Attributes
+    属性
     ----------
     runner_type : str
-        The type of runner that failed to create.
+        创建失败的运行器类型。
     reason : str
-        The reason for the failure.
+        失败的原因。
     """
     
     def __init__(
@@ -47,26 +47,26 @@ class RunnerCreationError(RunnerError):
 
 
 class RunnerFactory:
-    """Factory for creating runners.
+    """运行器创建工厂。
     
-    Provides a unified interface for creating runners of different types.
-    Uses a registration pattern to allow extensibility.
+    为创建不同类型的运行器提供统一接口。
+    使用注册模式来允许扩展性。
     
-    Supported runner types:
-    - 'single': Single strategy runner
-    - 'batch': Batch strategy runner
-    - 'robustness': Robustness testing runner
-    - 'multi_index_timing': Multi-index timing runner
-    - 'factor_combination': Factor combination runner
-    - 'comparison': Experiment comparison runner
+    支持的运行器类型:
+    - 'single': 单策略运行器
+    - 'batch': 批量策略运行器
+    - 'robustness': 稳健性测试运行器
+    - 'multi_index_timing': 多指数择时运行器
+    - 'factor_combination': 因子组合运行器
+    - 'comparison': 实验比较运行器
     
-    Examples
+    示例
     --------
     >>> config = {'output_dir': 'outputs/', 'strategy_type': 'erp'}
     >>> runner = RunnerFactory.create_runner('single', config)
     >>> result = runner.run()
     
-    >>> # Register a custom runner
+    >>> # 注册自定义运行器
     >>> RunnerFactory.register('custom', CustomRunner)
     >>> runner = RunnerFactory.create_runner('custom', config)
     """
@@ -76,19 +76,19 @@ class RunnerFactory:
     
     @classmethod
     def register(cls, runner_type: str, runner_class: Type[BaseRunner]) -> None:
-        """Register a runner class.
+        """注册一个运行器类。
         
-        Parameters
+        参数
         ----------
         runner_type : str
-            The runner type identifier (e.g., 'single', 'batch').
+            运行器类型标识符（例如 'single', 'batch'）。
         runner_class : Type[BaseRunner]
-            The runner class to register.
+            要注册的运行器类。
         
-        Raises
+        异常
         ------
         TypeError
-            If runner_class is not a subclass of BaseRunner.
+            如果 runner_class 不是 BaseRunner 的子类。
         """
         if not issubclass(runner_class, BaseRunner):
             raise TypeError(
@@ -100,17 +100,17 @@ class RunnerFactory:
     
     @classmethod
     def unregister(cls, runner_type: str) -> bool:
-        """Unregister a runner class.
+        """注销一个运行器类。
         
-        Parameters
+        参数
         ----------
         runner_type : str
-            The runner type identifier to unregister.
+            要注销的运行器类型标识符。
         
-        Returns
+        返回值
         -------
         bool
-            True if the runner was unregistered, False if it wasn't registered.
+            如果运行器被注销返回 True，如果未注册返回 False。
         """
         if runner_type in cls._runners:
             del cls._runners[runner_type]
@@ -124,26 +124,26 @@ class RunnerFactory:
         runner_type: str,
         config: Union[str, dict],
     ) -> BaseRunner:
-        """Create a runner of the specified type.
+        """创建指定类型的运行器。
         
-        Parameters
+        参数
         ----------
         runner_type : str
-            The runner type identifier.
+            运行器类型标识符。
         config : Union[str, dict]
-            Configuration for the runner. Can be:
-            - str: Path to a configuration file
-            - dict: Already parsed configuration dictionary
+            运行器的配置。可以是:
+            - str: 配置文件的路径
+            - dict: 已解析的配置字典
         
-        Returns
+        返回值
         -------
         BaseRunner
-            The created runner instance.
+            创建的运行器实例。
         
-        Raises
+        异常
         ------
         RunnerCreationError
-            If the runner type is not supported or creation fails.
+            如果运行器类型不支持或创建失败。
         """
         if runner_type not in cls._runners:
             supported = list(cls._runners.keys())

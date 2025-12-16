@@ -2,6 +2,9 @@
 数据源提供者接口使用示例
 
 演示如何使用 ResearchDataProvider 和 BacktestDataProvider 接口。
+
+运行方式：
+python examples/data_providers_demo.py
 """
 
 import sys
