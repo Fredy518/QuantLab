@@ -116,13 +116,18 @@ def get_scoring_config(metadata: Optional[Dict] = None) -> Dict:
 def get_indicator_info(indicator_name: str, metadata: Optional[Dict] = None) -> Dict:
     """
     查询单个指标的元数据
-    
-    Args:
-        indicator_name: 指标名称
-        metadata: 元数据字典
-        
-    Returns:
-        Dict: 包含 theme/logic/direction/desc 的字典
+
+    参数
+    ----------
+    indicator_name : str
+        指标名称
+    metadata : Optional[Dict]
+        元数据字典
+
+    返回值
+    -------
+    Dict
+        包含 theme/logic/direction/desc 的字典
     """
     if metadata is None:
         metadata = load_feature_metadata()
@@ -208,12 +213,17 @@ class TargetBuilder:
                                price_col: Optional[str] = None) -> pd.DataFrame:
         """
         构建多周期前瞻收益率
-        
-        Args:
-            periods: 周期列表，如 ['1W', '2W', '1M']
-            price_col: 价格列，默认使用 index_col
-            
-        Returns:
+
+        参数
+        ----------
+        periods : Optional[List[str]]
+            周期列表，如 ['1W', '2W', '1M']
+        price_col : Optional[str]
+            价格列，默认使用 index_col
+
+        返回值
+        -------
+        pd.DataFrame
             添加了 fwd_ret_XXX 列的 DataFrame
         """
         periods = periods or ['1W', '2W', '1M', '3M']
@@ -241,13 +251,19 @@ class TargetBuilder:
                               price_col: Optional[str] = None) -> pd.DataFrame:
         """
         构建超额收益率（相对基准）
-        
-        Args:
-            benchmark_col: 基准价格列
-            periods: 周期列表
-            price_col: 资产价格列
-            
-        Returns:
+
+        参数
+        ----------
+        benchmark_col : str
+            基准价格列
+        periods : Optional[List[str]]
+            周期列表
+        price_col : Optional[str]
+            资产价格列
+
+        返回值
+        -------
+        pd.DataFrame
             添加了 fwd_excess_ret_XXX 列的 DataFrame
         """
         periods = periods or ['1W', '2W', '1M', '3M']
@@ -280,13 +296,19 @@ class TargetBuilder:
                                      labels: Optional[List[int]] = None) -> pd.DataFrame:
         """
         构建分类标签
-        
-        Args:
-            return_col: 收益率列名
-            thresholds: 分界点列表，如 [-0.02, 0.02] 表示三分类
-            labels: 标签值，如 [0, 1, 2] 或 [-1, 0, 1]
-            
-        Returns:
+
+        参数
+        ----------
+        return_col : str
+            收益率列名
+        thresholds : Optional[List[float]]
+            分界点列表，如 [-0.02, 0.02] 表示三分类
+        labels : Optional[List[int]]
+            标签值，如 [0, 1, 2] 或 [-1, 0, 1]
+
+        返回值
+        -------
+        pd.DataFrame
             添加了 label_XXX 列的 DataFrame
         """
         thresholds = thresholds or [-0.02, 0.02]
@@ -750,12 +772,17 @@ class ICAnalyzer:
     def run(self, use_rolling: bool = True, window: int = 20) -> List[ICResult]:
         """
         执行 IC 分析
-        
-        Args:
-            use_rolling: 是否使用滚动窗口计算
-            window: 滚动窗口大小
-            
-        Returns:
+
+        参数
+        ----------
+        use_rolling : bool
+            是否使用滚动窗口计算
+        window : int
+            滚动窗口大小
+
+        返回值
+        -------
+        List[ICResult]
             ICResult 列表
         """
         self.results = []
