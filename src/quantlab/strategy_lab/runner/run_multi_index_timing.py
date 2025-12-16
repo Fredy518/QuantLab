@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
 """
-Multi-Index Timing Runner - Inherits from BaseRunner.
+多指数择时运行器 - 继承自 BaseRunner
 
-Provides a unified interface for running multi-index timing experiments.
-Wraps the experiment layer pipeline with BaseRunner interface.
+为运行多指数择时实验提供统一接口。
+用 BaseRunner 接口封装实验层 pipeline。
 
-Requirements: 6.1, 6.2
+需求: 6.1, 6.2
 """
 
 from __future__ import annotations
@@ -26,25 +26,25 @@ __all__ = [
 
 
 class MultiIndexTimingRunner(BaseRunner):
-    """Multi-index timing runner.
+    """多指数择时运行器。
     
-    Runs multi-index timing experiments using the unified BaseRunner interface.
-    Delegates to the experiment layer's MultiIndexTimingPipeline.
+    使用统一的 BaseRunner 接口运行多指数择时实验。
+    委托给实验层的 MultiIndexTimingPipeline。
     
-    Configuration Options
+    配置选项
     ---------------------
     mode : str
-        Run mode: 'backtest' or 'live' (default: 'backtest')
+        运行模式：'backtest' 或 'live'（默认值：'backtest'）
     prediction_window : int
-        Prediction window: 1, 5, or 10 days (default: 5)
+        预测窗口：1、5 或 10 天（默认值：5）
     config_path : str, optional
-        Path to experiment config file
+        实验配置文件的路径
     start_date : str, optional
-        Start date for data
+        数据的开始日期
     end_date : str, optional
-        End date for data
+        数据的结束日期
     save_results : bool
-        Whether to save results (default: True)
+        是否保存结果（默认值：True）
     
     Examples
     --------

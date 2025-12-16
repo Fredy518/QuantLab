@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
 """
-Robustness Testing Runner - Inherits from BaseRunner.
+稳健性测试运行器 - 继承自 BaseRunner
 
-Provides a unified interface for running robustness tests.
-Wraps the existing run_robustness functionality with BaseRunner interface.
+为运行稳健性测试提供统一接口。
+用 BaseRunner 接口封装现有的 run_robustness 功能。
 
-Requirements: 6.1, 6.2
+需求: 6.1, 6.2
 """
 
 from __future__ import annotations
@@ -32,7 +32,7 @@ __all__ = [
 
 @dataclass
 class RobustnessTestResult:
-    """Robustness test result container."""
+    """稳健性测试结果容器。"""
     
     # Sample split results
     in_sample_return: float = 0.0

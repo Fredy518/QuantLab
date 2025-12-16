@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
 """
-Factor Combination Runner - Inherits from BaseRunner.
+因子组合运行器 - 继承自 BaseRunner
 
-Provides a unified interface for running factor combination experiments.
-Wraps the experiment layer pipeline with BaseRunner interface.
+为运行因子组合实验提供统一接口。
+用 BaseRunner 接口封装实验层 pipeline。
 
-Requirements: 6.1, 6.2
+需求: 6.1, 6.2
 """
 
 from __future__ import annotations
@@ -26,21 +26,21 @@ __all__ = [
 
 
 class FactorCombinationRunner(BaseRunner):
-    """Factor combination runner.
+    """因子组合运行器。
     
-    Runs factor combination experiments using the unified BaseRunner interface.
-    Delegates to the experiment layer's FactorCombinationPipeline.
+    使用统一的 BaseRunner 接口运行因子组合实验。
+    委托给实验层的 FactorCombinationPipeline。
     
-    Configuration Options
+    配置选项
     ---------------------
     config_path : str
-        Path to factor combination YAML config file (required)
+        因子组合 YAML 配置文件的路径（必需）
     start_date : str, optional
-        Start date for data
+        数据的开始日期
     end_date : str, optional
-        End date for data
+        数据的结束日期
     run_id : str, optional
-        Custom run ID (default: auto-generated)
+        自定义运行 ID（默认值：自动生成）
     
     Examples
     --------

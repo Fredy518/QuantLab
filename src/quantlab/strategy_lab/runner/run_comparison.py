@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
 """
-Comparison Runner - Inherits from BaseRunner.
+对比运行器 - 继承自 BaseRunner
 
-Provides a unified interface for comparing multiple experiment results.
-Supports comparing results from different runners and generating comparison reports.
+为对比多个实验结果提供统一接口。
+支持对比不同运行器的结果并生成对比报告。
 
-Requirements: 6.1, 6.2
+需求: 6.1, 6.2
 """
 
 from __future__ import annotations
@@ -29,25 +29,25 @@ __all__ = [
 
 
 class ComparisonRunner(BaseRunner):
-    """Comparison runner for comparing multiple experiment results.
+    """用于对比多个实验结果的对比运行器。
     
-    Compares results from different experiments and generates comparison reports.
+    对比不同实验的结果并生成对比报告。
     
-    Configuration Options
+    配置选项
     ---------------------
     experiments : List[Dict]
-        List of experiment configurations to compare, each containing:
-        - name: Experiment name
-        - type: Runner type ('single', 'batch', 'multi_index_timing', etc.)
-        - config: Runner-specific configuration
+        要对比的实验配置列表，每个包含：
+        - name: 实验名称
+        - type: 运行器类型（'single'、'batch'、'multi_index_timing' 等）
+        - config: 特定运行器的配置
     
-    OR
+    或
     
     result_paths : List[str]
-        List of paths to existing result files to compare
+        要对比的现有结果文件路径列表
     
     comparison_metrics : List[str]
-        Metrics to compare (default: ['sharpe_ratio', 'total_return', 'max_drawdown'])
+        要对比的指标（默认值：['sharpe_ratio', 'total_return', 'max_drawdown']）
     report_format : str
         Report format: 'csv', 'json', 'html' (default: 'csv')
     

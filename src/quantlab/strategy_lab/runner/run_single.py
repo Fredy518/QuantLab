@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
 """
-Single Strategy Runner - Inherits from BaseRunner.
+单策略运行器 - 继承自 BaseRunner
 
-Provides a unified interface for running single strategy backtests.
-Wraps the existing run_single functionality with BaseRunner interface.
+为运行单个策略回测提供统一接口。
+用 BaseRunner 接口封装现有的 run_single 功能。
 
-Requirements: 6.1, 6.2
+需求: 6.1, 6.2
 """
 
 from __future__ import annotations
@@ -29,36 +29,36 @@ __all__ = [
 
 
 class SingleRunner(BaseRunner):
-    """Single strategy runner.
+    """单策略运行器。
     
-    Runs a single strategy backtest using the unified BaseRunner interface.
+    使用统一的 BaseRunner 接口运行单个策略回测。
     
-    Configuration Options
+    配置选项
     ---------------------
     strategy_type : str
-        Strategy type: 'erp', 'ma50', 'combined', or 'custom'
+        策略类型：'erp'、'ma50'、'combined' 或 'custom'
     ts_code : str
-        Index code (default: '000300.SH')
+        指数代码（默认值：'000300.SH'）
     start_date : str
-        Start date (default: '2007-01-01')
+        开始日期（默认值：'2007-01-01'）
     end_date : str, optional
-        End date
+        结束日期
     data_dir : str
-        Data directory path
+        数据目录路径
     initial_capital : float
-        Initial capital (default: 1000000.0)
+        初始资本（默认值：1000000.0）
     commission : float
-        Commission rate (default: 0.001)
+        佣金率（默认值：0.001）
     rebalance_freq : str
-        Rebalance frequency: 'daily', 'weekly', 'monthly'
+        再平衡频率：'daily'、'weekly' 或 'monthly'
     
-    Strategy-specific options (for 'erp'):
+    特定策略选项（针对 'erp'）：
     buy_threshold : float
-        Buy threshold for ERP strategy
+        ERP 策略的买入阈值
     sell_threshold : float
-        Sell threshold for ERP strategy
+        ERP 策略的卖出阈值
     
-    Examples
+    示例
     --------
     >>> config = {
     ...     'strategy_type': 'erp',
@@ -74,24 +74,24 @@ class SingleRunner(BaseRunner):
     RUNNER_TYPE = "single"
     
     def __init__(self, config: Union[str, dict]):
-        """Initialize the single runner.
+        """初始化单策略运行器。
         
-        Parameters
+        参数
         ----------
         config : Union[str, dict]
-            Configuration path or dictionary.
+            配置路径或字典。
         """
         super().__init__(config)
         self._strategy = None
         self._price_data = None
     
     def run(self) -> RunResult:
-        """Execute a single strategy backtest.
+        """执行单个策略回测。
         
-        Returns
+        返回值
         -------
         RunResult
-            The run result containing metrics, output path, and status.
+            包含指标、输出路径和状态的运行结果。
         """
         start_time = self._log_run_start()
         

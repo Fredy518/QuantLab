@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
 """
-Batch Strategy Runner - Inherits from BaseRunner.
+批量策略运行器 - 继承自 BaseRunner
 
-Provides a unified interface for running batch strategy backtests.
-Wraps the existing run_batch functionality with BaseRunner interface.
+为运行批量策略回测提供统一接口。
+用 BaseRunner 接口封装现有的 run_batch 功能。
 
-Requirements: 6.1, 6.2
+需求: 6.1, 6.2
 """
 
 from __future__ import annotations
@@ -29,29 +29,29 @@ __all__ = [
 
 
 class BatchRunner(BaseRunner):
-    """Batch strategy runner.
+    """批量策略运行器。
     
-    Runs multiple strategy backtests in batch using the unified BaseRunner interface.
+    使用统一的 BaseRunner 接口批量运行多个策略回测。
     
-    Configuration Options
+    配置选项
     ---------------------
     strategies : List[Dict]
-        List of strategy configurations, each containing:
-        - name: Strategy name
-        - type: Strategy type ('erp', 'ma50', etc.)
-        - params: Strategy-specific parameters
+        策略配置列表，每个包含：
+        - name: 策略名称
+        - type: 策略类型（'erp'、'ma50' 等）
+        - params: 特定策略的参数
     ts_code : str
-        Index code (default: '000300.SH')
+        指数代码（默认值：'000300.SH'）
     start_date : str
-        Start date (default: '2007-01-01')
+        开始日期（默认值：'2007-01-01'）
     end_date : str, optional
-        End date
+        结束日期
     data_dir : str
-        Data directory path
+        数据目录路径
     output_format : str
-        Output format: 'csv' or 'json' (default: 'csv')
+        输出格式：'csv' 或 'json'（默认值：'csv'）
     
-    Examples
+    示例
     --------
     >>> config = {
     ...     'strategies': [
@@ -68,24 +68,24 @@ class BatchRunner(BaseRunner):
     RUNNER_TYPE = "batch"
     
     def __init__(self, config: Union[str, dict]):
-        """Initialize the batch runner.
+        """初始化批量运行器。
         
-        Parameters
+        参数
         ----------
         config : Union[str, dict]
-            Configuration path or dictionary.
+            配置路径或字典。
         """
         super().__init__(config)
         self._price_data = None
         self._results: List[Dict[str, Any]] = []
     
     def run(self) -> RunResult:
-        """Execute batch strategy backtests.
+        """执行批量策略回测。
         
-        Returns
+        返回值
         -------
         RunResult
-            The run result containing aggregated metrics and status.
+            包含聚合指标和状态的运行结果。
         """
         start_time = self._log_run_start()
         
