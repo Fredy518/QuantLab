@@ -46,7 +46,6 @@ from quantlab.core.qlib_store import (
     DEFAULT_QLIB_STORE_FIELDS,
     list_all_a_share_instruments,
 )
-from quantlab.core.qlib_bin_writer import convert_csv_store_to_bin
 from quantlab.core.qlib_store_parallel import ParallelQlibStoreBuilder
 
 SAMPLE_INSTRUMENTS = [
